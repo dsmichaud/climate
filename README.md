@@ -1,104 +1,154 @@
-# Station Climate 2.0
+# Station Climate 3.0
 
-A Weatherspark-style climate website for airport weather stations (ASOS and AWOS), built from each station's own observation history. It covers climate, history, records, live conditions, storms, drought, El Niño and La Niña, and data quality. It runs as an iPhone app from GitHub Pages, or as a single file on a PC.
+A Weatherspark-style climate website for airport weather stations (ASOS and AWOS), built from each station's own observation history. It covers live conditions, climate, history, records, storms, drought, El Niño and La Niña, data quality, and the region around the station.
 
-## Two ways to run it
+The same `index.html` runs three ways:
 
-**1. iPhone app on GitHub Pages (recommended).** A nightly GitHub workflow downloads your stations' full records and publishes them with the app. Phones then load from the site itself: fast, with no rate limits and no blocked requests.
+- **On your PC as a service** with its own desktop icon. It starts at sign-in, keeps your saved stations downloaded on disk, and opens in its own window.
+- **As a hosted website** on GitHub Pages, built nightly with fresh data.
+- **On an iPhone as a standalone app**, by saving the hosted site to the Home Screen.
 
-**2. Single file on a PC.** Open `index.html` in Chrome or Edge. If the browser blocks a data source, double-click `run_local_helper.bat` (or run `python serve.py`) and use `http://localhost:8765`. Use `run_for_iphone.bat` to serve it to a phone on the same Wi-Fi.
+## New in 3.0
 
-## iPhone setup (all from the phone)
+- **Whole record by default.** A station opens on every year it has. The period button on each station page narrows it to a range of years, or returns to the whole record.
+- **Faster, steadier downloads.** IEM accepts one request at a time from an address, so hourly data are now requested in ten-year blocks, one after another, and the app waits when IEM is busy instead of failing. A 79-year record loads in about 75 seconds the first time. A progress bar shows the percentage, the years done and the time left.
+- **ERA5 check works for long records.** Each decade is kept as it arrives and the app waits out Open-Meteo's per-minute allowance, so a load never starts over.
+- **Region by distance.** The Region page finds every station within 50 to 400 km from a built-in station list. No state needs to be typed, and neighboring states and Canada are included.
+- **A day or event across the region.** Any day, or an event of up to seven days, at every nearby station:
+  - a map and ranking by peak gust, precipitation, snowfall, high or low;
+  - hourly traces at the nearest stations;
+  - NWS storm reports, warnings in effect, and archived radar with a time slider;
+  - ranks of the nearest twelve stations against their own records.
 
-Use Safari, not the GitHub app (the app cannot upload files). If the **Add file** menu is hidden, tap **aA**, then **Request Desktop Website**.
+  Day pages and storm storylines link to it.
+- **Phone charts.** Touching a chart shows a compact readout along the top of the chart that follows your finger and fades a few seconds after you lift it. Tap the readout to open the day or table. Nothing can widen the page any more.
+- **Navigation.** A home screen with station search by city, airport name or ID, "Near me", My stations and recent stations. Station pages have a sidebar on wide screens and a tab bar with a More sheet on phones.
+- **Storm Prediction Center reports** load again (SPC moved and zipped its files).
 
-1. **Upload the app files.** In your `station-climate` repository, choose **Add file**, then **Upload files**. Pick these from the unzipped folder and commit:
-   - `index.html`, `manifest.webmanifest`, `sw.js`
-   - the four `.png` icons
-   - `refresh.py`, `stations.txt`, `README.md`
-2. **Create the workflow.** Choose **Add file**, then **Create new file**. Name it `.github/workflows/refresh.yml` (typing the slashes creates the folders), paste in the contents of `refresh.yml`, and commit.
-3. **Switch Pages to the workflow.** Go to **Settings**, then **Pages**, and under **Build and deployment** set **Source** to **GitHub Actions**.
-4. **Run it once.** Open the **Actions** tab, choose **Build Station Climate**, then **Run workflow**. The first run downloads every year for each station, roughly 5 to 15 minutes per station. After that, nightly runs only refresh the current year.
-5. **Install the app.** Open `https://YOUR-USERNAME.github.io/station-climate/` in Safari, then tap **Share**, then **Add to Home Screen**. It opens full screen like an app, and pages you have visited open offline.
+## On your PC: desktop icon and start at sign-in
 
-To add stations, edit `stations.txt` (one ICAO identifier per line, optionally with a first year) and commit. Each commit rebuilds the site.
+Needs Python 3 (an Anaconda install is found automatically). No administrator rights are needed.
 
-GitHub pauses scheduled workflows in public repositories after 60 days without any commits. A commit, or **Run workflow**, restarts them.
+1. Keep this folder somewhere permanent.
+2. Double-click **Install Station Climate.cmd** once.
+3. Use the **Station Climate** icon on the desktop or in the Start menu.
 
-## Navigation
+What it sets up:
 
-Each station opens on **Now**. Press **/** anywhere to jump to a page, a date ("2024-01-15", "Jan 2024"), a station ("KBOS") or a comparison ("compare KBOS"), or to ask a question ("last 90 degree day", "wettest month", "record high july 4", "first freeze 2024").
+- A small background service (`station_climate_service.py`) that starts when you sign in, with no window. It listens on this PC only, at `http://localhost:8787/`.
+- The desktop icon opens the app in its own Edge or Chrome window.
+- **My stations:** choose **Save** on a station page. The service downloads that station's whole record in the background, stores it compressed (about 0.15 MB per station-year), and refreshes it once a day. Saved stations open in a few seconds.
+- Stations you open without saving are downloaded by the browser and kept in the browser's own storage.
+- Data live in `%LOCALAPPDATA%\StationClimate`. The log is `service.log` in that folder.
 
-| Menu | Pages |
+Useful commands, from this folder:
+
+```
+python station_climate_service.py --status    what is running and what it holds
+python station_climate_service.py --stop      stop the service
+```
+
+**Uninstall Station Climate.cmd** removes the icons and stops the service. It leaves the downloaded data in place.
+
+To update, replace the files in this folder and run the installer again.
+
+## Hosted site and iPhone app (GitHub Pages)
+
+A nightly GitHub workflow downloads the whole record of each station in `stations.txt` and publishes it with the app. Those stations open at once on any device. Any other station is downloaded by the phone or browser when it is opened.
+
+Upload these files to the repository (replacing the old ones):
+
+- `index.html`, `manifest.webmanifest`, `sw.js`, the four `.png` icons
+- `refresh.py`, `stations.txt`, `README.md`
+- `.github/workflows/refresh.yml` (unchanged from 2.x; `refresh.yml` is a copy for pasting when creating it on a phone)
+
+The PC-only files (`station_climate_service.py`, `install.ps1`, the two `.cmd` files, `StationClimate.ico`, `build_station_index.py`) are not needed on the site, and do no harm there.
+
+First-time setup, all possible from a phone in Safari:
+
+1. **Upload the files** with **Add file**, then **Upload files**. If the menu is hidden, tap **aA**, then **Request Desktop Website**.
+2. **Create the workflow** file `.github/workflows/refresh.yml` and paste in the contents of `refresh.yml`.
+3. **Switch Pages to the workflow:** **Settings**, then **Pages**, then set **Source** to **GitHub Actions**.
+4. **Run it once** from the **Actions** tab: **Build Station Climate**, then **Run workflow**. The first run takes about two minutes per station; later runs refresh only the current year.
+5. **Install on the iPhone:** open `https://YOUR-USERNAME.github.io/REPOSITORY/` in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen like an app, and pages you have visited open offline.
+
+To add stations to the nightly build, edit `stations.txt` (one ICAO identifier per line, optionally with a first year). Each station's whole record is about 1 MB per year, and a GitHub Pages site may hold 1 GB, so keep the list to about ten long-record stations, or give a first year to trim them.
+
+GitHub pauses scheduled workflows in public repositories after 60 days without commits. A commit, or **Run workflow**, restarts them.
+
+## Finding things
+
+- **Home:** search by city, airport name or ID; **Near me**; My stations; recently opened.
+- **Search** in the top bar (or press **/**): a station, a page, a date ("2024-01-15", "Jan 2024"), a comparison ("compare KBOS"), or a question ("last 90 degree day", "wettest month", "record high july 4").
+- **Station pages:** sidebar on wide screens; on phones, the tab bar (Now, Climate, History, Events, More).
+
+| Group | Pages |
 |---|---|
-| **Now** | At-a-glance cards, live observation ranked against the record, active alerts, the NWS 7-day forecast in climate context, climate odds, this date in history, last 30 days |
-| **Climate** | Year-round climate, including icing conditions |
-| **Months** | One page per month |
-| **History** | Last 30 days, every year and month (NWS-style climate graphs with calendar, water-year and snow-season views, plus year comparisons), and every day with raw METARs and 1-minute wind |
-| **Records** | Records and extremes, return periods that allow for trends, NOAA Atlas 14 comparison; Monthly tables; Long record (GHCN-Daily, often back to the 1800s) |
-| **Events** | Storm catalog (windstorms, snowstorms, ice storms, heavy rain, heat waves, cold outbreaks, dense fog, rain on snow, warm nights, wind-chill episodes, plus SPC reports nearby); Event finder; Analog days |
-| **Analysis** | Trends and variability (distribution shifts, drought index and US Drought Monitor, El Niño and La Niña composites); Explore conditions; Climate calendar; Data quality (observing eras, homogeneity tests, ERA5 check); 1-minute wind |
-| **Region** | Map and leaderboards for every ASOS station in the state |
-| **Applications** | Wind resource screening; Work windows |
+| **Now** | At-a-glance cards, live observation ranked against the record, alerts, the NWS 7-day forecast in climate context, climate odds, this date in history |
+| **Climate, Months** | Year-round climate and one page per month |
+| **History** | Last 30 days; every year (calendar, water or snow year), month and day, with raw METARs and 1-minute wind |
+| **Region** | Climate averages within a distance; a day or event across the region |
+| **Records** | Records and extremes, return periods, NOAA Atlas 14; monthly tables; long record (GHCN-Daily) |
+| **Events** | Storm catalog; event finder; analog days |
+| **Analysis** | Trends and variability; explore conditions; climate calendar; data quality with the ERA5 check; 1-minute wind |
+| **Applications** | Wind resource screening; work windows |
 | **Compare** | Up to four stations side by side |
 
-Every chart has **Data**, **CSV**, **Share** (an image card for reports or slides) and **PNG** buttons. **Cite** copies the data sources and methods behind the current page. Page settings are saved in the link, so a shared link reopens the same view.
+Every chart has **Data**, **CSV**, **Share** and **PNG** buttons. **Cite** copies the data sources and methods behind the current page.
+
+## Region pages
+
+- **Climate averages:** average high and low, annual precipitation and snowfall, average wind, hot days and freezing nights, over the last 5 to 30 years, for stations with at least 60% of days reported. The nearest 120 stations are used when more are in range.
+- **A day or event:** values come from IEM's daily summary for each station's own local calendar day. For events of several days, precipitation and snowfall are totals, gust and high are the highest daily value, and low is the lowest.
+- **Ranks against each station's own record** are computed for the nearest twelve stations with at least five earlier years. Their daily records are downloaded once (about ten seconds) and kept for 45 days.
+  - Gust, precipitation and snowfall are ranked against every period of the same length in the record, counting each separate episode once.
+  - Highs and lows are compared with every day within 15 days of the date in other years, and shown as a departure from that average with a rank.
+  - Ordinary values are described by how often they occur, not ranked.
+- **Storm reports** exist from about 2003, **warnings** from 2005 for most products, and **radar** composites from 1995.
 
 ## Settings
 
-- **Climatology period:** averages, normals, chances and other climate statistics use these years. The default is the last 30 complete years of the loaded record; the alternatives are 1991 to 2020 (the NWS normals period), all loaded years, or a custom range. Records, trends, history and events always use the whole loaded record.
+- **Units.**
+- **Climatology period:** averages, normals and chances use these years. The default is the last 30 complete years of the loaded record. Records, trends, history and events always use the whole loaded record.
 - **Normals on the history graphs:** this record's averages, or the NWS 1991 to 2020 normals where available.
+- **Quality control:** suspect values are set aside before computing and listed on Data quality.
 - **Uncertainty:** optional 95% ranges on monthly average temperatures.
-
-The **data confidence** badge on every page flags:
-- short climatology periods
-- coverage gaps
-- the switch from human to automated sky observations
-- years with only a few reports a day
-- wind breaks inside the climatology period
-
-## Long records
-
-Periods up to 130 years can be loaded. Each year is stored in the browser in compact binary form, so a 76-year record loads and computes in a few seconds on a PC.
-
-Older years differ:
-- Human observers reported high cloud that ceilometers miss.
-- Some years have reports only every few hours.
-
-The app detects both, and the drought index and dry-spell answers skip sparse years. For consistent daily statistics over the whole record, use the **Long record** page, which reads NOAA's GHCN-Daily station record.
 
 ## Data sources
 
-- **Hourly METAR and SPECI reports:** Iowa Environmental Mesonet ASOS/AWOS archive.
-- **Daily snowfall and snow depth:** NWS daily climate reports, via IEM daily summaries.
+- **Hourly METAR and SPECI reports, daily summaries, station list, storm reports, warnings, radar composites:** Iowa Environmental Mesonet.
 - **Station metadata, live observation, forecast and alerts:** api.weather.gov.
 - **GHCN-Daily:** NOAA NCEI.
 - **Oceanic Niño Index:** NOAA Climate Prediction Center.
 - **US Drought Monitor:** county statistics.
-- **NOAA Atlas 14:** precipitation frequency, from the NWS Hydrometeorological Design Studies Center.
-- **Storm reports:** SPC severe weather database, prepared by the nightly workflow.
+- **NOAA Atlas 14:** NWS Hydrometeorological Design Studies Center.
+- **Storm reports near the station:** SPC severe weather database.
 - **ERA5 reanalysis:** via the Open-Meteo archive API. It is free for non-commercial use; commercial use needs an Open-Meteo subscription.
 - **1-minute ASOS wind:** IEM, with NCEI files as a fallback.
 - **Station history:** NOAA HOMR.
+- **Map:** OpenStreetMap.
+
+Atlas 14, the Oceanic Niño Index, the Drought Monitor and SPC reports cannot be read directly by a browser. They are available through the PC service, or on the hosted site for stations in the nightly build.
 
 ## Methods notes
 
 - **Sky cover:** ceilometers do not see cloud above about 12,000 ft, so clear-sky shares, sunshine and solar energy lean high.
 - **Sunshine estimate:** from sky cover, using Haurwitz clear sky with a Kasten-Czeplak cloud reduction.
 - **UTCI:** the official polynomial, with mean radiant temperature from ASHRAE 55 SolarCal.
-- **Return periods:** GEV and Gumbel fits by L-moments with bootstrap bands. The trend-aware fit is a maximum-likelihood GEV whose location changes linearly with time, tested against no trend.
+- **Return periods:** GEV and Gumbel fits by L-moments with bootstrap bands, and a trend-aware maximum-likelihood GEV.
 - **Trends:** Mann-Kendall tests with Theil-Sen slopes.
 - **Drought index:** gamma fits to 3- and 12-month totals for each calendar month.
-- **El Niño and La Niña:** seasons classed by the ONI for the same three months (±0.5 °C). With 20 to 30 years there are few seasons of each phase.
-- **Icing:** at the surface (about 10 m). The IEA class shown is indicative only, because icing aloft is usually more frequent.
+- **ERA5 check:** monthly station wind, cloud and sunlight against ERA5 daily means at the nearest grid point.
 - **Wind resource and work windows:** screening tools based on 10 m airport winds with an assumed shear exponent.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.html` | The whole app |
+| `index.html` | The whole app, including the built-in station list |
 | `manifest.webmanifest`, `sw.js`, icons | Make it installable and usable offline on a phone |
-| `refresh.py`, `stations.txt` | The nightly data step (Python standard library only) and its station list |
-| `refresh.yml` | Copy of `.github/workflows/refresh.yml`, for pasting when creating the workflow on a phone |
-| `serve.py`, `.bat` files | Optional local helper for running the single file on a PC |
+| `refresh.py`, `stations.txt` | The data step (standard library only) and the nightly station list |
+| `refresh.yml` | Copy of `.github/workflows/refresh.yml` |
+| `station_climate_service.py` | The PC service: serves the app, keeps My stations on disk, relays blocked sources |
+| `install.ps1`, `Install Station Climate.cmd`, `Uninstall Station Climate.cmd`, `StationClimate.ico` | Desktop icon, Start menu entry and start at sign-in |
+| `build_station_index.py` | Rebuilds the station list inside `index.html` (run once or twice a year) |

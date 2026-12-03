@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-"""Station Climate nightly data step.
+"""Station Climate data step (Python 3.9+, standard library only).
 
-Runs on GitHub Actions (or any computer with Python 3.9+, standard library only).
-For each station in stations.txt it downloads the hourly METAR archive from the
-Iowa Environmental Mesonet year by year, the NWS daily climate report, the
-GHCN-Daily long record, NOAA Atlas 14 precipitation frequency, US Drought Monitor
-county statistics and nearby Storm Prediction Center reports, plus the Oceanic
-Nino Index. It then assembles the site (index.html and app files plus data/) in
-the output folder. Completed years are downloaded once and kept by the workflow
-cache, so a nightly run only refreshes the current year.
+Used two ways:
+  * on GitHub Actions every night, to build the hosted site with each listed station's whole record;
+  * by station_climate_service.py on your own PC, to keep "My stations" downloaded and current.
+
+For each station it downloads the hourly METAR archive from the Iowa Environmental Mesonet (IEM), the NWS daily
+climate report, the GHCN-Daily long record, NOAA Atlas 14 precipitation frequency, US Drought Monitor county
+statistics and nearby Storm Prediction Center reports, plus the Oceanic Nino Index. Completed years are downloaded
+once and kept, so later runs only refresh the current year.
+
+IEM accepts one request at a time from an address, so hourly data are requested in blocks of up to ten years,
+one block at a time, with a pause between requests and patient retries when IEM says it is busy.
 
     python refresh.py --out site --stations stations.txt
 """
-import argparse, csv, datetime as dt, io, json, math, os, re, shutil, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, csv, datetime as dt, gzip, io, json, math, os, re, shutil, ssl, sys, time, urllib.error, urllib.parse, urllib.request
 
-UA = 'StationClimate/2.0 (GitHub Actions data step)'
+UA = 'StationClimate/3.0 (data step)'
 IEM = 'https://mesonet.agron.iastate.edu'
 VARS = ['tmpf', 'dwpf', 'drct', 'sknt', 'gust', 'skyc1', 'skyc2', 'skyc3', 'skyc4', 'skyl1', 'skyl2', 'skyl3', 'skyl4', 'p01i', 'wxcodes',
         'alti', 'mslp', 'vsby', 'peak_wind_gust', 'ice_accretion_1hr']
@@ -23,42 +26,69 @@ STATE_FIPS = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': 
               'NV': '32', 'NH': '33', 'NJ': '34', 'NM': '35', 'NY': '36', 'NC': '37', 'ND': '38', 'OH': '39', 'OK': '40', 'OR': '41', 'PA': '42', 'RI': '44', 'SC': '45', 'SD': '46',
               'TN': '47', 'TX': '48', 'UT': '49', 'VT': '50', 'VA': '51', 'WA': '53', 'WV': '54', 'WI': '55', 'WY': '56', 'PR': '72'}
 APP_FILES = ['index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'README.md']
+IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
+BLOCK_YEARS = 10       # hourly years per request
 _last_iem = [0.0]
+
+
+class Stopped(Exception):
+    """Raised when the caller asks a download to stop (the station was removed, or the service is closing)."""
 
 
 def log(*a):
     print(*a, flush=True)
 
 
-def get(url, accept=None, timeout=300, tries=4, pace_iem=True):
-    """GET with retries; IEM requests are spaced at least 1.1 s apart as IEM asks."""
-    for k in range(tries):
-        if pace_iem and 'iastate.edu' in url:
-            wait = _last_iem[0] + 1.1 - time.time()
+def get(url, accept=None, timeout=300, tries=4, pace_iem=True, stop=None):
+    """GET with retries. IEM download requests are spaced out and wait patiently through 'too many requests'."""
+    gated = pace_iem and '/cgi-bin/request/' in url and 'iastate.edu' in url
+    k = 0
+    while True:
+        if stop and stop():
+            raise Stopped()
+        if gated:
+            wait = _last_iem[0] + IEM_GAP - time.time()
             if wait > 0:
                 time.sleep(wait)
-            _last_iem[0] = time.time()
-        req = urllib.request.Request(url, headers={'User-Agent': UA, **({'Accept': accept} if accept else {})})
+        req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Encoding': 'gzip', **({'Accept': accept} if accept else {})})
+        pause = None
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
+            with urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context()) as r:
+                body = r.read()
+                if r.headers.get('Content-Encoding') == 'gzip':
+                    body = gzip.decompress(body)
+                return body
         except urllib.error.HTTPError as e:
             if e.code in (404, 400, 422):
                 raise
-            log(f'  HTTP {e.code} for {url[:120]}; retry {k + 1}')
+            if e.code in (429, 502, 503, 504) and gated:      # IEM busy: keep trying for a few minutes
+                pause = min(30, 3 * (k + 1))
+                try:
+                    pause = max(pause, min(90, float(e.headers.get('Retry-After') or 0) + 1))
+                except Exception:
+                    pass
+                log(f'  IEM busy (HTTP {e.code}); trying again in {pause:.0f} s')
+            else:
+                log(f'  HTTP {e.code} for {url[:120]}; retry {k + 1}')
         except Exception as e:  # network hiccup
             log(f'  {type(e).__name__} for {url[:120]}; retry {k + 1}')
-        time.sleep(5 * (k + 1))
-    raise RuntimeError(f'failed after {tries} tries: {url[:160]}')
+        finally:
+            if gated:
+                _last_iem[0] = time.time()
+        k += 1
+        if k >= (14 if gated else tries):
+            raise RuntimeError(f'failed after {k} tries: {url[:160]}')
+        time.sleep(pause if pause is not None else 5 * k)
 
 
 def text(url, **kw):
     return get(url, **kw).decode('utf-8', 'replace')
 
 
-def iem_url(station, year, tz, with_meta=False):
+def iem_url(station, ya, yb, tz, with_meta=False):
+    """Hourly reports for the calendar years ya to yb (inclusive), in the station's local time."""
     q = [f'station={urllib.parse.quote(station)}'] + [f'data={v}' for v in VARS] + [
-        f'year1={year}', 'month1=1', 'day1=1', f'year2={year + 1}', 'month2=1', 'day2=1', f'tz={urllib.parse.quote(tz)}', 'format=onlycomma',
+        f'year1={ya}', 'month1=1', 'day1=1', f'year2={yb + 1}', 'month2=1', 'day2=1', f'tz={urllib.parse.quote(tz)}', 'format=onlycomma',
         f'latlon={"yes" if with_meta else "no"}', f'elev={"yes" if with_meta else "no"}', 'missing=M', 'trace=0.0001', 'direct=no', 'report_type=3']
     return f'{IEM}/cgi-bin/request/asos.py?' + '&'.join(q)
 
@@ -67,9 +97,76 @@ def rows_in(csv_text):
     return max(0, len([l for l in csv_text.split('\n') if l and not l.startswith('#')]) - 1)
 
 
+def split_years(csv_text):
+    """One CSV text per year, keyed by the year of each report's local time (the same split the app makes)."""
+    out, header, vi = {}, None, 1
+    for line in csv_text.split('\n'):
+        if not line or line.startswith('#'):
+            continue
+        if header is None:
+            header = line
+            cols = line.split(',')
+            vi = cols.index('valid') if 'valid' in cols else 1
+            continue
+        f = line.split(',', vi + 1)
+        y = f[vi][:4] if len(f) > vi else ''
+        if y.isdigit():
+            out.setdefault(int(y), [header]).append(line)
+    return {y: '\n'.join(v) + '\n' for y, v in out.items()}
+
+
+def write_text(path, s, gz=False):
+    """Write a data file; with gz=True it is stored compressed as path + '.gz' (the service serves it transparently)."""
+    if gz:
+        tmp = path + '.gz.tmp'
+        with gzip.open(tmp, 'wt', encoding='utf-8', newline='') as f:
+            f.write(s)
+        os.replace(tmp, path + '.gz')
+        if os.path.exists(path):
+            os.remove(path)
+    else:
+        tmp = path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8', newline='') as f:
+            f.write(s)
+        os.replace(tmp, path)
+
+
+def have(path, min_size=200):
+    """Size of a stored data file, compressed or not (0 when absent or too small to be real)."""
+    for p, m in ((path, min_size), (path + '.gz', 60)):
+        if os.path.exists(p) and os.path.getsize(p) > m:
+            return os.path.getsize(p)
+    return 0
+
+
+def age_hours(path):
+    for p in (path, path + '.gz'):
+        if os.path.exists(p):
+            return (time.time() - os.path.getmtime(p)) / 3600
+    return float('inf')
+
+
+def station_list(root):
+    """The station list built into index.html, by ICAO identifier."""
+    out = {}
+    try:
+        html = open(os.path.join(root, 'index.html'), encoding='utf-8').read()
+        i = html.index('id="stn-index">') + len('id="stn-index">')
+        j = html.index('</script><!-- /stn-index -->', i)
+        for net, rows in json.loads(html[i:j]).get('nets', {}).items():
+            for r in rows:
+                sid = r[0]
+                icao = 'K' + sid if len(sid) == 3 and re.match(r'^[A-Z]{2}_ASOS$', net) else sid
+                out.setdefault(icao, {'sid': sid, 'name': r[1], 'region': r[2], 'lat': r[3], 'lon': r[4], 'elevM': r[5], 'y0': r[6], 'y1': r[7] or 0, 'net': net,
+                                      'us': bool(re.match(r'^[A-Z]{2}_ASOS$', net))})
+    except Exception as e:
+        log(f'  station list unavailable: {e}')
+    return out
+
+
 def nws_meta(icao):
     try:
-        j = json.loads(text(f'https://api.weather.gov/stations/{icao}', accept='application/geo+json', pace_iem=False))
+        j = json.loads(text(f'https://api.weather.gov/stations/{icao}', accept='application/geo+json', pace_iem=False, tries=2, timeout=40))
     except Exception as e:
         log(f'  NWS metadata unavailable: {e}')
         return {}
@@ -89,7 +186,8 @@ def ghcn_for(icao, cache):
             open(path, 'wb').write(get('https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv', pace_iem=False))
         except Exception as e:
             log(f'  ISD history unavailable: {e}')
-            return None, None
+            if not os.path.exists(path):
+                return None, None
     best = None
     with open(path, newline='', encoding='utf-8', errors='replace') as f:
         for r in csv.DictReader(f):
@@ -126,7 +224,7 @@ def ghcn_trim(raw):
 
 
 def pfds(lat, lon):
-    t = text(f'https://hdsc.nws.noaa.gov/cgi-bin/hdsc/new/cgi_readH5.py?lat={lat:.4f}&lon={lon:.4f}&type=pf&data=depth&units=english&series=ams', pace_iem=False)
+    t = text(f'https://hdsc.nws.noaa.gov/cgi-bin/hdsc/new/cgi_readH5.py?lat={lat:.4f}&lon={lon:.4f}&type=pf&data=depth&units=english&series=ams', pace_iem=False, tries=2, timeout=90)
     def grab(name):
         m = re.search(name + r"\s*=\s*(\[\[.*?\]\])", t, re.S)
         return [[float(x) for x in row] for row in json.loads(m.group(1).replace("'", '"'))] if m else None
@@ -141,7 +239,7 @@ def usdm(fips):
     end = dt.date.today()
     url = (f'https://usdmdataservices.unl.edu/api/CountyStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi={fips}'
            f'&startdate=1/1/2000&enddate={end.month}/{end.day}/{end.year}&statisticsType=1')
-    t = text(url, accept='application/json', pace_iem=False)
+    t = text(url, accept='application/json', pace_iem=False, tries=2, timeout=120)
     try:
         return json.loads(t)
     except Exception:
@@ -149,34 +247,55 @@ def usdm(fips):
 
 
 def spc_reports(lat, lon, cache, radius_mi=25):
-    """Tornado, hail and wind reports within radius_mi from the SPC severe weather database (files cached for 30 days)."""
-    listing = text('https://www.spc.noaa.gov/wcm/data/', pace_iem=False)
+    """Tornado, hail and wind reports within radius_mi from the SPC severe weather database (files kept until a newer one appears)."""
+    import zipfile
+    listing = ''
+    for page in ('https://www.spc.noaa.gov/wcm/', 'https://www.spc.noaa.gov/wcm/data/'):   # the folder listing is sometimes closed; the page links the same files
+        try:
+            listing += text(page, pace_iem=False, tries=1, timeout=60)
+        except Exception:
+            pass
     out = []
-    for kind, pat in (('torn', r'href="(\d{4}-\d{4}_actual_tornadoes\.csv)"'), ('hail', r'href="(\d{4}-\d{4}_hail\.csv)"'), ('wind', r'href="(\d{4}-\d{4}_wind\.csv)"')):
-        names = sorted(set(re.findall(pat, listing)))
+    for kind, pat in (('torn', r'(19\d{2}-\d{4}_actual_tornadoes\.csv(?:\.zip)?)'), ('hail', r'(19\d{2}-\d{4}_hail\.csv(?:\.zip)?)'), ('wind', r'(19\d{2}-\d{4}_wind\.csv(?:\.zip)?)')):
+        names = sorted(set(re.findall(pat, listing)))      # the whole-record files start in the 1950s; hail and wind are zipped
         if not names:
             log(f'  no SPC {kind} file found'); continue
         name = names[-1]; path = os.path.join(cache, name)
-        if not os.path.exists(path):
+        if not os.path.exists(path) or os.path.getsize(path) < 1000:
+            suffix = name.split('_', 1)[1]
             for old in os.listdir(cache):
-                if old.endswith(name.split('_', 1)[1]) and old != name:
+                if old != name and (old.endswith(suffix) or old.endswith(suffix.replace('.zip', '')) or old.endswith(suffix + '.zip')):
                     os.remove(os.path.join(cache, old))
-            open(path, 'wb').write(get('https://www.spc.noaa.gov/wcm/data/' + name, timeout=600, pace_iem=False))
-        with open(path, newline='', encoding='utf-8', errors='replace') as f:
-            for r in csv.DictReader(f):
-                try:
-                    la, lo = float(r['slat']), float(r['slon'])
-                except Exception:
-                    continue
-                d = 3958.8 * 2 * math.asin(math.sqrt(math.sin(math.radians(la - lat) / 2) ** 2 + math.cos(math.radians(lat)) * math.cos(math.radians(la)) * math.sin(math.radians(lo - lon) / 2) ** 2))
-                if d <= radius_mi:
-                    out.append({'date': r.get('date') or f"{r['yr']}-{int(r['mo']):02d}-{int(r['dy']):02d}", 'type': kind, 'mag': r.get('mag', ''), 'lat': la, 'lon': lo, 'dist': round(d, 1)})
+            body = get('https://www.spc.noaa.gov/wcm/data/' + name, timeout=600, pace_iem=False, tries=2)
+            open(path + '.tmp', 'wb').write(body); os.replace(path + '.tmp', path)
+        if name.endswith('.zip'):
+            with zipfile.ZipFile(path) as z:
+                member = next(n for n in z.namelist() if n.lower().endswith('.csv'))
+                rows = csv.DictReader(io.TextIOWrapper(z.open(member), encoding='utf-8', errors='replace', newline=''))
+                picked = _spc_pick(rows, kind, lat, lon, radius_mi)
+        else:
+            with open(path, newline='', encoding='utf-8', errors='replace') as f:
+                picked = _spc_pick(csv.DictReader(f), kind, lat, lon, radius_mi)
+        out.extend(picked)
     out.sort(key=lambda x: x['date'])
     return {'radiusMi': radius_mi, 'reports': out}
 
 
+def _spc_pick(rows, kind, lat, lon, radius_mi):
+    out = []
+    for r in rows:
+        try:
+            la, lo = float(r['slat']), float(r['slon'])
+        except Exception:
+            continue
+        d = 3958.8 * 2 * math.asin(math.sqrt(math.sin(math.radians(la - lat) / 2) ** 2 + math.cos(math.radians(lat)) * math.cos(math.radians(la)) * math.sin(math.radians(lo - lon) / 2) ** 2))
+        if d <= radius_mi:
+            out.append({'date': r.get('date') or f"{r['yr']}-{int(r['mo']):02d}-{int(r['dy']):02d}", 'type': kind, 'mag': r.get('mag', ''), 'lat': la, 'lon': lo, 'dist': round(d, 1)})
+    return out
+
+
 def oni():
-    t = text('https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt', pace_iem=False)
+    t = text('https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt', pace_iem=False, tries=2, timeout=60)
     out = []
     for line in t.splitlines():
         m = re.match(r'^([A-Z]{3})\s+(\d{4})\s+(-?[\d.]+)\s+(-?[\d.]+)$', line.strip())
@@ -185,77 +304,157 @@ def oni():
     return out
 
 
-def do_station(line, out_dir, cache, idx):
+def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, stop=None):
+    """Download or refresh one station. line: 'KCON' or 'KCON 1960'. Adds the station to idx['stations'] and returns its entry.
+
+    known: the built-in station list (from station_list). progress(done, total, message): called as years arrive.
+    gz: store data files compressed. stop(): return True to abandon the download (raises Stopped)."""
     parts = line.split()
     icao = parts[0].upper(); start = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else None
     log(f'== {icao}')
+    say = (lambda done, total, msg: progress(done, total, msg)) if progress else (lambda *a: None)
     sdir = os.path.join(out_dir, 'data', icao); os.makedirs(sdir, exist_ok=True)
-    meta = nws_meta(icao); tz = meta.get('tz') or 'UTC'
+    k = (known or {}).get(icao)
+    say(0, 0, 'Looking up the station')
+    meta = nws_meta(icao)
+    if k:
+        for key in ('name', 'lat', 'lon', 'elevM'):
+            if meta.get(key) is None:
+                meta[key] = k[key]
+        if not meta.get('state') and k['us']:
+            meta['state'] = k['region']
+        meta['net'] = k['net']
+    if not meta.get('tz'):   # same standard-time fallback the app uses when the NWS has no record of the station
+        off = round((meta.get('lon') or 0) / 15)
+        meta['tz'] = 'UTC' if off == 0 else f"Etc/GMT{'-' if off > 0 else '+'}{abs(off)}"
+        meta['tzApprox'] = True
+    tz = meta['tz']
     this_year = dt.date.today().year
-    cands = [icao[1:], icao] if len(icao) == 4 and icao[0] == 'K' else [icao]
-    iem_id = None
-    for c in cands:
-        for y in (this_year, this_year - 1):
-            t = text(iem_url(c, y, tz, True))
-            if rows_in(t) > 0:
-                iem_id = c; break
-        if iem_id:
-            break
+    spath = os.path.join(sdir, 'station.json')
+    try:
+        prev = json.load(open(spath, encoding='utf-8'))
+    except Exception:
+        prev = {}
+    same_tz = prev.get('tz') == tz
+    # the IEM identifier: from the station list, or by asking for the latest years
+    iem_id = k['sid'] if k else (prev.get('iemId') if same_tz else None)
     if not iem_id:
-        log(f'  no IEM data for {icao}; skipped'); return
-    years, empty_run = [], 0
-    y = this_year
-    while y >= (start or 1928):
-        path = os.path.join(sdir, f'{y}.csv')
-        if y < this_year and os.path.exists(path) and os.path.getsize(path) > 200:
-            years.append(y); empty_run = 0; y -= 1; continue
-        try:
-            t = text(iem_url(iem_id, y, tz))
-        except Exception as e:
-            log(f'  {y}: {e}'); y -= 1; continue
-        n = rows_in(t)
-        if n > 0:
-            open(path, 'w').write(t); years.append(y); empty_run = 0
-            log(f'  {y}: {n} reports')
-        else:
-            empty_run += 1
-            if start is None and empty_run >= 3:
+        for c in ([icao[1:], icao] if len(icao) == 4 and icao[0] == 'K' else [icao]):
+            for y in (this_year, this_year - 1):
+                if rows_in(text(iem_url(c, y, y, tz, True), stop=stop)) > 0:
+                    iem_id = c; break
+            if iem_id:
                 break
-        y -= 1
+    if not iem_id:
+        raise RuntimeError(f'IEM has no hourly reports for {icao}')
+    first = start or (k['y0'] if k and k.get('y0') else None)
+    last = min(this_year, k['y1']) if k and k.get('y1') else this_year
+    probe = first is None           # no known start: go back until a whole request comes back empty
+    if probe:
+        first = 1928
+    known_empty = set(prev.get('emptyYears', [])) if same_tz else set()
+    ypath = lambda y: os.path.join(sdir, f'{y}.csv')
+    refresh_from = this_year - 1 if dt.date.today().timetuple().tm_yday <= 3 else this_year   # early January: finish last year too
+    years, need = [], []
+    for y in range(last, first - 1, -1):
+        if y < refresh_from and same_tz and have(ypath(y)):
+            years.append(y)
+        elif y < refresh_from and y in known_empty:
+            continue
+        else:
+            need.append(y)
+    blocks = []
+    for y in need:   # newest first, consecutive years together, the years being refreshed on their own so they arrive quickly
+        b = blocks[-1] if blocks else None
+        if b and b[-1] == y + 1 and len(b) < BLOCK_YEARS and b[0] < refresh_from:
+            b.append(y)
+        else:
+            blocks.append([y])
+    total, done = len(years) + len(need), len(years)
+    stop_below = None
+    for b in blocks:
+        ya, yb = b[-1], b[0]
+        if stop_below is not None and yb < stop_below:
+            total -= len(b); continue
+        say(done, total, f'Downloading {ya} to {yb}' if ya != yb else f'Downloading {ya}')
+        try:
+            t = text(iem_url(iem_id, ya, yb, tz), timeout=600, stop=stop)
+        except Stopped:
+            raise
+        except Exception as e:
+            log(f'  {ya}-{yb}: {e}'); done += len(b); continue
+        by = split_years(t)
+        got = 0
+        for y in b:
+            n = rows_in(by.get(y, ''))
+            if n > 0:
+                write_text(ypath(y), by[y], gz); years.append(y); got += 1
+                known_empty.discard(y)
+            elif y < this_year - 1:
+                known_empty.add(y)
+            done += 1
+        log(f'  {ya}-{yb}: {sum(rows_in(v) for v in by.values())} reports in {got} year(s)')
+        say(done, total, f'{ya} to {yb} saved' if ya != yb else f'{ya} saved')
+        if probe and got == 0 and years and yb < min(years):
+            stop_below = ya
     years.sort()
-    files = {}
-    if years:
+    if not years:
+        raise RuntimeError(f'IEM returned no hourly reports for {icao}')
+    if probe:
+        known_empty = {y for y in known_empty if y > years[0]}
+    stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+    json.dump({**prev, 'tz': tz, 'iemId': iem_id, 'emptyYears': sorted(known_empty), 'years': years, 'updated': stamp}, open(spath, 'w', encoding='utf-8'))
+    files = dict(prev.get('files', {})) if same_tz else {}
+
+    def extra(name, fname, max_age_h, make):
+        """Refresh one supporting file unless a recent copy is already there."""
+        path = os.path.join(sdir, fname)
+        if have(path, 20) and age_hours(path) < max_age_h:
+            files[name] = True; return
+        if stop and stop():
+            raise Stopped()
+        say(done, total, f'Updating {name}')
         try:
-            net = f"{meta.get('state')}_ASOS" if meta.get('state') else None
-            if net:
-                t = text(f'{IEM}/cgi-bin/request/daily.py?network={net}&stations={iem_id}&sts={years[0]}-01-01&ets={years[-1]}-12-31&var=max_temp_f,min_temp_f,precip_in,snow_in,snowd_in&format=csv')
-                open(os.path.join(sdir, 'daily.csv'), 'w').write(t); files['daily'] = True
+            v = make()
+            if v:
+                write_text(path, v if isinstance(v, str) else json.dumps(v), gz and fname.endswith('.csv'))
+                files[name] = True
+            elif not have(path, 20):
+                files[name] = False
+        except Stopped:
+            raise
         except Exception as e:
-            log(f'  daily climate report: {e}'); files['daily'] = False
-    ghcn, wban = ghcn_for(icao, cache)
+            log(f'  {name}: {e}')
+            if not have(path, 20):
+                files[name] = False
+
+    net = meta.get('net') or (f"{meta['state']}_ASOS" if meta.get('state') else None)
+    if net:
+        extra('daily', 'daily.csv', 12, lambda: text(f'{IEM}/cgi-bin/request/daily.py?network={net}&stations={iem_id}&sts={years[0]}-01-01&ets={years[-1]}-12-31'
+                                                      '&var=max_temp_f,min_temp_f,precip_in,snow_in,snowd_in&format=csv', stop=stop))
+    ghcn, wban = (prev.get('ghcn'), prev.get('wban')) if prev.get('ghcn') else ghcn_for(icao, cache)
     if ghcn:
-        try:
-            trimmed = ghcn_trim(text(f'https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/{ghcn}.csv', timeout=600, pace_iem=False))
-            if trimmed:
-                open(os.path.join(sdir, 'ghcnd.csv'), 'w').write(trimmed); files['ghcnd'] = True
-        except Exception as e:
-            log(f'  GHCN-Daily {ghcn}: {e}'); files['ghcnd'] = False
+        extra('ghcnd', 'ghcnd.csv', 7 * 24, lambda: ghcn_trim(text(f'https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/{ghcn}.csv', timeout=600, pace_iem=False, tries=2)))
     if meta.get('lat') is not None:
-        for name, fn in (('pfds', lambda: pfds(meta['lat'], meta['lon'])), ('spc', lambda: spc_reports(meta['lat'], meta['lon'], cache))):
-            try:
-                v = fn()
-                if v:
-                    json.dump(v, open(os.path.join(sdir, f'{name}.json'), 'w')); files[name] = True
-            except Exception as e:
-                log(f'  {name}: {e}'); files[name] = False
+        extra('pfds', 'pfds.json', 180 * 24, lambda: pfds(meta['lat'], meta['lon']))
+        extra('spc', 'spc.json', 30 * 24, lambda: spc_reports(meta['lat'], meta['lon'], cache))
     if meta.get('countyFips'):
-        try:
-            json.dump(usdm(meta['countyFips']), open(os.path.join(sdir, 'usdm.json'), 'w')); files['usdm'] = True
-        except Exception as e:
-            log(f'  US Drought Monitor: {e}'); files['usdm'] = False
+        extra('usdm', 'usdm.json', 3 * 24, lambda: usdm(meta['countyFips']))
     meta.update({'ghcn': ghcn, 'wban': wban})
-    idx['stations'][icao] = {'iemId': iem_id, 'years': years, 'meta': meta, 'files': files}
-    log(f'  {icao}: {len(years)} years ({years[0] if years else "-"} to {years[-1] if years else "-"}), files {files}')
+    json.dump({'tz': tz, 'iemId': iem_id, 'emptyYears': sorted(known_empty), 'years': years, 'updated': stamp, 'files': files, 'ghcn': ghcn, 'wban': wban, 'meta': meta},
+              open(spath, 'w', encoding='utf-8'))
+    entry = {'iemId': iem_id, 'years': years, 'meta': meta, 'files': files}
+    idx['stations'][icao] = entry
+    say(total, total, 'Ready')
+    log(f'  {icao}: {len(years)} years ({years[0]} to {years[-1]}), files {files}')
+    return entry
+
+
+def write_index(out_dir, idx):
+    idx['updated'] = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+    tmp = os.path.join(out_dir, 'data', 'index.json.tmp')
+    json.dump(idx, open(tmp, 'w', encoding='utf-8'), indent=1)
+    os.replace(tmp, os.path.join(out_dir, 'data', 'index.json'))
 
 
 def main():
@@ -270,18 +469,19 @@ def main():
         if os.path.exists(src):
             shutil.copy(src, os.path.join(a.out, f))
     open(os.path.join(a.out, '.nojekyll'), 'w').write('')
-    idx = {'updated': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'stations': {}}
+    idx = {'stations': {}}
+    known = station_list(root)
     lines = [l.split('#')[0].strip() for l in open(os.path.join(root, a.stations) if not os.path.isabs(a.stations) else a.stations)]
     for line in [l for l in lines if l]:
         try:
-            do_station(line, a.out, a.cache, idx)
+            do_station(line, a.out, a.cache, idx, known=known)
         except Exception as e:
             log(f'  station {line}: {e}')
     try:
         json.dump(oni(), open(os.path.join(a.out, 'data', 'oni.json'), 'w'))
     except Exception as e:
         log(f'ONI: {e}')
-    json.dump(idx, open(os.path.join(a.out, 'data', 'index.json'), 'w'), indent=1)
+    write_index(a.out, idx)
     log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in idx['stations'].items()))
 
 
