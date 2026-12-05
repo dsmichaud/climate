@@ -1,5 +1,15 @@
 # One airport per line: ICAO identifier, optionally followed by the first year to keep.
 # Without a year, the step goes back until it finds three empty years in a row.
 KCON
-# KPSM 1960
-# KBOS 1946
+KPSM
+KBOS
+KDAW
+KPHX
+KBOI
+KMIA
+KDEN
+KMDW
+KGSP
+KMLB
+KSFM
+KALB
