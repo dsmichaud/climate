@@ -1,0 +1,25 @@
+/* Shared Station Climate archive search skin. */
+.nws-search { margin:14px 0 22px; background:var(--surface); border:1px solid var(--rule); border-radius:8px; overflow:hidden; min-width:0; }
+.nws-search > summary { padding:14px 16px; cursor:pointer; color:var(--accent-ink); font-size:1.02rem; }
+.nws-search > summary small { color:var(--muted); font-size:.86rem; margin-left:9px; }
+.nws-search[open] > summary { background:var(--soft); border-bottom:1px solid var(--rule); }
+.nws-content { padding:14px 16px 16px; }
+.nws-tabs { display:flex; flex-wrap:wrap; margin-bottom:13px; }
+.nws-search .tbtn { min-height:38px; font-size:.88rem; }
+.nws-form .ctl { align-items:flex-end; }
+.nws-form label { display:flex; flex:1 1 125px; flex-direction:column; align-items:stretch; gap:4px; min-width:0; font-size:.87rem; }
+.nws-form label:has([type=search]) { flex-basis:190px; }
+.nws-form input, .nws-form select { background:var(--surface); color:var(--ink); border:1px solid var(--rule); border-radius:4px; padding:5px 7px; min-height:38px; width:100%; min-width:0; font-size:1rem; }
+.nws-form p { margin:0 0 12px; }
+.nws-result-list { list-style:none; margin:0 0 14px; padding:0; display:grid; gap:8px; }
+.nws-result-list > li { background:var(--paper); border:1px solid var(--rule); border-radius:6px; padding:10px 12px; overflow-wrap:anywhere; }
+.nws-result-list h4 { margin:0 0 2px; font-size:1rem; }
+.nws-result-list p { margin:5px 0 2px; }
+.nws-slots { padding-left:1.15em; margin:0 0 5px; font-size:.9rem; }
+.nws-result-list summary { cursor:pointer; color:var(--blue); }
+.nws-result-list pre { white-space:pre-wrap; overflow:auto; max-height:26rem; padding:8px; font-size:.83rem; background:var(--surface); border:1px solid var(--soft); }
+.nws-result-list mark { background:#f9e5ad; color:#17232b; }
+@media (max-width:600px){
+  .nws-search > summary small { display:block; margin:2px 0 0 17px; }
+  .nws-content { padding:12px 10px; }
+}
