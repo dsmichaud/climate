@@ -31,6 +31,13 @@ LAN = "--lan" in sys.argv
 ALLOWED_HOSTS = {"mesonet.agron.iastate.edu", "api.weather.gov", "www.ncei.noaa.gov", "www.cpc.ncep.noaa.gov", "usdmdataservices.unl.edu", "hdsc.nws.noaa.gov"}
 SERVED_FILES = {"/index.html": "text/html; charset=utf-8", "/README.md": "text/markdown; charset=utf-8", "/manifest.webmanifest": "application/manifest+json",
                 "/sw.js": "application/javascript", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png"}
+# Match the explicit Pages asset list without exposing other local files.
+from refresh import APP_FILES
+for filename in APP_FILES:
+    if filename.endswith(('.js', '.css', '-license.txt')):
+        extension = filename.rsplit('.', 1)[-1]
+        SERVED_FILES['/' + filename] = {'js': 'text/javascript', 'css': 'text/css', 'txt': 'text/plain'}[extension] + '; charset=utf-8'
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

@@ -1,4 +1,14 @@
-# Station Climate 3.0
+# Station Climate
+
+## GitHub Pages port of Station Climate v16
+
+This branch ports the interface from Station Climate v16 as published on December 16, 2026 (source snapshot `94a0fff321a77a9d1a3cc131f4a248a0c1b097a8`). It carries over the station dashboard, hourly temperature/dew-point timeline and records, climate and history views, regional radar and station models, U.S. and regional leaderboards, event and historical NWS text search, and station comparison.
+
+The app is static and reads the existing public nightly archive at `https://dsmichaud.github.io/climate/data/`; other weather data come from the same upstream providers as in v16. No hosted Sites identity, credentials, private browser settings, or archive data are included. Browser-local settings do not transfer between the Sites and Pages domains. The nightly workflow and station list are unchanged. The older Windows installer is separate and not included here.
+
+**Preview this branch without deploying:** from the checkout run `python -m http.server 8765 --bind 127.0.0.1`, then open `http://127.0.0.1:8765/`. Use `python serve.py` if you need the existing local data relay. Run the regression tests with `node --test tests/*.cjs tests/*.mjs`.
+
+The documentation below describes the older 3.0 interface and Windows distribution; its screenshots or labels may not match v16.
 
 A Weatherspark-style climate website for airport weather stations (ASOS and AWOS), built from each station's own observation history. It covers live conditions, climate, history, records, storms, drought, El Niño and La Niña, data quality, and the region around the station.
 

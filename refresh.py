@@ -25,7 +25,34 @@ STATE_FIPS = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': 
               'IN': '18', 'IA': '19', 'KS': '20', 'KY': '21', 'LA': '22', 'ME': '23', 'MD': '24', 'MA': '25', 'MI': '26', 'MN': '27', 'MS': '28', 'MO': '29', 'MT': '30', 'NE': '31',
               'NV': '32', 'NH': '33', 'NJ': '34', 'NM': '35', 'NY': '36', 'NC': '37', 'ND': '38', 'OH': '39', 'OK': '40', 'OR': '41', 'PA': '42', 'RI': '44', 'SC': '45', 'SD': '46',
               'TN': '47', 'TX': '48', 'UT': '49', 'VT': '50', 'VA': '51', 'WA': '53', 'WV': '54', 'WI': '55', 'WY': '56', 'PR': '72'}
-APP_FILES = ['index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'README.md']
+APP_FILES = [
+    'index.html',
+    'manifest.webmanifest',
+    'sw.js',
+    'icon-192.png',
+    'icon-512.png',
+    'icon-maskable-512.png',
+    'apple-touch-icon.png',
+    'README.md',
+    'event-replay.js',
+    'live-stations.js',
+    'national-extremes.js',
+    'nws-search.css',
+    'nws-search.js',
+    'observation-snapshots.js',
+    'record-finder.css',
+    'record-finder.js',
+    'regional-extremes.js',
+    'replay-lanes.css',
+    'station-history.js',
+    'station-model.js',
+    'station-place-search.js',
+    'station-symbols-license.txt',
+    'station-symbols.js',
+    'station-time-compare.js',
+    'station-weather.js',
+    'thresholds.js',
+]
 IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
 BLOCK_YEARS = 10       # hourly years per request
 _last_iem = [0.0]
