@@ -27,6 +27,7 @@ STATE_FIPS = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': 
               'TN': '47', 'TX': '48', 'UT': '49', 'VT': '50', 'VA': '51', 'WA': '53', 'WV': '54', 'WI': '55', 'WY': '56', 'PR': '72'}
 APP_FILES = [
     'index.html',
+    'storm1993/index.html',
     'manifest.webmanifest',
     'sw.js',
     'icon-192.png',
@@ -494,6 +495,7 @@ def main():
     for f in APP_FILES:
         src = os.path.join(root, f)
         if os.path.exists(src):
+            os.makedirs(os.path.dirname(os.path.join(a.out, f)) or '.', exist_ok=True)
             shutil.copy(src, os.path.join(a.out, f))
     open(os.path.join(a.out, '.nojekyll'), 'w').write('')
     idx = {'stations': {}}
