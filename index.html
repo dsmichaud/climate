@@ -1465,6 +1465,21 @@ const Data = (() => {
   async function repoText(icao, name) {
     const ix=await repoIndex(), st=ix?.stations?.[icao];
     if (!st || st.files?.[name] === false) return null;
+    if (/^[A-Z0-9]{3,4}$/.test(icao) && /^\d{4}\.csv$/.test(name)) {
+      // Pages may serve a gzip file as bytes or decode it via Content-Encoding.
+      try {
+        const url = new URL(`data/${icao}/${name}.gz`, repoRoot);
+        const csv = await fetchWithTimeout(url.href, 20000, undefined, async r => {
+          if (!r.ok) return null;
+          const buf = new Uint8Array(await r.arrayBuffer());
+          const text = buf[0] === 31 && buf[1] === 139
+            ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+            : new TextDecoder().decode(buf);
+          return text.startsWith('station,valid,') && text.includes('\n') ? text : null;
+        });
+        if (csv) return csv;
+      } catch { /* Older archive or browser. Try the legacy URL, then loadMetar falls back to IEM. */ }
+    }
     try { const r=await repoFetch(`data/${icao}/${name}`); return r?await r.text():null; } catch { return null; }
   }
   async function repoJSON(path) { try { const r=await repoFetch(path); return r?await r.json():null; } catch { return null; } }

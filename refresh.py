@@ -537,6 +537,8 @@ def main():
     # Mirror of dsmichaud/climate-data hourly.cjs, built against this deploy's station files.
     import subprocess
     subprocess.run(['node', os.path.join(root, 'hourly.cjs'), os.path.join(a.out, 'data')], check=True)
+    from storage import publish
+    publish(a.out)
     log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in idx['stations'].items()))
 
 
