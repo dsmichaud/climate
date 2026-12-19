@@ -712,7 +712,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
         <input id="hq" type="search" placeholder="City, state/province, airport name, or ID" autocomplete="off" spellcheck="false" aria-label="Search for a station" aria-describedby="homeSearchHint" aria-controls="hres">
         <button type="button" class="primary" id="nearBtn">Near me</button>
       </div>
-      <p class="pnote" id="homeSearchHint">Try Durham, NH; Toronto, ON; or a station ID like KPSM. <a id="homeCompare" href="#/compare/1991-2026">Compare stations by date</a> · <a href="#/national">U.S. weather leaderboard</a> · <a href="rankings/">Historical climate rankings</a></p>
+      <p class="pnote" id="homeSearchHint">Try Durham, NH; Toronto, ON; or a station ID like KPSM. <a id="homeCompare" href="#/compare/1991-2026">Compare stations by date</a> · <a href="#/national">U.S. weather leaderboard</a> · <a href="rankings/">Historical climate rankings</a> · <a href="?hourly=KPSM" data-hourly>Hourly climate</a></p>
       <ul id="hres" class="hres" aria-live="polite" hidden></ul>
     </div>
     <div id="homeLists"></div>
@@ -730,7 +730,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
     <div id="loadMsg">Starting</div>
     <p id="loadNote" class="pnote" aria-live="polite"></p>
     <div id="loadCurrent" hidden aria-live="polite"></div>
-    <p><button type="button" class="ghost" id="cancel">Cancel</button> <a class="ghost" id="loadRecent" hidden>Open recent years instead</a></p>
+    <p><button type="button" class="ghost" id="cancel">Cancel</button> <a class="ghost" id="loadRecent" hidden>Open recent years instead</a> <a data-hourly id="hourFast" class="ghost">Hourly climate</a></p>
     <ol id="loadLog"></ol>
   </section>
 
@@ -10618,7 +10618,7 @@ const UI = (() => {
     if (nav==='events'||nav==='storms') eventLink.setAttribute('aria-current','page'); else eventLink.removeAttribute('aria-current');
     const qcNote = nav != null && state.R?.grid && !state.R.grid._qcDone
       ? `<p class="caveat"><strong>Quality checks off:</strong> charts and statistics may include suspect readings. <a href="${link('quality')}">Data quality</a></p>` : '';
-    const quickExtremes = ['now','region'].includes(nav) ? `<div class="subtabs sc-quick-extremes"><a href="${link('extremes')}">Regional extremes · Now &amp; last 24 hours</a><a href="#/national">U.S. leaderboard</a></div>` : '';
+    const quickExtremes = ['now','region'].includes(nav) ? `<div class="subtabs sc-quick-extremes"><a href="${link('extremes')}">Regional extremes · Now &amp; last 24 hours</a><a href="#/national">U.S. leaderboard</a><a data-hourly="${state.meta?.id}" href="?hourly=${state.meta?.id}">Hourly climate</a></div>` : '';
     const exploreNext = nav != null && (isHistory(nav) || ['now','region','events','storms','y','records','extremes'].includes(nav)) ? `<nav class="subtabs context-related" aria-label="Related views">${primaryNav(nav).tabs.filter(([k])=>k!=='now'&&k!==primaryNav(nav).active).map(([,label,href])=>`<a href="${C.esc(href)}">${label}</a>`).join('')}${!['extremes','now','region'].includes(nav)?`<a href="${link('extremes')}">Regional extremes</a>`:''}</nav>` : '';
     const inner = secs
       ? `<div class="layout"><nav class="toc" aria-label="Sections"><ol>${secs.map((x) => `<li><a href="#${x.id}" data-scroll>${x.nav}</a></li>`).join('')}</ol>
@@ -10689,6 +10689,7 @@ const UI = (() => {
     const active = () => state.abort === ctl && !ctl.signal.aborted;
     const livePanel=$('#loadCurrent'), known=Data.Stations.get(cls.id), recentLink=$('#loadRecent');
     const recentFrom=Math.max(y1-1,known?.y0||0);
+    $('#hourFast').dataset.hourly=cls.id; $('#hourFast').href='?hourly='+cls.id;
     recentLink.hidden=state.route?.kind!=='station'||y0>=recentFrom;
     if(!recentLink.hidden) recentLink.href=link('now',cls.id,[recentFrom,y1]);
     livePanel.hidden=true;livePanel.textContent='';
@@ -11281,5 +11282,6 @@ const UI = (() => {
 
 UI.init();
 </script>
+<script src="./hourly.js?v=1"></script>
 </body>
 </html>

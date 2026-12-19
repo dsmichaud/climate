@@ -27,6 +27,7 @@ STATE_FIPS = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': 
               'TN': '47', 'TX': '48', 'UT': '49', 'VT': '50', 'VA': '51', 'WA': '53', 'WV': '54', 'WI': '55', 'WY': '56', 'PR': '72'}
 APP_FILES = [
     'index.html',
+    'hourly.js',
     'storm1993/index.html',
     'rankings/index.html',
     'atlas/index.html',
@@ -530,6 +531,9 @@ def main():
     except Exception as e:
         log(f'ONI: {e}')
     write_index(a.out, idx)
+    # Mirror of dsmichaud/climate-data hourly.cjs, built against this deploy's station files.
+    import subprocess
+    subprocess.run(['node', os.path.join(root, 'hourly.cjs'), os.path.join(a.out, 'data')], check=True)
     log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in idx['stations'].items()))
 
 
