@@ -1,0 +1,107 @@
+<!doctype html><html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forecast accuracy · Station Climate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#153745;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}main{max-width:1000px;margin:auto;padding:22px}a{color:#0f625d;font-weight:650;text-decoration:none}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{font-size:14px}h1{margin:20px 0 4px;font:normal clamp(31px,5vw,44px) Georgia;letter-spacing:-1px}p,small,label,summary{color:#48626e}p{margin:0 0 14px}small,label,summary{font-size:13px}form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}input,select,button{display:block;width:100%;min-width:0;color:#123d47;background:white;border:1px solid #b9cecd;border-radius:8px;padding:8px;height:42px;margin-top:4px;font:16px system-ui;cursor:pointer}input[type=date]{appearance:none}button{width:auto;background:#12625e;color:white;padding:8px 14px;font-weight:600;font-size:14px}button:disabled{opacity:.55}.double{grid-column:span 2}#stats{background:#123e47;display:grid;grid-template-columns:repeat(4,1fr);padding:18px;gap:13px;border-radius:12px;color:#d6ebe6;font-size:13px}strong{display:block;color:#ffdea4;font-size:24px}h2{font-size:18px;margin:14px 0 6px}.panel{border:1px solid #d9e2e0;border-radius:12px;padding:15px;margin:14px 0;background:white}#status{margin:13px 0}#chart>div{display:grid;grid-template-columns:72px 1fr 52px;align-items:center;gap:9px;margin:10px 0;font-size:14px}#chart i{background:#38958e;height:14px;display:block;border-radius:3px}table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{padding:10px 6px;border-bottom:1px solid #dce6e5}td:first-child,th:first-child{text-align:left}td small{display:block}.warm{color:#a43d23}.cold{color:#125c9e}summary{cursor:pointer;font-weight:650;padding:8px 0}details{max-width:80ch;margin-bottom:12px}#sort{font-size:14px;width:auto}#more{margin:12px auto}#results[hidden],button[hidden]{display:none}
+@media(max-width:680px){main{padding:12px}form,#stats{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:10px}th,td{padding:9px 3px;font-size:13px}td small{font-size:11px}header{font-size:13px}#stats{padding:14px}input,select{padding:6px}}
+</style>
+<main><header><a href="../">← Station Climate</a><a href="https://github.com/dsmichaud/climate-data/releases/tag/ndfd-temp-v1">Source files ↗</a></header>
+<h1>Forecast accuracy</h1>
+<p>Compare historical NWS gridded temperature forecasts with airport reports. One forecast cycle near 12 UTC per available day.</p>
+<form id="query">
+<label class="double">Airport<select id="station"></select></label>
+<label>Valid from · local<input type="date" required id="start"></label><label>Through · local<input type="date" required id="end"></label>
+<label>Local hour<select id="hour"><option value="">All hours</option></select></label>
+<label>Month<select id="month"><option value="">All months</option></select></label>
+<label>Minimum lead · h<input id="low" type="number" min="0" max="192" step=".5" required value="0"></label>
+<label>Maximum lead · h<input id="high" type="number" min="0" max="192" step=".5" required value="72"></label>
+</form>
+<div id="status" role="status">Loading forecasts…</div>
+<section id="results" hidden>
+<div id="stats"></div>
+<small>Positive bias means the forecast was too warm. All temperatures and errors are in °F.</small>
+<div class="panel"><h2>Mean absolute error by lead time</h2><div id="chart"></div><small>Bars show average miss size. Different lead times may cover different local hours and dates.</small></div>
+<div class="row"><h2>Forecasts and observations</h2><button id="csv">Save CSV</button></div>
+<div class="row"><select aria-label="Sort results" id="sort"><option value="abs">Largest misses</option><option value="warm">Too warm first</option><option value="cold">Too cold first</option><option value="new">Newest first</option></select><small id="count"></small></div>
+<table><thead><tr><th>Local time</th><th>Lead</th><th>Fcst</th><th>Obs</th><th>Error</th></tr></thead><tbody id="list"></tbody></table>
+<button id="more">Show more</button></section>
+<details><summary>Method and coverage</summary>
+<p>NOAA NDFD 2.5 km CONUS temperature grids are sampled at the nearest grid point. Lead time runs from the GRIB reference time to the forecast valid time. The reference time is nominal and may differ from public availability. This reconstruction is separate from the live NWS API snapshots.</p>
+<p>The nearest available routine IEM report within 15 minutes supplies the observed temperature. Ambiguous daylight saving times are excluded. The archive has gaps. A single observation can verify more than one forecast. Forecasts without a match are excluded from scores and retained in the source files.</p>
+<p>MAE averages absolute errors. Bias averages signed errors. RMSE is the square root of the mean squared error. Grid elevation, coastline, airport siting, report precision and the lead-time mix all affect these comparisons.</p>
+<a href="https://github.com/dsmichaud/climate-data/tree/main/forecast/rebuild">Reconstruction details ↗</a></details>
+</main>
+<script>
+const $=id=>document.getElementById(id),v=id=>$(id).value,el=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e};
+const airports='KPSM KDAW KCON KSFM KBOS KALB KBOI KDEN KGSP KMDW KMIA KMLB KPHX'.split(' ');
+for(let id of airports)$('station').add(new Option(id,id));
+for(let h=0;h<24;h++)$('hour').add(new Option((h%12||12)+(h<12?' AM':' PM'),h));
+'January February March April May June July August September October November December'.split(' ').forEach((m,i)=>$('month').add(new Option(m,i+1)));
+let snapshot,seq=0,rows=[],limit;
+const day=x=>String(x).replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'),clock=r=>day(r[1])+' '+String(r[2]).padStart(2,'0')+':00',err=r=>(r[4]-r[5])/100,fmt=x=>(x>0?'+':'')+x.toFixed(1),utc=t=>new Date(t*36e5).toISOString();
+const params=new URLSearchParams(location.search);
+$('start').value='2020-04-17';$('end').value='2026-12-19';
+for(const k of ['station','start','end','hour','month','low','high'])if(params.has(k))$(k).value=params.get(k);
+if(!v('station'))$('station').value='KPSM';
+async function load(){
+ const id=v('station'),token=++seq;snapshot=null;$('results').hidden=true;$('status').textContent='Loading '+id+'…';
+ try{
+ const r=await fetch('https://raw.githubusercontent.com/dsmichaud/climate-data/main/forecast/rebuild/browser/'+id+'.gzdata');
+ if(!r.ok)throw Error(r.status);
+ const data=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
+ if(token!==seq)return;
+ if(data.station!==id)throw Error('Station mismatch');
+ snapshot=data;render()
+ }catch(e){if(token===seq)$('status').textContent='Archive unavailable. Please refresh or open Source files.'}
+}
+function render(){
+ if(!snapshot)return;
+ $('results').hidden=true;
+ if(!$('query').checkValidity()||v('start')>v('end')||+v('low')>+v('high')){$('status').textContent='Check the date and lead-time limits.';return}
+ const args=new URLSearchParams();
+ for(let e of $('query').elements)if(e.value)args.set(e.id,e.value);
+ history.replaceState(null,'','?'+args);
+ let a=+v('start').replaceAll('-',''),b=+v('end').replaceAll('-',''),h=v('hour'),m=+v('month'),l=2*v('low'),u=2*v('high');
+ rows=[];let n=0,bias=0,abs=0,sq=0,bins=new Map();
+ for(let r of snapshot.data){
+ if(r[1]<a||r[1]>b||r[3]<l||r[3]>u||h!==''&&r[2]!==+h||m&&Math.floor(r[1]/100)%100!==m)continue;
+ n++;if(r[5]===null)continue;
+ let e=err(r),i=Math.ceil(r[3]/24);rows.push(r);bias+=e;abs+=Math.abs(e);sq+=e*e;
+ if(!bins.has(i))bins.set(i,[0,0]);
+ let bin=bins.get(i);bin[0]++;bin[1]+=Math.abs(e)
+ }
+ let k=rows.length;
+ $('status').textContent=v('station')+' · '+snapshot.tz+' · '+k.toLocaleString()+' of '+n.toLocaleString()+' forecasts matched.';
+ if(!k){$('status').textContent+=' Try a wider range.';return}
+ $('results').hidden=false;$('stats').replaceChildren();
+ for(let [label,num] of [['MAE',(abs/k).toFixed(2)+'°'],['Bias',(bias>0?'+':'')+(bias/k).toFixed(2)+'°'],['RMSE',Math.sqrt(sq/k).toFixed(2)+'°'],['Errors ≥5°F',(100*rows.filter(r=>Math.abs(err(r))>=5).length/k).toFixed(1)+'%']]){
+ let box=el('div',label);box.append(el('strong',num));$('stats').append(box)
+ }
+ $('chart').replaceChildren();const max=Math.max(1,...[...bins.values()].map(([n,total])=>total/n));
+ for(let [i,[count,total]] of [...bins].sort((a,b)=>a[0]-b[0])){
+ const box=el('div',''),label=el('span',''),bar=el('i','');
+ label.append(document.createTextNode('>'+((i-1)*12)+'–'+i*12+' h'),el('br',''),el('small','n='+count.toLocaleString()));
+ bar.style.width=(total/count/max*100)+'%';box.append(label,bar,el('b',(total/count).toFixed(2)+'°'));$('chart').append(box)
+ }
+ order()
+}
+function order(){
+ const f={abs:r=>Math.abs(err(r)),warm:err,cold:r=>-err(r),new:r=>r[0]}[v('sort')];
+ rows.sort((x,y)=>f(y)-f(x)||y[0]-x[0]||x[3]-y[3]);limit=30;paint()
+}
+function paint(){
+ $('list').replaceChildren();
+ for(let r of rows.slice(0,limit)){
+ let tr=el('tr',''),t=el('td',day(r[1]));t.append(el('small',clock(r).slice(-5)));let error=el('td',fmt(err(r)));error.className=err(r)>0?'warm':'cold';
+ tr.append(t,el('td',r[3]/2+'h'),el('td',(r[4]/100).toFixed(1)),el('td',(r[5]/100).toFixed(1)),error);$('list').append(tr)
+ }
+ $('more').hidden=limit>=rows.length;$('count').textContent=Math.min(limit,rows.length)+' of '+rows.length.toLocaleString()
+}
+$('query').onsubmit=e=>e.preventDefault();
+$('query').onchange=e=>e.target.id==='station'?load():render();$('sort').onchange=order;$('more').onclick=()=>{limit+=50;paint()};
+$('csv').onclick=()=>{
+ const csv=['station,reference_utc,valid_utc,local_time,lead_hours,forecast_f,observed_f,error_f',...rows.map(r=>[snapshot.station,utc(r[0]-r[3]/2),utc(r[0]),clock(r),r[3]/2,r[4]/100,r[5]/100,err(r)].join(','))].join('\r\n');
+ let a=el('a','');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=snapshot.station+'-forecast-errors.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+};
+load()
+</script></html>

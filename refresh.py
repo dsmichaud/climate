@@ -29,6 +29,7 @@ APP_FILES = [
     'index.html',
     'hourly.js',
     'events/index.html',
+    'forecast-history/index.html',
     'events/search.js',
     'events/engine.js',
     'storm1993/index.html',
