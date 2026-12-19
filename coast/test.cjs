@@ -1,0 +1,12 @@
+const check=require('node:assert/strict'),analyze=require('./compare.js');
+const NA=-2147483648;
+const f={a:[7000,6800,6600,6000,NA],b:[7050,7100,7200,8000,7500],d:[9000,18000,NA,9000,9000],w:[0,400,400,400,400]};
+const q={m0:12,m1:2,h0:0,h1:4,wind:false,dir0:45,dir1:160,speed:3,gap:20,warm:70};
+let z=analyze(q,f,0,1);
+check.deepEqual([z.possible,z.paired,z.windKnown,z.hits,z.missed,z.warm],[5,4,3,1,3,4]);
+check.equal(z.days[0].diverge.gap,2000);
+q.wind=true;z=analyze(q,f,0,1);check.deepEqual(z.selected,[3]);
+f.a[1]=NA;check.equal(analyze(q,f,0,1).days[0].diverge,null);
+q.dir0=315;q.dir1=45;f.d[3]=36000;check.deepEqual(analyze(q,f,0,1).selected,[3]);
+q.m0=2;check.equal(analyze(q,f,0,1).selected.length,0);
+console.log('Pair filters, wind sectors, missing data, divergence and thresholds passed');

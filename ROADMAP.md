@@ -18,7 +18,9 @@ Before widening coverage, compare pilot completeness and measured growth against
 
 ## 3. Coastal and inland comparisons
 
-Pair simultaneous observations for Pease, Rochester, Manchester and Concord. Plot the temperature gap by month and time of day. Let a reader isolate onshore winds and open specific dates when the coast cooled while the interior continued warming. Show matched hours and missing pairs. Wind filters identify candidates, not proof of a sea breeze.
+[Coast vs. inland](https://dsmichaud.github.io/climate/coast/) compares matched Eastern clock hours for four coastal and seven inland New England airports. The 1991–2025 launch default uses April–June from noon through 5 PM. Filter on coastal wind direction and speed, compare thresholds, explore the month-by-hour heatmap and paired temperature plot, open individual days and export matched observations.
+
+[Possible onshore cooling cases](https://dsmichaud.github.io/climate/coast/?wind=sector&pattern=split) flag a coastal decline of at least 5°F alongside an inland rise over three hours. Synoptic winds, fronts and other factors can produce similar differences. Use the displayed sample sizes and airport history to evaluate each case.
 
 ## 4. Seasonal milestones
 
