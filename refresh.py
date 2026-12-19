@@ -28,6 +28,9 @@ STATE_FIPS = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': 
 APP_FILES = [
     'index.html',
     'hourly.js',
+    'events/index.html',
+    'events/search.js',
+    'events/engine.js',
     'storm1993/index.html',
     'rankings/index.html',
     'atlas/index.html',

@@ -1,0 +1,183 @@
+'use strict';
+const $=id=>document.getElementById(id),val=id=>$(id).value;
+const el=(tag,text='')=>{let e=document.createElement(tag);e.textContent=text;return e};
+const presets={
+ heat:['Heat wave','day',3,[['high','ge',90]]],
+ snow:['Blizzard candidates','hour',3,[['wind','ge',35],['V','le',.25],['wx','eq',7]]],
+ wind:['High winds','hour',1,[['G','ge',50]]],
+ muggy:['Hot & humid','hour',3,[['T','ge',85],['Td','ge',70]]],
+ cold:['Bitter cold','hour',6,[['WC','le',0]]],
+ fog:['Dense fog','hour',2,[['V','le',.25],['wx','eq',2]]],
+ wet:['Heavy rain','day',1,[['precip','ge',2]]],
+ night:['Warm nights','day',2,[['low','ge',70]]],
+ freeze:['Freezing rain','hour',1,[['wx','eq',4],['T','le',32]]]
+};
+let manifest,serial=0,q,result,shown,inspections=new Map();
+const worker=new Worker('engine.js'),mNames='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const selectedMonths=()=>Array.from($('months').querySelectorAll('input:checked'),x=>+x.value);
+const label=k=>hourly[k]||daily[k],unit=()=>q.mode==='hour'?'h':'d';
+function invalidate(){
+ serial++;$('results').hidden=true;$('status').textContent='';$('go').disabled=!manifest;
+ $('presets').querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+ const n=selectedMonths().length;$('monthText').textContent=n===12?'All months':n+' months selected';
+ $('share').textContent='Copy link'
+}
+function updateStation(){
+ const st=manifest.stations[val('station')];
+ $('climate').href='../?hourly='+val('station');
+ $('range').textContent=st.tz+' · '+st.loaded.length+' archive years ('+st.loaded[0]+'–'+st.loaded.at(-1)+'). '+(val('mode')==='hour'?'End before start includes midnight.':'')
+}
+function mode(){
+ $('startLabel').hidden=$('endLabel').hidden=val('mode')==='day';
+ $('length').textContent=val('mode')==='day'?'Minimum days':'Minimum hours';
+ $('rules').replaceChildren();updateStation()
+}
+function hints(){
+ $('add').disabled=$('rules').childElementCount>=8;
+ for(let r of $('rules').children)r.lastChild.disabled=$('rules').childElementCount===1;
+ $('hint').textContent=val('mode')==='hour'?'Consecutive local hours. Daily filters apply to the whole date.':'Consecutive calendar days. Missing readings cannot match.'
+}
+function rule(k=val('mode')==='hour'?'T':'high',op='ge',n=val('mode')==='hour'?80:90){
+ let row=el('div');row.className='rule';
+ const field=el('select');field.setAttribute('aria-label','Variable');
+ for(const group of (val('mode')==='hour'?[hourly,daily]:[daily])){
+  let g=el('optgroup');g.label=group===daily?'Daily':'Hourly';
+  for(let [key,name] of Object.entries(group))g.append(new Option(name,key));field.append(g)
+ }
+ field.value=k;
+ const remove=el('button','×');remove.type='button';remove.setAttribute('aria-label','Remove condition');remove.onclick=()=>{row.remove();invalidate();hints()};
+ function controls(){
+  row.replaceChildren(field);
+  if(categories[field.value]){
+   const c=el('select');c.className='cat';c.setAttribute('aria-label','Category');
+   categories[field.value].forEach((x,i)=>c.add(new Option(x,i)));c.value=n;row.append(c)
+  }else{
+   const sign=el('select');sign.setAttribute('aria-label','Operator');
+   for(const [id,s] of Object.entries(operators))sign.add(new Option(s,id));sign.value=op;
+   const num=el('input');num.type='number';num.step='.01';num.required=true;num.value=n;num.setAttribute('aria-label','Threshold');
+   row.append(sign,num)
+  }
+  row.append(remove)
+ }
+ field.onchange=()=>{op='ge';n=categories[field.value]?0:'';controls();invalidate()};
+ controls();$('rules').append(row);hints()
+}
+function preset(key){
+ const [,kind,duration,rules]=presets[key];
+ invalidate();$('mode').value=kind;mode();$('duration').value=duration;$('join').value='all';$('h0').value=0;$('h1').value=23;
+ rules.forEach(r=>rule(...r));$('pre-'+key).classList.add('on')
+}
+function read(){
+ return {station:val('station'),mode:val('mode'),duration:+val('duration'),from:val('from'),to:val('to'),h0:+val('h0'),h1:+val('h1'),join:val('join'),months:selectedMonths(),
+ rules:Array.from($('rules').children,r=>[r.firstChild.value,r.children.length===3?'eq':r.children[1].value,+r.lastChild.previousSibling.value])}
+}
+function restore(p){
+ if(!p||!Object.hasOwn(manifest.stations,p.station)||!['hour','day'].includes(p.mode)||!['all','any'].includes(p.join)||!Array.isArray(p.months)||!Array.isArray(p.rules)||!p.rules.length||p.rules.length>8)return false;
+ for(let [k,o,n] of p.rules)if(!(Object.hasOwn(daily,k)||p.mode==='hour'&&Object.hasOwn(hourly,k))||!Object.hasOwn(operators,o)||!Number.isFinite(n)||categories[k]&&!categories[k][n])return false;
+ for(let id of ['station','mode','duration','from','to','h0','h1','join'])$(id).value=p[id];
+ for(let c of $('months').querySelectorAll('input'))c.checked=p.months.includes(+c.value);
+ mode();p.rules.forEach(r=>rule(...r));invalidate();return true
+}
+function run(auto=false){
+ if(!$('query').reportValidity())return;
+ if(!auto)$('status').scrollIntoView({block:'center',behavior:'smooth'});
+ q=read();$('results').hidden=true;
+ if(q.from>q.to||!q.months.length){$('status').textContent='Check the date order and select at least one month.';return}
+ if(q.mode==='hour'&&q.rules.every(([k])=>Object.hasOwn(daily,k))){$('status').textContent='Choose Day for daily conditions or include an hourly variable.';return}
+ $('go').disabled=true;$('status').textContent='Searching '+q.station+'…';
+ let url=new URL(location.href);url.search='';url.searchParams.set('q',JSON.stringify(q));history.replaceState(null,'',url);
+ worker.postMessage({...q,last:manifest.last,serial:++serial})
+}
+function stamp(i){
+ if(i<0)return '—';
+ return new Date(epoch+i*dayMs/(q.mode==='hour'?24:1)).toISOString().slice(0,q.mode==='hour'?16:10).replace('T',' ')
+}
+function display(k,n){
+ if(n===null)return '—';
+ if(k==='wx')return categories.wx.filter((_,i)=>n&(1<<i)).join(', ')||'No matching code';
+ return categories[k]?.[n]??String(n)
+}
+function extreme(n){return n===null?'—':categories[q.rules[0][0]]?.[n]??String(n)}
+function describe([k,op,n]){return label(k)+' '+operators[op]+' '+(categories[k]?.[n]??n)}
+function renderSummary(){
+ const {list,known,eligible,hits,valid,byYear}=result,box=$('summary');box.replaceChildren();
+ box.append(el('strong',list.length.toLocaleString()+' events'),document.createTextNode(' · '+hits.toLocaleString()+' matching '+(q.mode==='hour'?'hours':'days')));
+ box.append(el('small',q.station+' · '+q.rules.map(describe).join(q.join==='all'?' AND ':' OR ')));
+ box.append(el('small',known.toLocaleString()+' / '+eligible.toLocaleString()+' selected slots with all fields available.'));
+ const missingKeys=q.rules.filter((_,i)=>!valid[i]).map(r=>label(r[0]));
+ if(missingKeys.length)box.append(el('small','No data for '+missingKeys.join(', ')+'.'));
+ if(!list.length){box.append(el('small','Try a shorter duration, wider date range or less restrictive thresholds.'));return}
+ const years=Object.keys(byYear),top=Math.max(...Object.values(byYear)),bars=el('div');bars.id='bars';
+ for(let y=+q.from.slice(0,4);y<=+q.to.slice(0,4);y++){
+  const bar=el('div'),n=byYear[y]||0;bar.style.height=(100*n/top)+'%';bar.title=y+' · '+n+' events';bars.append(bar)
+ }
+ box.append(bars,el('small','Events by start year · '+q.from.slice(0,4)+'–'+q.to.slice(0,4)+' · Peak '+top+' in '+years.filter(y=>byYear[y]===top).slice(0,4).join(', ')));
+}
+function paint(){
+ inspections.clear();$('list').replaceChildren();
+ for(let [a,b,x,i] of result.list.slice(0,shown)){
+  let item=el('details'),head=el('summary'),body=el('div');item.className='event';
+  head.append(el('b',(b-a+1)+' '+unit()),el('strong',stamp(a)+(a===b?'':' → '+stamp(b))),el('small',label(q.rules[0][0])+' · '+extreme(x)+(i>=0?' at '+stamp(i):'')));
+  item.append(head,body);$('list').append(item);
+  item.ontoggle=()=>{
+   if(!item.open||body.children.length)return;
+   let links=el('div');links.className='links';
+   for(let [title,j] of [['Open first day',a],['Open peak day',i]]){
+    if(j<0||title==='Open peak day'&&stamp(a).slice(0,10)===stamp(i).slice(0,10))continue;
+    let [year,m,d]=stamp(j).slice(0,10).split('-'),link=el('a',title);
+    link.href='../#/'+q.station+'/'+year+'-'+year+'/h/'+year+'/'+(+m)+'/'+(+d);links.append(link)
+   }
+   body.append(links);if(b-a>=100)body.append(el('small','First 100 slots shown.'));
+   let div=el('div');div.className='scroll';body.append(div);inspections.set(a,div);
+   worker.postMessage({inspect:true,serial,begin:a,end:b})
+  }
+ }
+ $('more').hidden=shown>=result.list.length
+}
+function sort(){
+ const sign=q.rules[0][1].startsWith('l')?1:-1,order=val('sort');
+ result.list.sort((a,b)=>order==='old'?a[0]-b[0]:order==='new'?b[0]-a[0]:
+ (order==='value'?(a[2]===null)-(b[2]===null)||(a[2]===null?0:sign*(a[2]-b[2])):(b[1]-b[0])-(a[1]-a[0]))||b[0]-a[0]);
+ shown=35;paint()
+}
+worker.onmessage=({data:r})=>{
+ if(r.serial!==serial)return;
+ if(r.inspect){
+  const box=inspections.get(r.begin);if(!box)return;
+  let table=el('table'),head=el('tr');table.append(head);
+  for(const x of ['Local time',...q.rules.map(r=>label(r[0]))])head.append(el('th',x));
+  for(let [i,...cols] of r.rows){let tr=el('tr');tr.append(el('td',stamp(i)));cols.forEach((x,k)=>tr.append(el('td',display(q.rules[k][0],x))));table.append(tr)}
+  box.replaceChildren(table);return
+ }
+ $('go').disabled=false;
+ if(r.error){$('status').textContent='The archive could not be read. Retry in an updated browser.';return}
+ result=r;$('results').hidden=false;$('status').textContent='';$('csv').disabled=!r.list.length;
+ renderSummary();sort()
+};
+worker.onerror=()=>{$('go').disabled=false;$('status').textContent='Search paused. Reload to try again.'};
+$('more').onclick=()=>{shown+=50;paint()};$('sort').onchange=sort;
+$('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied'}catch{prompt('Copy this search URL',location.href)}};
+$('csv').onclick=()=>{
+ const all=[['Station','Start local','End local','Duration '+unit(),'First condition extreme','Extreme time','Conditions','Search URL'],...result.list.map(([a,b,x,i])=>[q.station,stamp(a),stamp(b),b-a+1,extreme(x),stamp(i),q.rules.map(describe).join(q.join==='all'?' AND ':' OR '),location.href])];
+ const csv=all.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ let a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=q.station+'-events.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+};
+async function init(){
+ manifest=await (await fetch('../data/hourly.json',{cache:'no-cache'})).json();
+ const params=new URLSearchParams(location.search),id=params.get('station')||'KPSM';
+ for(let k of Object.keys(manifest.stations).sort())$('station').add(new Option(k+' · '+manifest.stations[k].name,k));
+ const supported=Object.hasOwn(manifest.stations,id);
+ if(supported)$('station').value=id;
+ for(let key of ['from','to']){$(key).min='1991-01-01';$(key).max=manifest.last+'-12-31'}
+ $('from').value=$('from').min;$('to').value=$('to').max;
+ for(let k of ['h0','h1'])for(let i=0;i<24;i++)$(k).add(new Option((i%12||12)+(i<12?' AM':' PM'),i));
+ mNames.forEach((name,i)=>{let l=el('label'),c=el('input');c.type='checkbox';c.value=i+1;c.checked=true;l.append(c,name);$('months').append(l)});
+ for(let [key,[name]] of Object.entries(presets)){let b=el('button',name);b.id='pre-'+key;b.onclick=()=>preset(key);$('presets').append(b)}
+ $('query').oninput=invalidate;$('station').onchange=updateStation;$('mode').onchange=()=>{mode();rule()};
+ $('add').onclick=()=>{rule();invalidate()};$('query').onsubmit=e=>{e.preventDefault();run()};
+ const key=params.get('preset');preset(Object.hasOwn(presets,key)?key:'heat');
+ if(params.has('q')){try{if(restore(JSON.parse(params.get('q')))){run(true);return}}catch{}$('status').textContent='Invalid saved search. Review the filters.';return}
+ if(!supported){$('status').textContent='That station is not archived. Choose one of the listed airports.';return}
+ run(true)
+}
+init().catch(e=>{$('status').textContent='Could not load the station list. Reload to retry.';console.error(e)});

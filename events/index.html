@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historical event search · Station Climate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#183643;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}main{max-width:1050px;margin:auto;padding:20px}header,.row,.actions{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}a{color:#10635c;text-decoration:none;font-weight:650}header{font-size:14px}h1{font:normal clamp(29px,5vw,44px) Georgia;letter-spacing:-1.2px;margin:21px 0 6px}p{margin:4px 0 14px;color:#49636c}h2{font-size:18px;margin:0}label,small,summary{font-size:13px;color:#425d68}summary{cursor:pointer;font-weight:650;padding:10px 0}
+input,select,button{font:16px system-ui;color:inherit;min-width:0;background:white;border:1px solid #bdcfce;border-radius:8px;min-height:41px;padding:7px;cursor:pointer}input,select{display:block;width:100%;margin-top:4px}button{font-size:14px;font-weight:600;color:#105651;padding:8px 12px}button:hover{background:#e4f3ef}button:disabled{opacity:.5}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #edaf4c}input[type=date]{appearance:none;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+form,.card{background:#fff;border:1px solid #dae4e1;border-radius:13px;padding:16px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.double{grid-column:span 2}
+#presets{display:flex;gap:7px;overflow:auto;padding:3px 2px 10px;scrollbar-width:thin}#presets button{flex:none;min-height:36px;font-size:13px;border-radius:22px}#presets .on{background:#d6ebe4;border-color:#368574}
+.rule{display:grid;grid-template-columns:minmax(0,2fr) minmax(58px,.55fr) minmax(70px,1fr) 40px;gap:7px;align-items:end;margin:8px 0}.rule button{padding:5px;font-size:19px}.rule select,.rule input{margin:0}.cat{grid-column:span 2}
+#join,#sort{width:auto;margin:0;max-width:100%}.row+small{display:block;margin-top:6px}.primary{background:#105e57;color:white;border:0;padding:11px 25px;font-size:16px}.primary:hover{background:#0b4c45}
+.actions{margin-top:14px}.row{margin:12px 0 6px}.filter{display:flex;flex-wrap:wrap;gap:6px}.filter input{display:inline;width:16px;min-height:16px;height:16px;accent-color:#115e59;vertical-align:middle;margin:3px}.filter label{padding:4px 5px;background:#eef5f2;border-radius:6px}
+#status{margin:13px 0;font-weight:550}#summary{padding:14px 16px;background:#123e47;color:#fff;border-radius:12px}#summary strong{font-size:23px;color:#ffdea1}#summary small{color:#d1e6e3;display:block;margin:5px 0}
+#bars{display:flex;height:62px;align-items:end;gap:3px;margin-top:10px}#bars div{flex:1;background:#77ccc1;max-width:48px;border-radius:3px 3px 0 0}#bars div:hover{background:#ffdea1}
+#list{margin:10px 0}.event{background:white;border-bottom:1px solid #dbe4e2;padding:0 12px}.event summary{color:#173745;font-weight:500;font-size:14px}.event strong{display:inline-block;font-size:15px}.event b{float:right;color:#12655e}.event small{display:block;margin-top:4px}.event[open]{padding-bottom:14px}.scroll{overflow:auto;max-height:310px}table{width:100%;white-space:nowrap;text-align:right;border-collapse:collapse;font-size:13px}th,td{padding:7px;border-bottom:1px solid #e1eae7}th{position:sticky;top:0;background:#e5f2ef}th:first-child,td:first-child{text-align:left}#more{display:block;margin:auto}#methods{margin-top:12px;max-width:80ch}#methods p{font-size:14px}#range{display:block;margin:7px 0}.links{display:flex;gap:14px;margin:7px 0;font-size:14px}[hidden]{display:none!important}
+@media(max-width:690px){main{padding:12px}form{padding:11px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}h1{margin-top:16px}header{font-size:13px}.rule{grid-template-columns:minmax(0,1fr) 60px 74px 34px;gap:4px}.rule select,.rule input{padding:5px}.rule select:first-child{font-size:14px}.actions button{flex:1;padding:9px 6px}.event{padding:0 8px}.event strong{font-size:14px}#sort,#join{font-size:14px}#summary{padding:12px}.row{gap:6px}}
+@media(max-width:420px){.rule{grid-template-columns:1fr 1fr 36px}.rule select:first-child{grid-column:span 3;font-size:16px}.rule{padding:8px;background:#f1f6f4;border-radius:10px}}
+</style>
+<main>
+<header><a href="../">← Station Climate</a><a id="climate" href="../?hourly=KPSM">Hourly climate ↗</a></header>
+<h1>Historical event search</h1><p>Find weather conditions that occurred together and see how long they lasted.</p>
+<div id="presets" aria-label="Search presets"></div>
+<form id="query">
+<div class="grid">
+<label class="double">Airport<select id="station" required></select></label>
+<label>From<input type="date" id="from" required></label><label>Through<input type="date" id="to" required></label>
+<label>Search by<select id="mode"><option value="hour">Hour</option><option value="day">Day</option></select></label>
+<label><span id="length">Minimum hours</span><input type="number" min="1" step="1" required id="duration" value="3"></label>
+<label id="startLabel">Local start hour<select required id="h0"></select></label><label id="endLabel">Local end hour<select required id="h1"></select></label>
+</div>
+<small id="range"></small>
+<details><summary id="monthText">All months</summary><div class="filter" id="months"></div></details>
+<div class="row"><h2>Conditions</h2><select aria-label="Match conditions" id="join"><option value="all">Match all</option><option value="any">Match any</option></select></div>
+<div id="rules"></div>
+<small id="hint"></small>
+<div class="actions"><button type="button" id="add">+ Condition</button><button class="primary" id="go" disabled>Find events</button></div>
+</form>
+<div id="status" role="status">Loading archive…</div>
+<section id="results" hidden>
+<div id="summary"></div>
+<div class="row"><select id="sort" aria-label="Result order"><option value="length">Longest first</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="value">First condition extreme</option></select>
+<button id="csv">Save CSV</button><button id="share">Copy link</button></div>
+<small>Open an event for observations and station history. The extreme refers to the first condition.</small>
+<div id="list"></div><button id="more">Show more</button>
+</section>
+<details id="methods"><summary>Coverage and search rules</summary>
+<p>Hourly results use one routine IEM airport report per local clock hour, rounded to the nearest hour and checked by Station Climate. Special reports and between-hour peaks may be missed. A repeated fall hour counts once. A missing spring hour breaks a streak. Durations count consecutive matching clock slots, not continuous measured conditions.</p>
+<p>Dates and hours are inclusive. An end hour before the start hour selects an overnight window. Filters clip events at their boundaries. Missing values cannot satisfy a condition. “Match any” can continue a run when a different rule matches. Each uninterrupted run is one event, counted in its start year.</p>
+<p>Daily temperature, precipitation and snow use IEM daily summaries. Daily wind and visibility extremes use available hourly readings. Add a minimum hours-reporting condition to filter sparse days. A daily condition in an hourly search applies to every reported hour on that local date. Amounts are rounded to hundredths. Traces count as zero. An absent weather code does not establish clear skies.</p>
+<p>Presets are screening tools. Blizzard candidates use snow or blowing snow, visibility at most ¼ mile and wind or gusts at least 35 mph for three hourly samples. They do not confirm a blizzard. Heat waves use three consecutive days with highs of at least 90°F.</p>
+</details></main>
+<script src="engine.js"></script><script src="search.js"></script>
+</html>

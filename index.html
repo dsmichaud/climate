@@ -712,7 +712,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
         <input id="hq" type="search" placeholder="City, state/province, airport name, or ID" autocomplete="off" spellcheck="false" aria-label="Search for a station" aria-describedby="homeSearchHint" aria-controls="hres">
         <button type="button" class="primary" id="nearBtn">Near me</button>
       </div>
-      <p class="pnote" id="homeSearchHint">Try Durham, NH; Toronto, ON; or a station ID like KPSM. <a id="homeCompare" href="#/compare/1991-2026">Compare stations by date</a> · <a href="#/national">U.S. weather leaderboard</a> · <a href="rankings/">Historical climate rankings</a> · <a href="?hourly=KPSM" data-hourly>Hourly climate</a></p>
+      <p class="pnote" id="homeSearchHint">Try Durham, NH; Toronto, ON; or a station ID like KPSM. <a id="homeCompare" href="#/compare/1991-2026">Compare stations by date</a> · <a href="#/national">U.S. weather leaderboard</a> · <a href="rankings/">Historical climate rankings</a> · <a href="?hourly=KPSM" data-hourly>Hourly climate</a> · <a href="events/">Custom event search</a></p>
       <ul id="hres" class="hres" aria-live="polite" hidden></ul>
     </div>
     <div id="homeLists"></div>
@@ -7862,7 +7862,7 @@ const Pages = (() => {
       else if (!res.rows.length) askHtml += prose(esc(res.title));
       else askHtml += `<h3 class="sub">${esc(res.title)}</h3>` + table(['Rank', 'When', 'Value'], res.rows.map((r) => [String(r.rank), r.d != null ? `<a href="${UI.dayHash(r.d)}">${esc(r.label)}</a>` : `<a href="${UI.link(r.route)}">${esc(r.label)}</a>`, r.value])) + `<p class="pnote">From ${res.total.toLocaleString()} ${res.total === 1 ? 'candidate' : 'candidates'} in the ${R.period[0]} to ${R.period[1]} record loaded; months and years need 85% of days reported.</p>`;
     }
-    body = RecordFinder.panel() + `<details class="thr"><summary>Monthly, seasonal and yearly records</summary>${askHtml}</details>` + body;
+    body = '<p class="pnote"><a href="events/?station='+encodeURIComponent(M_().id)+'">Custom event search · combine conditions and durations</a></p>' + RecordFinder.panel() + `<details class="thr"><summary>Monthly, seasonal and yearly records</summary>${askHtml}</details>` + body;
     UI.page({ nav: 'events', head, body, title: `${M_().id} event finder` });
     const finderMeta=M_();
     RecordFinder.mount(document,R,finderMeta,associations,(date)=>{
@@ -10618,7 +10618,7 @@ const UI = (() => {
     if (nav==='events'||nav==='storms') eventLink.setAttribute('aria-current','page'); else eventLink.removeAttribute('aria-current');
     const qcNote = nav != null && state.R?.grid && !state.R.grid._qcDone
       ? `<p class="caveat"><strong>Quality checks off:</strong> charts and statistics may include suspect readings. <a href="${link('quality')}">Data quality</a></p>` : '';
-    const quickExtremes = ['now','region'].includes(nav) ? `<div class="subtabs sc-quick-extremes"><a href="${link('extremes')}">Regional extremes · Now &amp; last 24 hours</a><a href="#/national">U.S. leaderboard</a><a data-hourly="${state.meta?.id}" href="?hourly=${state.meta?.id}">Hourly climate</a></div>` : '';
+    const quickExtremes = ['now','region'].includes(nav) ? `<div class="subtabs sc-quick-extremes"><a href="${link('extremes')}">Regional extremes · Now &amp; last 24 hours</a><a href="#/national">U.S. leaderboard</a><a data-hourly="${state.meta?.id}" href="?hourly=${state.meta?.id}">Hourly climate</a><a href="events/?station=${encodeURIComponent(state.meta?.id)}">Custom events</a></div>` : '';
     const exploreNext = nav != null && (isHistory(nav) || ['now','region','events','storms','y','records','extremes'].includes(nav)) ? `<nav class="subtabs context-related" aria-label="Related views">${primaryNav(nav).tabs.filter(([k])=>k!=='now'&&k!==primaryNav(nav).active).map(([,label,href])=>`<a href="${C.esc(href)}">${label}</a>`).join('')}${!['extremes','now','region'].includes(nav)?`<a href="${link('extremes')}">Regional extremes</a>`:''}</nav>` : '';
     const inner = secs
       ? `<div class="layout"><nav class="toc" aria-label="Sections"><ol>${secs.map((x) => `<li><a href="#${x.id}" data-scroll>${x.nav}</a></li>`).join('')}</ol>
