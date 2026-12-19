@@ -28,11 +28,15 @@ Before widening coverage, compare pilot completeness and measured growth against
 
 ## 5. Outdoor comfort calendar
 
-Select the hours of interest, a feels-like range, wind limits and precipitation preferences. Compare destinations by the fraction of usable hours and the chance of consecutive comfortable days. Begin with 50–100°F from 6 AM through 6 PM as an editable example. Show missing data and the number of years behind each calendar cell.
+[Outdoor comfort](https://dsmichaud.github.io/climate/comfort/) compares local hours, good days and consecutive days across all 19 airport records. The defaults are 50–100°F feels like, 6 AM through 6 PM inclusive, at least 8 suitable hours per day and 3 consecutive days. Optional wind and precipitation limits are available. The comparison uses shared local dates and clock hours. Complete days and stretches have their own denominators.
 
 ## 6. Historical weather replay
 
-Pick a storm, heat wave or cold outbreak and step through observed temperature, wind, pressure and weather codes on a synchronized regional map. Start with the March 1993 storm. Show observation times, grey out missing stations and offer a shareable time and map extent.
+[New England storm replays](https://dsmichaud.github.io/climate/stories/) includes Hurricane Bob, the 1996 blizzard, January 1998 icing, March 2001 blizzard, December 2008 ice storm and February 2013 blizzard. The original [1993 archive](https://dsmichaud.github.io/climate/storm1993/) retains its unique bulletins, special observations and MOS material.
+
+Each additional named storm uses one entry in stories/events.json. Give it an ID, name, inclusive dates (up to 14 days), field, default chapter index, historical context, source URL and time-stamped chapters. Check the observations before writing the narrative. The viewer reads existing station-year files on demand and remembers up to 24 downloads in the tab. No per-event weather files, map tiles, videos or server jobs are needed. Custom dates provide an automatic summary of available extreme reports. A researched history still needs editorial work.
+
+Future priorities include linking archived warnings and local forecast discussions, expanding stations in gaps, and adding radar only where an external archive permits on-demand playback.
 
 ## 7. How unusual was it?
 

@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outdoor comfort · Station Climate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183b42;background:#f1f5f3;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}main{max-width:1110px;margin:auto;padding:22px}
+header,.line{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}a,button{color:#09645c;font-weight:600;text-decoration:none}
+h1{font:normal clamp(33px,5vw,48px)/1.1 Georgia;letter-spacing:-1px;margin:24px 0 7px}h2{font-size:18px;margin:0}p,small,summary,label{color:#45636a}p{margin:5px 0 13px}small{display:block;font-size:13px}label,summary{font-size:13px;font-weight:550}
+input,select,button{background:white;border:1px solid #bbceca;border-radius:8px;font-size:16px;min-height:41px;padding:7px;min-width:0}select,input{display:block;width:100%;color:#173e42;margin-top:4px}select,button,summary{cursor:pointer}button{font-size:14px}
+form,.panel,details.info{padding:16px;background:white;border-radius:14px;border:1px solid #d4e0dc;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.wide{grid-column:span 2}
+summary{padding:9px 0}#go{background:#08655c;color:white;padding:9px 17px}#filters .line{margin-top:12px}#more .grid{margin:6px 0}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px;margin:12px 0}
+.card{background:#123e47;color:white;border-radius:13px;padding:16px}.card+div{background:#244759}
+.card small{color:#d4e5e6}.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+strong{display:block;color:#ffda99;font:normal clamp(23px,3vw,31px) Georgia}
+#metric{width:auto;max-width:100%}.months{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin:10px 0}.months button{padding:6px 1px;font-size:13px;font-weight:500;color:#274b50}
+.months [aria-pressed=true]{background:#0d655e;color:white;border-color:transparent}
+.bars{display:flex;height:46px;align-items:end;justify-content:center;gap:3px;margin:6px 0;background:#e5efeb;border-radius:4px}
+.bars i{display:block;width:31%;background:#107b6b}.bars i+i{background:#43638c}.pair{font-size:13px;color:#116c5e}.pair b{color:#375e90}
+#calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:13px 0}
+#calendar button{text-align:left;padding:7px;border:1px solid #dbe6e3;border-radius:8px;background:white;color:#2b474d}
+#calendar button[aria-pressed=true]{outline:2px solid #113842;outline-offset:0}
+#calendar span{display:block;margin-top:4px;font-weight:600;border-radius:4px;padding:4px;text-align:center}
+#detail{padding:12px;background:#eef5f3;border-radius:10px}#detail p{margin:6px 0}
+#detail a{font-size:13px}#detail div+div{border-top:1px solid #cbdcd8;margin-top:10px;padding-top:8px}
+#detail summary{font-weight:600}.info p{font-size:14px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #da8c2d}
+[hidden]{display:none!important}
+@media(max-width:700px){main{padding:12px}form,.panel,.card{padding:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.months{grid-template-columns:repeat(6,1fr);gap:4px}.bars{height:34px}.months button{font-size:12px}#calendar{gap:3px}#calendar button{padding:4px 1px;font-size:12px;text-indent:3px}#calendar span{padding:5px 0;text-indent:0;font-size:11px}#metric{width:100%}small,header{font-size:12px}.line button{flex:1}.pair{font-size:12px}}
+</style></head>
+<body><main>
+<header><a href="../">← Station Climate</a><a href="../coast/">Coast vs. inland ↗</a></header>
+<h1>Outdoor comfort calendar</h1>
+<p>Compare places by the hours you like to be outside. Pick a month, then a date to check the odds of a comfortable stretch.</p>
+<form id="filters"><div class="grid">
+<label class="wide">Destination<select id="a"></select></label><label class="wide">Compare with<select id="b"><option value="">No comparison</option></select></label>
+<label>Minimum °F<input required type="number" id="low" min="-100" max="180" value="50"></label><label>Maximum °F<input required type="number" id="high" min="-100" max="180" value="100"></label>
+<label>First local hour<select id="h0"></select></label><label>Last local hour<select id="h1"></select></label>
+<label>Hours for a good day<input type="number" id="required" min="1" max="24" value="8" required></label>
+<label>Days in a row<select id="run"></select></label>
+<label class="wide">Temperature measure<select id="measure"><option value="feels">Feels like</option><option value="air">Air temperature</option></select></label>
+</div>
+<details id="more"><summary>Years, wind and precipitation</summary><div class="grid">
+<label>From year<select id="y0"></select></label><label>Through year<select id="y1"></select></label>
+<label>Wind limit · mph<input type="number" placeholder="Any" min="0" max="150" id="wind"></label>
+<label>Precipitation<select id="rain"><option value="any">Any</option><option value="dry">Dry hours</option></select></label>
+</div></details>
+<small id="hours"></small>
+<div class="line"><button type="reset">Reset</button><button id="go" disabled>Build calendar</button></div></form>
+<p id="status" role="status">Loading airport list…</p>
+<div id="results" hidden>
+<div id="cards"></div>
+<div class="line"><button id="share">Copy link</button><button id="csv">Export daily CSV</button></div>
+<section class="panel"><div class="line"><h2>When to go</h2><select id="metric" aria-label="Calendar measure"><option value="trip">Consecutive good days</option><option value="day">Good days</option><option value="hour">Comfortable hours</option></select></div>
+<p class="pair" id="legend"></p>
+<div id="months" class="months"></div><div id="monthly"></div>
+<div id="calendar"></div><small id="key"></small>
+<div id="detail" aria-live="polite"></div>
+</section>
+<details class="info"><summary>What counts and what’s missing</summary>
+<p>For each station, times are local clock labels, including both endpoints. Each hour is represented by the nearest routine IEM airport observation on the Station Climate grid. Repeated fall hours count once. Missing spring hours are gaps. Feels like uses the archive’s heat index at 80°F and above, wind chill at 50°F or below with wind above 3 mph, and air temperature otherwise. These historical estimates do not account for sun exposure or personal health.</p>
+<p>Optional limits use sustained wind and hourly precipitation rounded to hundredths of an inch. Dry includes traces and implied zeros in years where the archive infers unreported dry hours. Unknown required readings are excluded. A good day needs the selected number of qualifying hours, which need not be consecutive. Day percentages use only completely observed windows.</p>
+<p>A streak is counted at its starting date. Every day in the stretch must be fully observed. Stretches may cross months or years but must end within the study period. Monthly percentages pool all eligible starts. Short records and overlapping starts can make percentages variable.</p>
+<p>Two destinations are compared on matching calendar dates and local clock hours with usable reports at both places. This is a local-time comparison across time zones. To see all available years for one airport, turn off comparison. The latest calendar year is preliminary.</p>
+</details></div>
+</main><script src="../events/engine.js?v=2"></script><script src="engine.js"></script><script src="app.js"></script></body></html>
