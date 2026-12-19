@@ -15,7 +15,9 @@ def publish(site):
     for station in sorted(data.iterdir()):
         if not station.is_dir() or not re.fullmatch('[A-Z0-9]{3,4}', station.name):
             continue
-        for csv in station.glob('[0-9][0-9][0-9][0-9].csv'):
+        for csv in station.glob('*.csv'):
+            if not re.fullmatch(r'(?:[0-9]{4}|daily|ghcnd)\.csv', csv.name):
+                continue
             raw = csv.read_bytes()
             packed = gzip.compress(raw, compresslevel=6, mtime=0)
             dest = csv.with_suffix('.csv.gz')
@@ -40,6 +42,22 @@ def publish(site):
     (data / 'archives.json').write_text(json.dumps({'through':last,'stations':archive},sort_keys=True))
     idx['annualCompression'] = 'gzip'
     (data / 'index.json').write_text(json.dumps(idx, indent=1))
+    report_path = data / 'storage.json'
+    sizes = {}
+    for code, st in archive.items():
+        folder = data / code
+        sizes[code] = {
+            'years': len(st['years']),
+            'annual': sum(p.stat().st_size for p in folder.glob('????.csv.gz')),
+            'daily': sum(p.stat().st_size for p in folder.glob('*.csv.gz') if p.stem in ('daily.csv', 'ghcnd.csv')),
+            'events': sum(p.stat().st_size for p in (folder/'events-v2').glob('*.gzdata')),
+            'hourlyClimate': sum(p.stat().st_size for p in folder.glob('hourly-*.gzdata')),
+            'total': sum(p.stat().st_size for p in folder.rglob('*') if p.is_file())
+        }
+    manifest = dict(stations=sizes, budget=1_000_000_000, warning=800_000_000,
+                    generated=datetime.now(timezone.utc).isoformat(),
+                    siteExcludingReport=sum(p.stat().st_size for p in root.rglob('*') if p.is_file() and p!=report_path))
+    report_path.write_text(json.dumps(manifest,sort_keys=True))
     files = [p for p in root.rglob('*') if p.is_file()]
     total = sum(p.stat().st_size for p in files)
     report = (f'### Pages storage\n\n{total/1e6:.2f} MB in {len(files):,} files. '

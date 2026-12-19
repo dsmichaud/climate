@@ -15,10 +15,22 @@ form,.card{background:#fff;border:1px solid #dae4e1;border-radius:13px;padding:1
 #list{margin:10px 0}.event{background:white;border-bottom:1px solid #dbe4e2;padding:0 12px}.event summary{color:#173745;font-weight:500;font-size:14px}.event strong{display:inline-block;font-size:15px}.event b{float:right;color:#12655e}.event small{display:block;margin-top:4px}.event[open]{padding-bottom:14px}.scroll{overflow:auto;max-height:310px}table{width:100%;white-space:nowrap;text-align:right;border-collapse:collapse;font-size:13px}th,td{padding:7px;border-bottom:1px solid #e1eae7}th{position:sticky;top:0;background:#e5f2ef}th:first-child,td:first-child{text-align:left}#more{display:block;margin:auto}#methods{margin-top:12px;max-width:80ch}#methods p{font-size:14px}#range{display:block;margin:7px 0}.links{display:flex;gap:14px;margin:7px 0;font-size:14px}[hidden]{display:none!important}
 @media(max-width:690px){main{padding:12px}form{padding:11px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}h1{margin-top:16px}header{font-size:13px}.rule{grid-template-columns:minmax(0,1fr) 60px 74px 34px;gap:4px}.rule select,.rule input{padding:5px}.rule select:first-child{font-size:14px}.actions button{flex:1;padding:9px 6px}.event{padding:0 8px}.event strong{font-size:14px}#sort,#join{font-size:14px}#summary{padding:12px}.row{gap:6px}}
 @media(max-width:420px){.rule{grid-template-columns:1fr 1fr 36px}.rule select:first-child{grid-column:span 3;font-size:16px}.rule{padding:8px;background:#f1f6f4;border-radius:10px}}
+#presets{flex-wrap:wrap;gap:6px}#presets button{font-size:13px;min-height:34px;padding:5px 10px}
+#savedBox{margin:0 0 12px}#savedBox select{flex:1;min-width:115px;margin:0}
+#compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:6px}
+#compare label{display:flex;align-items:center;gap:6px;cursor:pointer}#compare input{flex:none}
+#comparison{margin-top:12px}#comparison table{width:100%;text-align:right;white-space:normal;background:white}
+#comparison a{text-decoration:underline}#comparison td,#comparison th{padding:9px 6px}
+#compareHelp{display:block;margin:0 0 8px}.links{flex-wrap:wrap}
+#shelf{gap:6px;justify-content:start}#shelf button{flex:1}
+#summary .coverage{color:#ffdea1}#methods a{overflow-wrap:anywhere}
+@media(max-width:420px){#shelf button{font-size:13px}#presets button{font-size:12px;padding:5px 8px}#comparison td,#comparison th{font-size:12px;padding:8px 3px}}
+@media(max-width:500px){.event td,.event th{padding:8px 4px;font-size:12px}.event th{white-space:normal;min-width:48px}.event th:first-child{min-width:104px}.event td:first-child{white-space:normal}.scroll{scrollbar-width:thin}}
 </style>
 <main>
 <header><a href="../">← Station Climate</a><a id="climate" href="../?hourly=KPSM">Hourly climate ↗</a></header>
-<h1>Historical event search</h1><p>Find weather conditions that occurred together and see how long they lasted.</p>
+<h1>Historical event search</h1><p>Find weather changes and streaks. Compare the same conditions across airports.</p>
+<div id="savedBox" class="row" hidden><select id="saved" aria-label="Saved searches"></select><button id="openSaved">Open</button><button id="removeSaved">Remove</button></div>
 <div id="presets" aria-label="Search presets"></div>
 <form id="query">
 <div class="grid">
@@ -29,6 +41,7 @@ form,.card{background:#fff;border:1px solid #dae4e1;border-radius:13px;padding:1
 <label id="startLabel">Local start hour<select required id="h0"></select></label><label id="endLabel">Local end hour<select required id="h1"></select></label>
 </div>
 <small id="range"></small>
+<details id="compareBox"><summary id="compareTitle">Compare airports</summary><small id="compareHelp">Choose up to three more. Each uses the same filters on its own local clock.</small><div id="compare" class="filter"></div></details>
 <details><summary id="monthText">All months</summary><div class="filter" id="months"></div></details>
 <div class="row"><h2>Conditions</h2><select aria-label="Match conditions" id="join"><option value="all">Match all</option><option value="any">Match any</option></select></div>
 <div id="rules"></div>
@@ -38,16 +51,21 @@ form,.card{background:#fff;border:1px solid #dae4e1;border-radius:13px;padding:1
 <div id="status" role="status">Loading archive…</div>
 <section id="results" hidden>
 <div id="summary"></div>
+<div id="comparison" hidden></div>
+<div class="row" id="shelf"><button id="save">Save search</button><button id="share">Copy link</button><button id="csv">Export CSV</button></div>
+<small id="note" role="status"></small>
 <div class="row"><select id="sort" aria-label="Result order"><option value="length">Longest first</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="value">First condition extreme</option></select>
-<button id="csv">Save CSV</button><button id="share">Copy link</button></div>
+</div>
 <small>Open an event for observations and station history. The extreme refers to the first condition.</small>
 <div id="list"></div><button id="more">Show more</button>
 </section>
 <details id="methods"><summary>Coverage and search rules</summary>
+<p>Current-year observations are preliminary. Search dates extend through yesterday UTC. Reports may lag. Coverage is the fraction of selected clock slots with every condition available. Compare counts alongside coverage, especially for shorter records. Saved searches stay in this browser. Links retain the dates and filters.</p>
+<p>Changes are the ending value minus the value 1, 3, 6, 12 or 24 local clock hours earlier. Every intervening reading must be present. Time and month filters apply to the ending hour. A freeze crossing goes from above 32°F to 32°F or lower in one clock step. Daily range is high minus low.</p>
 <p>Hourly results use one routine IEM airport report per local clock hour, rounded to the nearest hour and checked by Station Climate. Special reports and between-hour peaks may be missed. A repeated fall hour counts once. A missing spring hour breaks a streak. Durations count consecutive matching clock slots, not continuous measured conditions.</p>
 <p>Dates and hours are inclusive. An end hour before the start hour selects an overnight window. Filters clip events at their boundaries. Missing values cannot satisfy a condition. “Match any” can continue a run when a different rule matches. Each uninterrupted run is one event, counted in its start year.</p>
 <p>Daily temperature, precipitation and snow use IEM daily summaries. Daily wind and visibility extremes use available hourly readings. Add a minimum hours-reporting condition to filter sparse days. A daily condition in an hourly search applies to every reported hour on that local date. Amounts are rounded to hundredths. Traces count as zero. An absent weather code does not establish clear skies.</p>
-<p>Presets are screening tools. Blizzard candidates use snow or blowing snow, visibility at most ¼ mile and wind or gusts at least 35 mph for three hourly samples. They do not confirm a blizzard. Heat waves use three consecutive days with highs of at least 90°F.</p>
+<p>Observations from the <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa Environmental Mesonet</a>. <a href="../data/storage.json">Site storage inventory</a>. Presets are screening tools. Blizzard candidates use snow or blowing snow, visibility at most ¼ mile and wind or gusts at least 35 mph for three hourly samples. They do not confirm a blizzard. Heat waves use three consecutive days with highs of at least 90°F.</p>
 </details></main>
-<script src="engine.js"></script><script src="search.js"></script>
+<script src="engine.js?v=2"></script><script src="search.js?v=2"></script>
 </html>

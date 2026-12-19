@@ -712,7 +712,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
         <input id="hq" type="search" placeholder="City, state/province, airport name, or ID" autocomplete="off" spellcheck="false" aria-label="Search for a station" aria-describedby="homeSearchHint" aria-controls="hres">
         <button type="button" class="primary" id="nearBtn">Near me</button>
       </div>
-      <p class="pnote" id="homeSearchHint">Try Durham, NH; Toronto, ON; or a station ID like KPSM. <a id="homeCompare" href="#/compare/1991-2026">Compare stations by date</a> · <a href="#/national">U.S. weather leaderboard</a> · <a href="rankings/">Historical climate rankings</a> · <a href="?hourly=KPSM" data-hourly>Hourly climate</a> · <a href="events/">Custom event search</a> · <a href="forecast-history/">Forecast accuracy</a></p>
+      <p class="pnote" id="homeSearchHint">Try Durham, NH; Toronto, ON; or a station ID like KPSM. <a id="homeCompare" href="#/compare/1991-2026">Compare stations by date</a> · <a href="#/national">U.S. weather leaderboard</a> · <a href="rankings/">Historical climate rankings</a> · <a href="?hourly=KPSM" data-hourly>Hourly climate</a> · <a href="events/">Historical event search</a> · <a href="forecast-history/">Forecast accuracy</a></p>
       <ul id="hres" class="hres" aria-live="polite" hidden></ul>
     </div>
     <div id="homeLists"></div>
@@ -1465,7 +1465,7 @@ const Data = (() => {
   async function repoText(icao, name) {
     const ix=await repoIndex(), st=ix?.stations?.[icao];
     if (!st || st.files?.[name] === false) return null;
-    if (/^[A-Z0-9]{3,4}$/.test(icao) && /^\d{4}\.csv$/.test(name)) {
+    if (/^[A-Z0-9]{3,4}$/.test(icao) && /^(?:\d{4}|daily|ghcnd)\.csv$/.test(name)) {
       // Pages may serve a gzip file as bytes or decode it via Content-Encoding.
       try {
         const url = new URL(`data/${icao}/${name}.gz`, repoRoot);
@@ -1475,7 +1475,8 @@ const Data = (() => {
           const text = buf[0] === 31 && buf[1] === 139
             ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
             : new TextDecoder().decode(buf);
-          return text.startsWith('station,valid,') && text.includes('\n') ? text : null;
+          const header = name === 'daily.csv' ? 'station,day,' : name === 'ghcnd.csv' ? 'date,tmax,' : 'station,valid,';
+          return text.startsWith(header) && text.includes('\n') ? text : null;
         });
         if (csv) return csv;
       } catch { /* Older archive or browser. Try the legacy URL, then loadMetar falls back to IEM. */ }

@@ -13,3 +13,11 @@ KGSP
 KMLB
 KSFM
 KALB
+
+# New England pilot. Keep the site's detailed archive aligned with event search.
+KMHT 1991
+K1P1 2005
+KBVY 1991
+KPWM 1991
+KLEB 1991
+KBTV 1991
