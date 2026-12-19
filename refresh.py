@@ -28,6 +28,7 @@ STATE_FIPS = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': 
 APP_FILES = [
     'index.html',
     'storm1993/index.html',
+    'rankings/index.html',
     'atlas/index.html',
     'atlas/v2/hi-1991-2020.gzdata',
     'atlas/v2/hi-1991-2025.gzdata',

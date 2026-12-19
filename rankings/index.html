@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Climate rankings · Station Climate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#163344;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}main{max-width:1080px;padding:18px;margin:auto}header,.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}a{color:#12635f;text-decoration:none;font-weight:650}header{font-size:14px}h1{font:normal clamp(32px,5vw,46px) Georgia;letter-spacing:-1.3px;margin:24px 0 3px}p{margin:0 0 16px;color:#4b6471}label,small,summary{font-size:13px;color:#45616c}form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end}label{display:block}input,select,button{font:16px system-ui;min-width:0;border:1px solid #bccfce;border-radius:7px;padding:9px 7px;color:inherit;background:white;height:42px}input,select{display:block;width:100%;margin-top:4px}select,button,summary{cursor:pointer}.wide{grid-column:span 2}button{background:#105c58;color:white;border:0;font-weight:600;padding:8px 15px}button:disabled{opacity:.55}#summary{background:#113d44;color:white;border-radius:12px;margin:20px 0 14px;padding:18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#summary small{color:#c2e5df;display:block}strong{font-size:21px;display:block}#summary b{font-size:27px;color:#fee1a8}#search{width:min(62%,370px);margin:0}#export{background:white;border:1px solid #bccfce;color:#125953}#status{font-size:14px;margin:12px 0}table{border-spacing:0;width:100%;background:white;border-radius:10px;overflow:hidden;text-align:right}th,td{padding:12px 10px;border-bottom:1px solid #e3ebea}th{background:#deebe8;font-size:13px}td:nth-child(2),th:nth-child(2){text-align:left;overflow-wrap:anywhere}td small{display:block}td:last-child{font-weight:bold;color:#075a57}td:first-child{color:#667c85}#more{display:block;margin:15px auto}[hidden]{display:none!important}details{margin:20px 0;max-width:85ch}summary{font-weight:700;margin-bottom:10px}#note{margin:10px 0 0;font-size:13px}
+@media(max-width:730px){main{padding:12px}form{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}h1{margin-top:17px}th,td{font-size:14px;padding:10px 5px}td small{font-size:12px}header{font-size:13px}#summary{padding:13px;margin-top:14px}strong{font-size:18px}#summary b{font-size:22px}#export{font-size:14px}th{font-size:12px}}
+</style>
+<main><header><a href="../">← Station Climate</a><a href="../atlas/">Temperature atlas ↗</a></header>
+<h1>U.S. climate rankings</h1><p>Compare station records from 1991 through 2025. <a href="../#/national">Live airport rankings ↗</a></p>
+<form id="controls">
+<label class="wide">Measure<select id="metric">
+<option value="hot">Days with highs ≥ 90°F</option><option value="freeze">Days with lows &lt; 32°F</option>
+<option value="mean">Mean temperature</option><option value="hi">Average daily high</option><option value="lo">Average daily low</option>
+<option value="heat">Longest streak · highs ≥ 90°F</option><option value="cold">Longest streak · lows &lt; 32°F</option>
+<option value="rain">Total precipitation</option><option value="snow">Snowfall</option>
+<option value="customHi">Custom high threshold</option><option value="customLo">Custom low threshold</option></select></label>
+<label>Start year<select id="start"></select></label><label>End year<select id="end"></select></label>
+<label class="wide">Subtract baseline<select id="ref"><option value="">None · actual values</option><option>1991–2020</option><option>1991–2000</option><option>2016–2025</option><option>1991–2025</option></select></label>
+<label hidden id="periodLabel" class="wide">Atlas period<select id="period"><option>1991–2020</option><option>2016–2025</option><option>1991–2000</option><option>1991–2025</option></select></label>
+<label hidden id="lowerLabel">At least °F<input id="lower" type="number" step="1" value="90" placeholder="Any"></label><label hidden id="upperLabel">Below °F<input id="upper" type="number" step="1" placeholder="Any"></label>
+<label class="wide">Region or state<select id="area"><option value="">United States</option></select></label>
+<label>Min elevation · ft<input type="number" id="min" placeholder="Any"></label><label>Max elevation · ft<input type="number" id="max" placeholder="Any"></label>
+<label>Valid years<select id="coverage"><option value="80">≥ 80%</option><option value="90">≥ 90%</option><option value="100">100%</option></select></label>
+<label>Order<select id="order"><option value="-1">Highest first</option><option value="1">Lowest first</option></select></label>
+<button class="wide">Rank stations</button>
+</form>
+<p id="note"></p>
+<div id="summary" hidden></div>
+<div class="bar"><input type="search" id="search" placeholder="Find a station or ID" aria-label="Find ranked station"><button id="export" disabled>Save all CSV</button></div>
+<div id="status" role="status">Loading station records…</div>
+<table hidden><thead><tr><th>Rank</th><th>Station</th><th>Years</th><th id="unit"></th></tr></thead><tbody></tbody></table>
+<button id="more" hidden>Show more</button>
+<details><summary>How rankings and coverage work</summary>
+<p>Each qualifying year needs ≥90% of days in every month for the chosen measure. Valid years sets the required share of the period, separately for each comparison. Missing days are never filled, so totals and counts may be low. Years shows selected / baseline coverage when comparing.</p>
+<p>Temperatures average valid days. Daily means require both a high and a low and use their midpoint. Counts and precipitation totals are annual averages over valid years. Precipitation includes liquid equivalent of frozen precipitation. Traces count as zero. Streaks report the single longest observed run in the period. Missing days and excluded years break runs.</p>
+<p>Change equals selected minus baseline for the same station. Overlapping periods are allowed. These are station observations, with varying observation times and possible site changes. Ties share rank at displayed precision. Elevations use current catalog values. Custom ranges use the four atlas periods, inclusive lower and exclusive upper limits, and whole °F boundaries.</p>
+<p><a href="https://github.com/dsmichaud/climate-data">U.S. data and code</a> · NOAA GHCN-Daily, Menne et al. (2012), doi:10.7289/V5D21VHZ. Pease temperature uses the Station Climate IEM daily archive under KPSM. Water measures use NOAA only.</p></details></main>
+<script>
+const $=id=>document.getElementById(id),val=id=>$(id).value,el=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e},cache=new Map(),root='https://raw.githubusercontent.com/dsmichaud/climate-data/90d95928aaab6212cff59ba625b8367f67355e4e/rankings/';
+const regions={'New England':'CT MA ME NH RI VT','Northeast':'CT MA ME NH RI VT NJ NY PA','Midwest':'IL IN IA KS MI MN MO NE ND OH SD WI','South':'AL AR DE DC FL GA KY LA MD MS NC OK SC TN TX VA WV','West':'AK AZ CA CO HI ID MT NV NM OR UT WA WY'};
+for(let name in regions)$('area').add(new Option(name,regions[name]));
+for(let s of [...new Set(Object.values(regions).join(' ').split(' '))].sort())$('area').add(new Option(s,s));
+for(let y=1991;y<=2025;y++)for(let k of ['start','end'])$(k).add(new Option(y,y));
+$('start').value=2016;$('end').value=2025;
+let serial=0,rows=[],shown,unit,precision,period,baseline,measure;
+function load(key){
+ if(!cache.has(key))cache.set(key,(async()=>{
+ let url=key.startsWith('atlas/')?'../'+key:root+key;
+ let r=await fetch(url+'.gzdata');if(!r.ok)throw Error(key);
+ return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
+ })().catch(e=>{cache.delete(key);throw e}));
+ return cache.get(key)
+}
+async function series(metric,span,coverage,lower,upper){
+ const [a,b]=span.split('–').map(Number),required=Math.ceil((b-a+1)*coverage/100),out=new Map();
+ if(metric.startsWith('custom')){
+ let bands=await load('atlas/v2/'+metric.slice(-2).toLowerCase()+'-'+a+'-'+b);
+ for(let [id,name,state,lat,lon,n,days,t,hist] of bands){
+ if(n<required)continue;
+ let count=0;hist.forEach((c,i)=>{if(i+t>=lower&&i+t<upper)count+=c});
+ out.set(id,{value:count/n,n,days})
+ }return out
+ }
+ let key=({hot:'hi',heat:'hi',freeze:'lo',cold:'lo'})[metric]||metric,files=[];
+ for(let y=1991;y<=b;y+=5)if(y+4>=a)files.push(load(key+y));
+ for(let block of await Promise.all(files))for(let [i,y,d,s,count,longest,start,end] of block){
+ if(y<a||y>b)continue;
+ if(!out.has(i))out.set(i,{n:0,days:0,sum:0,tail:0,best:0});
+ let x=out.get(i);x.n++;x.days+=d;x.sum+=['hot','freeze'].includes(metric)?count:s;
+ if(metric==='heat'||metric==='cold'){
+ let tail=x.year===y-1?x.tail:0;
+ x.best=Math.max(x.best,longest,tail+start);
+ x.tail=end+(start===(y%4===0?366:365)?tail:0);x.year=y
+ }}
+ for(let [i,x] of out){
+ if(x.n<required){out.delete(i);continue}
+ x.value=['heat','cold'].includes(metric)?x.best:['hot','freeze'].includes(metric)?x.sum/x.n:['rain','snow'].includes(metric)?x.sum/254/x.n:x.sum/x.days/(metric==='mean'?200:100)
+ }return out
+}
+function format(v,sign=false){return (sign&&v>0?'+':'')+v.toFixed(precision)}
+function draw(){
+ let q=val('search').trim().toUpperCase(),hits=q?rows.filter(r=>(r.id+' '+r.name+' '+r.state).toUpperCase().includes(q)):rows;
+ let body=document.querySelector('tbody');body.replaceChildren();
+ for(let r of hits.slice(0,shown)){
+ let tr=document.createElement('tr'),station=el('td',r.name+', '+r.state),score=el('td',format(r.score,!!baseline));
+ station.append(el('small',r.id+(r.ft==null?'':' · '+r.ft.toLocaleString()+' ft')));
+ if(baseline)score.append(el('small',format(r.x.value)+' − '+format(r.y.value)));
+ tr.append(el('td',r.rank),station,el('td',r.x.n+(baseline?' / '+r.y.n:'')),score);body.append(tr)
+ }
+ $('status').textContent=rows.length?(q?hits.length.toLocaleString()+' matches · ':'')+rows.length.toLocaleString()+' ranked stations · '+period+(baseline?' minus '+baseline:''):'No qualifying stations. Try a broader area or less restrictive coverage.';
+ $('more').hidden=hits.length<=shown;document.querySelector('table').hidden=!hits.length;
+}
+async function rank(){
+ const token=++serial,m=val('metric'),custom=m.startsWith('custom'),area=val('area'),order=+val('order'),cover=+val('coverage');
+ for(let k of ['start','end'])$(k).parentElement.hidden=custom;
+ for(let k of ['period','lower','upper']){$(k).parentElement.hidden=!custom;$(k).disabled=!custom}
+ period=custom?val('period'):val('start')+'–'+val('end');baseline=val('ref');
+ let num=(k,d)=>val(k)===''?d:+val(k),min=num('min',-Infinity),max=num('max',Infinity),lower=num('lower',-Infinity),upper=num('upper',Infinity);
+ rows=[];$('export').disabled=$('search').disabled=true;$('more').hidden=$('summary').hidden=document.querySelector('table').hidden=true;
+ $('note').textContent=custom?'Leave one limit blank for an open range. Custom thresholds use atlas periods.':'Each valid year requires ≥90% daily coverage in every month.';
+ const error=t=>$('status').textContent=t;
+ if(!custom&&val('start')>val('end'))return error('Start year must be no later than end year.');
+ if(period===baseline)return error('Choose a different baseline or turn comparison off.');
+ if(min>max)return error('Minimum elevation exceeds maximum.');
+ if(custom&&(lower>=upper||(!val('lower')&&!val('upper'))||!$('controls').checkValidity()))return error('Enter whole degrees and at least one limit. The upper limit must exceed the lower.');
+ error('Loading station summaries…');
+ try{
+ let [stations,xs,ys]=await Promise.all([load('stations'),series(m,period,cover,lower,upper),baseline?series(m,baseline,cover,lower,upper):null]);
+ if(token!==serial)return;
+ unit=['rain','snow'].includes(m)?'in/yr':['mean','hi','lo'].includes(m)?'°F':['heat','cold'].includes(m)?'days':'days/yr';
+ precision=unit==='days'?0:unit==='in/yr'?2:1;
+ measure=$('metric').selectedOptions[0].textContent+(custom?' '+(isFinite(lower)?'≥ '+lower+'°F ':'')+(isFinite(upper)?'< '+upper+'°F':''):'');
+ for(let [i,id,name,state,ft] of stations){
+ if(area&&!area.split(' ').includes(state))continue;
+ if(ft==null?(isFinite(min)||isFinite(max)):ft<min||ft>max)continue;
+ let key=custom?id:i,x=xs.get(key),y=ys?.get(key);if(!x||(baseline&&!y))continue;
+ let score=+(x.value-(y?.value||0)).toFixed(precision)||0;
+ rows.push({id,name,state,ft,x,y,score})
+ }
+ rows.sort((a,b)=>order*(a.score-b.score)||a.id.localeCompare(b.id));
+ rows.forEach((r,i)=>r.rank=i&&r.score===rows[i-1].score?rows[i-1].rank:i+1);
+ $('unit').textContent=(baseline?'Δ ':'')+unit;
+ let first=rows[0];if(first){
+ let box=el('div',''),ties=rows.filter(r=>r.rank===1).length;
+ box.append(el('small',(order===1?'Lowest':'Highest')+(baseline?' change':'')+' · '+measure),el('strong',first.name+', '+first.state),el('small',first.id+(ties>1?' · '+ties+' tied for first':'')));
+ $('summary').replaceChildren(box,el('b',format(first.score,!!baseline)+' '+unit));$('summary').hidden=false;
+ }
+ $('export').disabled=$('search').disabled=!rows.length;shown=50;draw()
+ }catch(e){if(token===serial)error('Could not load the data. Press Rank stations to retry in an updated browser.');console.error(e)}
+}
+$('controls').onsubmit=e=>{e.preventDefault();rank()};
+$('controls').oninput=rank;
+$('search').oninput=()=>{shown=50;draw()};$('more').onclick=()=>{shown+=100;draw()};
+$('export').onclick=()=>{
+ const quote=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
+ let csv=[['Rank','ID','Station','State','Elevation ft','Measure','Unit','Period','Valid years','Days','Value','Baseline','Base years','Base days','Base value','Ranked value'],...rows.map(r=>[r.rank,r.id,/^[=+@-]/.test(r.name)?"'"+r.name:r.name,r.state,r.ft,measure,unit,period,r.x.n,r.x.days,r.x.value,baseline,r.y?.n,r.y?.days,r.y?.value,r.score])].map(row=>row.map(quote).join(',')).join('\r\n');
+ let a=el('a','');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='station-rankings-'+period+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+};
+rank()
+</script></html>
