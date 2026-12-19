@@ -35,6 +35,9 @@ APP_FILES = [
     'comfort/app.js',
     'stories/index.html',
     'stories/app.js',
+    'stories/briefing.js',
+    'stories/briefing.css',
+    'stories/briefings.json',
     'stories/events.json',
     'stories/borders.json',
     'coast/index.html',
@@ -522,6 +525,13 @@ def write_index(out_dir, idx):
     os.replace(tmp, os.path.join(out_dir, 'data', 'index.json'))
 
 
+def add_storm_reader(html):
+    # Reuse the decoded 1993 archive already embedded in the standalone viewer.
+    return (html.replace('<div class=split>', '<link rel="stylesheet" href="../stories/briefing.css"><div id="nwsPanel"></div><div class=split>', 1)
+            .replace('function replay(){', 'function replay(){window.NwsReader?.tick(Date.UTC(1993,2,7,0,+document.getElementById("clock").value));', 1)
+            .replace('</html>', '<script src="../stories/briefing.js"></script><script>window.NwsReader?.start({id:"storm93"},stop,D.docs);replay()</script></html>'))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default='site'); ap.add_argument('--stations', default='stations.txt'); ap.add_argument('--cache', default='cache')
@@ -534,6 +544,12 @@ def main():
         if os.path.exists(src):
             os.makedirs(os.path.dirname(os.path.join(a.out, f)) or '.', exist_ok=True)
             shutil.copy(src, os.path.join(a.out, f))
+    legacy = os.path.join(a.out, 'storm1993', 'index.html')
+    if os.path.isfile(legacy):
+        with open(legacy, encoding='utf-8') as f:
+            updated = add_storm_reader(f.read())
+        with open(legacy, 'w', encoding='utf-8') as f:
+            f.write(updated)
     open(os.path.join(a.out, '.nojekyll'), 'w').write('')
     idx = {'stations': {}}
     known = station_list(root)

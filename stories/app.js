@@ -73,7 +73,7 @@ function valid(from,to){
 function frame(i){return base+Math.min(i*3600000,(+$('clock').max)*3600000-60000)}
 function hourOf(mark){return (parseDate(mark[0].slice(0,10))-base)/day*24+Number(mark[0].slice(11))}
 async function load(e,opts={}){
- stop();const serial=++token;current=e;lastSite=null;
+ stop();const serial=++token;current=e;lastSite=null;window.NwsReader?.start(e,stop);
  $('picker').value=e.id;$('dates').hidden=e.id!=='custom';$('from').value=e.from;$('to').value=e.to;
  $('intro').hidden=false;$('replay').hidden=$('log').hidden=$('retry').hidden=true;
  $('headline').textContent=e.lead;$('history').textContent=e.text;
@@ -194,6 +194,7 @@ function plot(i,k){
 }
 function draw(){
  const i=+$('clock').value,k=layer(),id=site(),r=windows[id][i];
+ window.NwsReader?.tick(frame(i));
  $('stamp').textContent=fmt(frame(i))+' ET';
  const mark=current.marks.findIndex(a=>hourOf(a)===i&&a[1]===id);
  $('chapter').hidden=mark<0;

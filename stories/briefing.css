@@ -1,0 +1,10 @@
+#nwsPanel{margin:12px 0;color:#173e4c;background:#f7fcfc;border:1px solid #b6d5d5;border-radius:10px;font:14px/1.5 system-ui;overflow-wrap:anywhere}
+#nwsPanel details{margin:0;padding:0;background:none;border:0}
+#nwsPanel summary{cursor:pointer;padding:12px;color:#105d61;font-weight:700}
+#nwsPanel .nwBody{padding:0 12px 12px}
+#nwsPanel .nwControls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+#nwsPanel label{display:block;flex:1 1 170px;min-width:0;font-weight:600}
+#nwsPanel select{display:block;width:100%;max-width:100%;box-sizing:border-box;font:inherit;color:#183847;background:white;border:1px solid #a7bfc5;border-radius:5px;padding:8px}
+#nwsPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#102f40;color:#f6fafb;font:13px/1.5 monospace;overflow:auto;max-height:48vh;padding:12px;border-radius:6px;margin:0}
+#nwsPanel [hidden],#nwsPanel pre:empty{display:none}
+#nwsPanel a{color:#096467}
