@@ -1,5 +1,5 @@
 # Station Climate | North American daily archive
-Standalone data project. While staged on the climate-data branch of the website repository, do not merge into the website. Transfer this tree to the root of its own repository.
+Standalone data project. Keep separate from Station Climate Pages.
 
 ## Run
 Python 3.12, curl and DuckDB. In a clean checkout run
@@ -7,7 +7,7 @@ Python 3.12, curl and DuckDB. In a clean checkout run
     python -m pip install -r requirements.txt
     python build.py 2025 2026
 
-Use any list of four-digit years to backfill, preferably a few at a time. Default is the current UTC year on GitHub. Set REFRESH=1 to replace locally cached inputs. Allow several GB of scratch space. Generated files go to out/. GitHub Actions builds 2025 and 2026 on initial push and retains downloadable artifacts for seven days. Scheduled and manual workflows require the workflow on the default branch. Scheduled runs rebuild the current year only. Keep older partitions in durable storage before relying on this as an archive. No external storage credentials required.
+Use any list of four-digit years to backfill, preferably a few at a time. Default is the current UTC year on GitHub. Set REFRESH=1 to replace locally cached inputs. Allow several GB of scratch space. Generated files go to out/. GitHub Actions builds 1991 through the current year in batches on pipeline changes. Download the ZIP artifacts from the run page within 90 days. Each ZIP repeats the station metadata. Scheduled and manual workflows require the workflow on the default branch. Scheduled runs rebuild the current year only. Keep older partitions in durable storage before relying on this as an archive. No external storage credentials required.
 
 ## Data contract
 - stations.parquet has one row per NOAA GHCN-Daily station ID. region uses NOAA country codes, not ISO. Includes US (including HI), Canada, Mexico and available selected Central American, Caribbean and nearby island networks. Not restricted to airports. Coordinates and elevations in meters are current catalog metadata, not historical relocations.
