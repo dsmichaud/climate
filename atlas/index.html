@@ -1,42 +1,94 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Daily highs · Station Climate Atlas</title>
+<title>Temperature · Station Climate Atlas</title>
 <link rel="stylesheet" href="leaflet.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#183143;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}main{max-width:1350px;padding:20px;margin:auto}header,section,.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:13px}a{color:#12635f}header a{text-decoration:none;font-weight:700}h1,h2,p{margin:0}h1{font:normal clamp(28px,4vw,42px) Georgia;letter-spacing:-1px}h2{font-size:19px}small,summary,label{color:#506b75;font-size:13px}section{margin:15px 0;align-items:end}button,select,input{font:inherit;cursor:pointer;padding:9px;border:1px solid #c4d2d3;background:white;color:inherit;border-radius:7px;max-width:100%}label>*{display:block;margin-top:4px;font-size:15px}button:hover{background:#d7edeb}button.sel{background:#103d49;color:white}#bands{display:flex;overflow-x:auto;gap:4px;padding-bottom:9px}#bands button{flex:auto;min-width:63px;white-space:nowrap;font-size:13px;padding:9px 5px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px}article,aside{background:white;border:1px solid #d6e1e1;border-radius:13px;overflow:hidden}aside{padding:17px}#map{height:clamp(420px,58vh,690px);background:#d9e8ec}.legend{padding:12px 16px}#key{display:flex;margin:6px 0}#key div{flex:1;font-size:12px;border-top:9px solid;padding-top:4px}.big{font:44px Georgia;color:#10655d}.hist{display:grid;grid-template-columns:62px 1fr 45px;align-items:center;font-size:12px;cursor:pointer;width:100%;padding:3px;border:0;text-align:left}.hist b{text-align:right}.bar{height:9px;border-radius:2px;background:#9bbdb9}.picked{background:#e4f2f1}.picked .bar{background:#006b66}details{margin-top:18px}summary{cursor:pointer;font-weight:600}details p{margin:10px 0}#find{flex:1;min-width:170px;position:relative}#find input{width:100%;cursor:text}#results{position:absolute;z-index:1500;background:white;top:100%;width:100%;box-shadow:0 8px 20px #19354322}#results button{display:block;text-align:left;width:100%;font-size:13px}#status{font-size:13px}#msg{color:#9c3219}.leaflet-tooltip{font-family:system-ui}#subtitle{color:#506b75} 
 @media(max-width:850px){.layout{grid-template-columns:1fr}main{padding:12px}#map{height:75vw;min-height:270px}#find{flex-basis:65%}section{gap:7px}#bands button{min-width:67px}#key div{font-size:11px}section button{font-size:13px}#status{font-size:12px}}
-</style>
+#custom input{width:88px}#custom{align-items:end;margin-bottom:12px}.apply{background:#10655d;color:white}.apply:hover{background:#134640}#custom small{margin-bottom:9px}#caption{font-size:14px}#hist{margin-top:15px}#estimate{font-size:13px;color:#8a4b18}#key div{min-width:0}select,input{font-size:16px!important} @media(max-width:650px){#custom small{margin:0;font-size:12px}section>label{flex:1 0 29%;min-width:102px}section>label:nth-child(n+4){flex-basis:42%}section select{width:100%;padding:7px;font-size:14px!important}#find{min-width:60%}#key div{font-size:10px}#map{height:80vw}}</style>
 <main><header><a href="../">← Station Climate</a><small>U.S. temperature atlas</small></header>
-<h1>How often does it get this warm?</h1><p id="subtitle">Average days per year by daily high temperature</p>
-<section><label>Period<select id="period"><option>1991–2020</option><option>2016–2025</option><option>1991–2000</option><option>1991–2025</option></select></label>
+<h1>Temperature frequencies</h1><p id="subtitle">Average days per year by daily high temperature</p>
+<section><label>Measure<select id="metric"><option value="hi">Daily high</option><option value="lo">Daily low</option></select></label><label>Period<select id="period"><option>1991–2020</option><option>2016–2025</option><option>1991–2000</option><option>1991–2025</option></select></label>
+<label>Compare with<select id="baseline"><option value="">Off</option><option>1991–2000</option><option>1991–2020</option><option>2016–2025</option><option>1991–2025</option></select></label>
+<label>Layer<select id="layer"><option>Stations</option><option>Interpolated</option></select></label>
 <label>Map region<select id="region"><option>Lower 48</option><option>New England</option><option>Florida</option><option>Alaska</option><option>Hawaii</option></select></label>
 <div id="find"><label>Find a station<input id="query" placeholder="Pease, KPSM or NOAA ID" autocomplete="off"></label><div id="results"></div></div><button style="font-size:21px;padding:4px 12px" id="prev" aria-label="Cooler band">‹</button><button style="font-size:21px;padding:4px 12px" id="next" aria-label="Warmer band">›</button></section>
+<form id="custom" class="flex"><label>At least °F<input id="lower" type="number" step="1" value="80" placeholder="Any"></label><label>Below °F<input id="upper" type="number" step="1" value="90" placeholder="Any"></label><button class="apply">Apply</button><small>Leave either limit blank for an open range.</small></form>
 <div id="bands"></div><p id="msg" role="alert"></p>
-<div class="layout"><article><div id="map"></div><div class="legend"><strong id="unit"></strong><div id="key"></div><div id="status" role="status">Loading NOAA station data…</div></div></article>
+<div class="layout"><article><div id="map"></div><div class="legend"><strong id="unit"></strong><div id="key"></div><div id="estimate"></div><div id="status" role="status">Loading NOAA station data…</div></div></article>
 <aside><small id="code"></small><h2 id="name">Select a station</h2><div class="big" id="value"></div><div id="caption"></div><small id="years"></small><div id="hist" style="margin-top:12px"></div></aside></div>
-<details><summary>Data, thresholds and station coverage</summary><p>Points use U.S. NOAA GHCN-Daily stations. Pease (KPSM) uses a separate IEM daily series from the Station Climate archive when NOAA coverage falls short. Zoom in to separate nearby stations. Unobserved areas are left blank. The color scale stays fixed across bands and periods. Outlines are generalized. Station names and locations use the current catalog.</p><p>80–89°F includes every unrounded high from 80°F up to, but excluding, 90°F. Each month must have valid highs on at least 90% of its days. At least 80% of years must qualify. Counts are divided by qualifying years without filling gaps. Missing days can lower totals. Periods may contain different stations and years. These are observed frequencies, not official NOAA normals.</p>
-<p><a href="https://github.com/dsmichaud/climate-data/releases/tag/us-1991-v1">Download U.S. Parquet files</a> · <a href="https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt">NOAA GHCN-Daily</a> · <a href="https://github.com/PublicaMundi/MappingAPI">State outlines</a></p></details></main>
+<details><summary>Data, thresholds and station coverage</summary><p>Points use U.S. NOAA GHCN-Daily stations. Pease (KPSM) uses a separate IEM daily series from the Station Climate archive when NOAA coverage falls short. Zoom in to separate nearby stations. Unobserved areas are left blank. Comparisons subtract the reference period from the selected period at matching IDs only. Overlapping periods are descriptive. Outlines are generalized. Station names and locations use the current catalog.</p><p>80–89°F includes every unrounded temperature from 80°F up to, but excluding, 90°F. Each month must have valid observations of the selected variable on at least 90% of its days. At least 80% of years must qualify. Counts are divided by qualifying years without filling gaps. Missing days can lower totals. Periods may contain different stations and years. These are observed frequencies, not official NOAA normals.</p>
+<p>Interpolation estimates frequency using inverse squared distance from up to eight stations within 150 km, requiring at least three and one within 80 km. It does not model topography or coastlines. Dots and station cards always show observed values. Blank areas have insufficient support or are outside the generalized state shapes.</p><p><a href="https://github.com/dsmichaud/climate-data/releases/tag/us-1991-v1">Download U.S. Parquet files</a> · <a href="https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt">NOAA GHCN-Daily</a> · <a href="https://github.com/PublicaMundi/MappingAPI">State outlines</a></p></details></main>
 <script src="leaflet.js"></script><script>
 const $=id=>document.getElementById(id),bounds=[[[24,-125],[50,-66]],[[41,-74],[47.5,-66]],[[24,-88],[31,-79]],[[52,-170],[72,-130]],[[18,-161],[23,-154]]],map=L.map('map',{preferCanvas:true,zoomSnap:.25,minZoom:2,maxZoom:12,worldCopyJump:true}),points=L.layerGroup().addTo(map),cache={},colors=['#e1e5e9','#c1ddeb','#87bfd5','#448fad','#146883','#126558','#62a653','#f0bd48','#dc692f','#982e47'],ticks=[0,1,5,10,20,30,45,60,90,120];
-let supp={},band=13,data=[],id='KPSM',last=0,ring;
-const label=i=>i===0?'Below −40':i===17?'120+':(i-5)*10+'–'+((i-5)*10+9),rate=(r,i)=>r[7][i]/r[5],place=r=>r[1]+', '+(r[2]||'US');
+let band=13,data=[],id='KPSM',last=0,ring,shapes,overlay,low=80,high=90,base='',period='',metric='',ready=false;
+const place=r=>r[1]+', '+(r[2]||'US'),label=i=>i===0?'< −40':i===17?'≥120':(i-5)*10+'–'+((i-5)*10+9);
+const limits=i=>[i===0?-Infinity:(i-5)*10,i===17?Infinity:(i-4)*10];
+const freq=(r,a,b)=>{let n=0;for(let j=Math.max(0,a-r[7]);j<Math.min(r[8].length,b-r[7]);j++)n+=r[8][j];return n/r[5]};
+const score=(r,a=low,b=high)=>freq(r,a,b)-(r.ref?freq(r.ref,a,b):0),fmt=x=>(base&&x>=.05?'+':'')+(Math.abs(x)<.05?0:x).toFixed(1);
+const delta=['#253577','#3967a5','#719ec8','#accde0','#e9eeee','#f6c6a0','#ef925f','#cc5735','#922737'],cut=[-Infinity,-20,-10,-5,-1,1,5,10,20],color=x=>base?delta[cut.findLastIndex(t=>x>=t)]:colors[ticks.findLastIndex(t=>x>=t)];
 function fit(){map.fitBounds(bounds[$('region').selectedIndex],{padding:[8,8]})}fit();$('region').onchange=fit;
-fetch('states.json').then(r=>r.json()).then(x=>L.geoJSON(x,{interactive:false,style:{fillColor:'#fbfaf5',fillOpacity:1,color:'#9eafb5',weight:1}}).addTo(map).eachLayer(l=>l.bringToBack())).catch(()=>$('msg').textContent='State outlines unavailable.');
-ticks.forEach((v,i)=>{let d=document.createElement('div');d.textContent=v+(i===9?'+':'');d.style.borderColor=colors[i];$('key').append(d)});
-function pick(r,zoom=false){if(ring)map.removeLayer(ring);if(!r){$('name').textContent='No qualifying station';return}id=r[0];let pos=[r[3],r[4]];ring=L.circleMarker(pos,{radius:9,weight:2,color:'#081b2e',fill:false,interactive:false}).addTo(map);if(zoom)map.setView(pos,8);
-$('code').textContent=id;$('name').textContent=place(r);$('value').textContent=rate(r,band).toFixed(1);$('caption').textContent='days/year · '+label(band)+'°F';$('years').textContent=r[5]+' qualifying years · '+r[6].toLocaleString()+' daily highs';$('hist').replaceChildren();
-r[7].forEach((v,i)=>{let b=document.createElement('button');b.className='hist '+(i===band?'picked':'');b.innerHTML='<span>'+label(i)+'</span><span class="bar" style="width:'+100*v/Math.max(...r[7])+'%"></span><b>'+rate(r,i).toFixed(1)+'</b>';b.onclick=()=>change(i);$('hist').append(b)})}
-function change(i){band=(i+18)%18;[...$('bands').children].forEach((b,j)=>b.classList.toggle('sel',j===band));let el=$('bands').children[band];$('bands').scrollLeft=el.offsetLeft-$('bands').clientWidth/2+30;
-$('unit').textContent='Days per year · '+label(band)+'°F';points.clearLayers();
-for(let r of data){let v=rate(r,band);let p=L.circleMarker([r[3],r[4]],{radius:map.getZoom()<5?3:5,weight:.4,color:'#36545b',fillOpacity:.95,fillColor:colors[ticks.findLastIndex(t=>v>=t)]}).addTo(points);let node=document.createElement('span');node.textContent=place(r)+' · '+v.toFixed(1)+' days/yr';p.bindTooltip(node);p.on('click',()=>pick(r))}
-pick(data.find(r=>r[0]===id)||data[0]);$('status').textContent=data.length.toLocaleString()+' qualifying U.S. stations · Select a point for all temperature bands.'}
+map.createPane('shade').style.zIndex=250;map.getPane('shade').style.pointerEvents='none';map.createPane('land');map.getPane('land').style.zIndex=225;
+fetch('states.json').then(r=>r.json()).then(x=>{shapes=x;L.geoJSON(x,{pane:'land',interactive:false,style:{pane:'land',fillColor:'#fbfaf5',fillOpacity:1,color:'#9eafb5',weight:1}}).addTo(map);surface()}).catch(()=>$('msg').textContent='State outlines unavailable.');
+function clearSurface(){if(overlay){overlay.remove();overlay=null}}
+function surface(){
+ clearSurface();let active=$('layer').selectedIndex===1;
+ $('estimate').textContent=active?'Shading is estimated. Dots are observations. Terrain and coastal effects are unresolved.':'';
+ if(!active||!shapes||!data.length)return;
+ const {x:w,y:h}=map.getSize(),scale=Math.max(3,Math.ceil(w/270)),c=document.createElement('canvas');c.width=w;c.height=h;
+ let g=c.getContext('2d'),grid=document.createElement('canvas');grid.width=Math.ceil(w/scale);grid.height=Math.ceil(h/scale);let ctx=grid.getContext('2d');
+ let cells=new Map();
+ for(let r of data){let k=Math.floor(r[3])+':'+Math.floor(r[4]);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(r)}
+ let buckets=new Map();
+ for(let j=0;j<grid.height;j++){
+ let lat=map.containerPointToLatLng([0,(j+.5)*scale]).lat,cos=Math.cos(lat*Math.PI/180),y=Math.floor(lat),dx=Math.ceil(1.36/cos);
+ for(let i=0;i<grid.width;i++){
+ let lon=map.containerPointToLatLng([(i+.5)*scale,0]).lng,x=Math.floor(lon),key=y+':'+x+':'+dx;
+ if(!buckets.has(key)){let a=[];for(let k=y-2;k<=y+2;k++)for(let l=x-dx;l<=x+dx;l++){let cell=cells.get(k+':'+l);if(cell)a.push(...cell)}buckets.set(key,a)}
+ let near=[];for(let r of buckets.get(key)){let d=((r[3]-lat)**2+((r[4]-lon)*cos)**2)*12364;if(d<=22500)near.push([d,r.v])}
+ if(near.length<3)continue;near.sort((a,b)=>a[0]-b[0]);if(near[0][0]>6400)continue;
+ let total=0,weight=0;for(let k=0;k<Math.min(8,near.length);k++){let p=1/Math.max(.01,near[k][0]);total+=near[k][1]*p;weight+=p}
+ ctx.fillStyle=color(total/weight);ctx.fillRect(i,j,1,1)
+ }}
+ g.beginPath();for(let f of shapes.features){let geo=f.geometry;for(let poly of geo.type==='Polygon'?[geo.coordinates]:geo.coordinates){for(let line of poly){line.forEach(([lo,la],i)=>{let p=map.latLngToContainerPoint([la,lo]);g[i?'lineTo':'moveTo'](p.x,p.y)});g.closePath()}}}
+ g.clip('evenodd');g.drawImage(grid,0,0,w,h);
+ overlay=L.imageOverlay(c.toDataURL(),map.getBounds(),{opacity:.74,pane:'shade',zIndex:5,interactive:false}).addTo(map)
+}
+map.on('movestart',clearSurface);map.on('moveend',surface);
+function pick(r,zoom=false){
+ if(ring)ring.remove();$('hist').replaceChildren();
+ if(!r){for(let k of ['code','value','caption','years'])$(k).textContent='';$('name').textContent='No qualifying station';return}
+ id=r[0];let pos=[r[3],r[4]];ring=L.circleMarker(pos,{radius:9,weight:2,color:'#081b2e',fill:false,interactive:false}).addTo(map);if(zoom)map.setView(pos,8);
+ $('code').textContent=id;$('name').textContent=place(r);$('value').textContent=fmt(r.v)+' days/yr';
+ $('caption').textContent=(base?'Change · ':'')+$('unit').textContent;
+ const detail=(x,y)=>y+' · '+freq(x,low,high).toFixed(1)+' days/yr · '+x[5]+' years · '+x[6].toLocaleString()+' valid days';
+ $('years').style.cssText='display:block;white-space:pre-line;margin:9px 0';$('years').textContent=detail(r,period)+(base?'\n'+detail(r.ref,base):'');
+ let v=Array.from({length:18},(_,i)=>score(r,...limits(i))),max=Math.max(.001,...v.map(Math.abs));
+ v.forEach((n,i)=>{let b=document.createElement('button');b.className='hist '+(i===band?'picked':'');b.innerHTML='<span>'+label(i)+'</span><span class="bar" style="background:'+(base?color(n):'#358981')+';width:'+100*Math.abs(n)/max+'%"></span><b>'+fmt(n)+'</b>';b.onclick=()=>change(i);$('hist').append(b)})}
+function change(i){band=(i+18)%18;[low,high]=limits(band);$('lower').value=isFinite(low)?low:'';$('upper').value=isFinite(high)?high:'';render()}
+function render(){
+ if(!ready)return;$('msg').textContent='';$('key').replaceChildren();(base?cut:ticks).forEach((v,i)=>{let d=document.createElement('div');d.textContent=i===0&&base?'<−20':v+((base?8:9)===i?'+':'');d.style.borderColor=base?delta[i]:colors[i];$('key').append(d)});
+ [...$('bands').children].forEach((b,j)=>b.classList.toggle('sel',j===band));if(band>=0){let el=$('bands').children[band];$('bands').scrollLeft=el.offsetLeft-$('bands').clientWidth/2+30}
+ $('unit').textContent=(metric==='hi'?'Daily high':'Daily low')+' · '+(low===-Infinity?'below '+high:high===Infinity?'≥ '+low:low+' to < '+high)+'°F';
+ $('subtitle').textContent=base?'Change in days/year · '+period+' minus '+base:'Average days per year · '+period;
+ points.clearLayers();
+ for(let r of data){r.v=score(r);let p=L.circleMarker([r[3],r[4]],{radius:map.getZoom()<5?3:5,weight:.4,color:'#36545b',fillOpacity:.95,fillColor:color(r.v)}).addTo(points);let node=document.createElement('span');node.textContent=place(r)+' · '+fmt(r.v)+' days/yr';p.bindTooltip(node);p.on('click',()=>pick(r))}
+ let selected=data.find(r=>r[0]===id);if(!selected&&data.length)$('msg').textContent=id+' lacks qualifying data. Showing '+place(data[0])+'.';
+ pick(selected||data[0]);$('status').textContent=data.length.toLocaleString()+(base?' matched stations · Negative means fewer days.':' qualifying U.S. stations · Select a point for all bands.');surface()
+}
+$('custom').onsubmit=e=>{e.preventDefault();let a=$('lower').value===''?-Infinity:+$('lower').value,b=$('upper').value===''?Infinity:+$('upper').value;if(a>=b||(!isFinite(a)&&!isFinite(b))){$('msg').textContent='Enter at least one limit. The lower limit must be smaller.';return}low=a;high=b;band=-1;render()};
+$('layer').onchange=surface;
 map.on('zoomend',()=>points.eachLayer(p=>p.setRadius(map.getZoom()<5?3:5)));
 for(let i=0;i<18;i++){let b=document.createElement('button');b.textContent=label(i)+'°';b.onclick=()=>change(i);$('bands').append(b)}
-$('prev').onclick=()=>change(band-1);$('next').onclick=()=>change(band+1);
+$('prev').onclick=()=>change(band<0?Math.max(0,Math.min(17,Math.floor((isFinite(low)?low:high)/10)+4)):band-1);$('next').onclick=()=>change(band<0?Math.max(0,Math.min(17,Math.floor((isFinite(high)?high:low+10)/10)+5)):band+1);
 const codes={KPSM:'KPSM',KCON:'USW00014745',KBOS:'USW00014739'};
 $('query').oninput=()=>{let q=$('query').value.trim().toUpperCase();$('results').replaceChildren();if(!q)return;let rows=data.filter(r=>r[0].includes(codes[q]||q)||place(r).includes(q)).slice(0,8);if(!rows.length)$('results').textContent='No qualifying match. Try a city or NOAA ID.';for(let r of rows){let b=document.createElement('button');b.textContent=place(r)+' · '+r[0];b.onclick=()=>{pick(r,true);$('results').replaceChildren();$('query').value=''};$('results').append(b)}};
 document.addEventListener('click',e=>{if(!$('find').contains(e.target))$('results').replaceChildren()});
-async function load(){let key=$('period').value.replace('–','-'),serial=++last;$('msg').textContent='';$('status').textContent='Loading '+key+'…';$('results').replaceChildren();$('query').value='';
-try{if(!cache[key]){let res=await fetch(''+key+'.json');if(!res.ok)throw Error();cache[key]=await res.json()}if(last!==serial)return;data=cache[key];if(supp[key]&&!data.some(x=>x[0]==='USW00004743'))data=[...data,supp[key]];$('subtitle').textContent='Average days per year by daily high · '+$('period').value;change(band)}
-catch(e){if(last===serial){$('msg').textContent='Could not load '+key+'. Reload or select another period.';$('status').textContent='Showing the last loaded period, if available.'}}}
-$('period').onchange=load;fetch('pease.json').then(r=>r.json()).then(x=>supp=x).finally(load)
+async function get(m,y){let k=m+'-'+y.replace('–','-');if(cache[k])return cache[k];let res=await fetch('v2/'+k+'.gzdata');if(!res.ok)throw Error();return cache[k]=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()}
+async function load(){let serial=++last,m=$('metric').value,y=$('period').value,z=$('baseline').value;
+ if(y===z){$('baseline').value='';z=''}for(let opt of $('baseline').options)opt.disabled=opt.value===y;
+ ready=false;$('status').textContent='Loading '+y+'…';$('results').replaceChildren();$('query').value='';$('msg').textContent='';
+ try{let [a,b]=await Promise.all([get(m,y),z?get(m,z):[]]);if(serial!==last)return;
+ let refs=new Map(b.map(r=>[r[0],r]));data=a.filter(r=>!z||refs.has(r[0])).map(r=>Object.assign(r.slice(),{ref:refs.get(r[0])}));period=y;base=z;metric=m;ready=true;render()}
+ catch(e){if(serial!==last)return;$('msg').textContent='Data unavailable. Try reloading in an updated browser.';$('status').textContent='';data=[];points.clearLayers();clearSurface();pick(null)}}
+for(let k of ['period','baseline','metric'])$(k).onchange=load;load()
 </script></html>
