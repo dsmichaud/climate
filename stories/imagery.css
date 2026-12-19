@@ -1,0 +1,19 @@
+#stormImages{background:#102e42;color:#f4fbff;border-radius:10px;margin:10px 0;font:14px/1.5 system-ui;overflow:hidden}
+#stormImages details{border:0;background:transparent;padding:0;margin:0;color:inherit}
+#stormImages summary{color:inherit;cursor:pointer;font-weight:700;padding:12px}
+#imHint{font-weight:400;color:#a3dbe4}
+#stormImages .imBody{padding:0 12px 10px;max-width:790px;margin:auto}
+#stormImages .imBar,#imKey{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#stormImages .imBar>:last-child{margin-left:auto}
+#stormImages button{background:#244960;color:white;border:1px solid #6a91a7;font:600 14px system-ui;padding:8px;border-radius:7px;cursor:pointer}
+#stormImages button[aria-pressed=true]{background:#adede5;color:#143746}
+#stormImages button:disabled{opacity:.5;cursor:default}
+#stormImages .imMap{position:relative;background:#081e2e}
+#stormImages canvas{width:100%;height:auto;display:block;background:none;position:static;aspect-ratio:88/65}
+#imWait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:15px;pointer-events:none}
+#stormImages p,#stormImages small{font:13px/1.5 system-ui;color:#c2dce9;margin:6px 0}
+#stormImages a{color:#9feae7}
+#imKey{font-size:12px}
+#imKey i{width:32%;height:8px;border-radius:3px}
+.imIR{background:linear-gradient(90deg,#171717,white)}
+.imEcho{background:linear-gradient(90deg,cyan,blue,lime,green,yellow,orange,red,magenta)}

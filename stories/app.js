@@ -54,7 +54,7 @@ function play(){
  if(timer){stop();return}
  if(+$('clock').value>=+$('clock').max)move(0);
  $('play').textContent='Ⅱ Pause';
- timer=setInterval(()=>{move(+$('clock').value+1);if(+$('clock').value>=+$('clock').max){stop();save()}},+$('speed').value)
+ timer=setInterval(()=>{if(window.StormImages?.waiting)return;move(+$('clock').value+1);if(+$('clock').value>=+$('clock').max){stop();save()}},+$('speed').value)
 }
 function move(i){$('clock').value=i;draw();if(!timer)save()}
 function save(){

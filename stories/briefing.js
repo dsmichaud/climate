@@ -128,6 +128,7 @@ function render(pin){
  else if(!s.loading){body.textContent='Loading…';delay=setTimeout(()=>display(r,v),600)}
 }
 function start(e,pause,docs){
+ window.StormImages?.start(e,pause);
  box.open=false;kind.value='';el('Lead').hidden=!!docs;
  const custom=e.id==='custom';
  office.replaceChildren();
@@ -163,6 +164,6 @@ retry.onclick=()=>state.failed?populate(state):render();
 window.NwsReader={start,tick(t){
  if(!state)return;
  const now=state.legacy?t:utc(t);
- if(now!==state.now){state.now=now;render()}
+ if(now!==state.now){state.now=now;window.StormImages?.tick(now);render()}
 }};
 })();

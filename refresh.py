@@ -35,6 +35,15 @@ APP_FILES = [
     'comfort/app.js',
     'stories/index.html',
     'stories/app.js',
+    'stories/imagery.css',
+    'stories/imagery.js',
+    'stories/ir-bob.json',
+    'stories/ir-blizzard96.json',
+    'stories/ir-ice98.json',
+    'stories/ir-march01.json',
+    'stories/ir-ice08.json',
+    'stories/ir-feb13.json',
+    'stories/ir-storm93.json',
     'stories/briefing.js',
     'stories/briefing.css',
     'stories/briefings.json',
@@ -527,9 +536,10 @@ def write_index(out_dir, idx):
 
 def add_storm_reader(html):
     # Reuse the decoded 1993 archive already embedded in the standalone viewer.
-    return (html.replace('<div class=split>', '<link rel="stylesheet" href="../stories/briefing.css"><div id="nwsPanel"></div><div class=split>', 1)
+    return (html.replace('<div class=split>', '<link rel="stylesheet" href="../stories/imagery.css"><link rel="stylesheet" href="../stories/briefing.css"><div id="stormImages"></div><div id="nwsPanel"></div><div class=split>', 1)
             .replace('function replay(){', 'function replay(){window.NwsReader?.tick(Date.UTC(1993,2,7,0,+document.getElementById("clock").value));', 1)
-            .replace('</html>', '<script src="../stories/briefing.js"></script><script>window.NwsReader?.start({id:"storm93"},stop,D.docs);replay()</script></html>'))
+            .replace('timer=setInterval(()=>{set(', 'timer=setInterval(()=>{if(window.StormImages?.waiting)return;set(', 1)
+            .replace('</html>', '<script src="../stories/imagery.js"></script><script src="../stories/briefing.js"></script><script>window.NwsReader?.start({id:"storm93"},stop,D.docs);replay()</script></html>'))
 
 
 def main():
