@@ -22,7 +22,7 @@ Pair simultaneous observations for Pease, Rochester, Manchester and Concord. Plo
 
 ## 4. Seasonal milestones
 
-Chart first and last freezes, first 70°F and 80°F days, final measurable snow and the length of the growing season. Compare this year's pace with 1991–2020 and individual past years. Mark incomplete seasons, missing snow reports and milestones that have not yet occurred separately.
+[Seasonal milestones](https://dsmichaud.github.io/climate/seasons/) covers first 60°F, 70°F, 80°F and 90°F highs, spring and fall freezes, freeze-free days and measurable snow. Select any year since 1991 and compare it with 1991–2020 or all completed years. Incomplete and unconfirmed dates are excluded from percentiles. Annual results are rebuilt nightly from local daily summaries. The dashboard reports coverage and exports the record to CSV.
 
 ## 5. Outdoor comfort calendar
 

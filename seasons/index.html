@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seasonal milestones · Station Climate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#163842;font:15px/1.46 system-ui;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:auto;padding:24px}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+a{color:#096457;font-weight:600;text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,p{margin:0}h1{font:normal clamp(32px,5vw,48px)/1.2 Georgia;letter-spacing:-1px;margin:26px 0 6px}h2{font-size:18px}
+p,small,summary,label{color:#46616a}small{display:block;font-size:13px}
+select,button{font:inherit;color:inherit;background:white;border:1px solid #bbceca;border-radius:8px;min-height:42px;padding:8px;cursor:pointer}
+select{display:block;width:100%;margin-top:4px;font-size:16px}button{font-weight:600;color:#086153}button:hover{background:#eaf6f3}
+:focus-visible{outline:3px solid #cc7920;outline-offset:2px}label{min-width:0;font-size:13px;font-weight:550}
+.controls{display:grid;grid-template-columns:2.2fr 1fr 1.6fr;gap:12px;margin:19px 0 12px}
+#hero{background:#123e47;color:white;padding:18px 20px;border-radius:14px;margin:14px 0}
+#hero small{color:#d1e5e3}#hero h2{font:normal 26px Georgia;margin:6px 0 18px}
+#hero strong{color:#ffdb97}#hero a{color:#9be0cf}#hero p{color:#eff6f5;font-size:14px;margin-top:12px}
+#stationName{letter-spacing:1px;font-size:12px;text-transform:uppercase}
+#chart{display:block;width:100%;height:132px}
+.card{background:white;border:1px solid #d4e1dd;border-radius:14px;overflow:hidden;margin:14px 0}
+.pad{padding:15px 17px}#rows button,.labels{display:grid;grid-template-columns:1.4fr 1fr 1.2fr 1fr;gap:12px;align-items:center;width:100%;text-align:left;padding:13px 17px}
+#rows button{border:0;border-radius:0;border-top:1px solid #deebe6;font-weight:500;color:#183944}
+#rows button[aria-pressed=true]{background:#e7f4f0;box-shadow:inset 4px 0 #0c7b6c}
+#rows button:focus-visible{outline-offset:-3px}.labels{font-size:12px;color:#43626a;background:#f4f8f6}
+#rows strong{font-size:17px}#rows small{font-weight:400;margin-top:3px;font-size:12px}
+#rows .flag{color:#934f11}.pct{font-size:13px}
+.track{position:relative;display:block;width:100%;height:6px;border-radius:4px;background:#d3e4df;margin:8px 0}
+.track:after{content:'';position:absolute;left:50%;top:-3px;height:12px;width:1px;background:#789792}
+.track i{position:absolute;top:-3px;height:12px;width:12px;border-radius:50%;transform:translateX(-50%);background:#097768;z-index:1}
+summary{cursor:pointer;font-weight:600}details p{margin-top:10px;font-size:14px}
+.scroll{max-height:370px;overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:9px 10px;border-bottom:1px solid #e0ebe7;text-align:left}th{position:sticky;top:0;background:#eaf3ef}
+td button{border:0;background:none;min-height:30px;padding:0}#status{color:#86511f}nav{margin:15px 0}footer{padding:10px 0 25px;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:650px){main{padding:13px}header,nav{font-size:13px}h1{margin-top:18px}.controls{grid-template-columns:1fr 1.6fr;gap:7px}.controls label:first-child{grid-column:span 2}
+#hero,.pad{padding:13px}#hero h2{font-size:23px;margin-bottom:10px}#rows button,.labels{grid-template-columns:1.25fr 1fr 1fr;gap:5px;padding:12px;font-size:13px}
+#rows strong{font-size:15px}.labels{font-size:12px}.labels span:last-child{display:none}
+.pct{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:12px}.track{flex:1;margin:6px}.pct:empty{display:none}
+td,th{padding:7px 5px;font-size:12px}.pad .line{gap:5px}#history .pad{padding:12px 8px}h2{font-size:16px}small{font-size:12px}}
+</style>
+</head>
+<body><main>
+<header><a href="../">← Station Climate</a><a id="events" href="../events/">Historical event search ↗</a></header>
+<h1>Seasonal milestones</h1>
+<p>How early did warmth arrive? How long did the freeze-free season last?</p>
+<div class="controls">
+<label>Airport<select id="station"></select></label>
+<label>Year<select id="year"></select></label>
+<label>Compare with<select id="base"><option value="normal">1991–2020</option><option value="all">All completed years</option></select></label>
+</div>
+<p role="status" id="status">Loading station records…</p>
+<section id="content" hidden>
+<div id="hero">
+<small id="stationName"></small><h2 id="headline"></h2>
+<svg id="chart" role="img" aria-label="Annual milestone values" xmlns="http://www.w3.org/2000/svg"></svg>
+<p id="insight"></p><small id="caption"></small>
+</div>
+<div class="card">
+<div class="pad"><h2>Season at a glance</h2><small>Select a milestone to chart its history. Higher percentiles mean later dates or longer seasons.</small></div>
+<div class="labels"><span>Milestone</span><span id="chosen"></span><span>Median</span><span>Percentile</span></div>
+<div id="rows"></div>
+</div>
+<nav><button id="copy">Copy link</button><a href="#history">Year-by-year ↓</a><button id="csv">Export CSV</button></nav>
+<div id="history" class="card"><div class="pad"><h2 id="title"></h2><small id="extremes"></small></div>
+<div class="scroll"><table><thead><tr><th>Year</th><th>Result</th><th>Difference</th><th>Status</th></tr></thead><tbody id="past"></tbody></table></div></div>
+<details class="card pad"><summary>How dates and percentiles are calculated</summary>
+<p>Warmth marks the first daily high at or above the threshold since January 1. Spring’s last low of 32°F or below uses January–July. Fall’s first uses August–December. The freeze-free season counts calendar days strictly between the two freezes. A missing boundary leaves the length undefined. An ongoing count excludes the spring freeze.</p>
+<p>Measurable snow starts at 0.1 inch. The last date uses January–June and the first uses July–December of the selected year. The source with more valid snowfall days in that year is used, with IEM preferred on ties. No snow report means unknown. Traces do not qualify.</p>
+<p>Only years with a confirmed occurrence enter the median and percentile. Missing readings between the search boundary and the qualifying day can change a first or last date. Those results and unfinished last-date windows are excluded. The sample count may differ by milestone. At least five confirmed years are required. The percentile counts earlier or shorter results plus half the ties. The selected year is included if it falls in the comparison period.</p>
+<p>Dates use a shared calendar with February 29 halfway between February 28 and March 1. Medians are rounded to the nearest calendar day or whole day of length. Freeze-free lengths count actual days, including leap days. The newest data are preliminary and may be revised.</p>
+</details>
+<footer><p id="coverage"></p><p>Daily summaries from the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a> and <a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA GHCN-Daily</a>. <a id="raw">Annual data</a></p></footer>
+</section></main><script src="app.js"></script></body></html>

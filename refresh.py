@@ -30,6 +30,8 @@ APP_FILES = [
     'hourly.js',
     'bias.js',
     'events/index.html',
+    'seasons/index.html',
+    'seasons/app.js',
     'forecast-history/index.html',
     'events/search.js',
     'events/engine.js',
@@ -539,6 +541,8 @@ def main():
     # Mirror of dsmichaud/climate-data hourly.cjs, built against this deploy's station files.
     import subprocess
     subprocess.run(['node', os.path.join(root, 'hourly.cjs'), os.path.join(a.out, 'data')], check=True)
+    import sys
+    subprocess.run([sys.executable, os.path.join(root, 'seasons', 'build.py'), os.path.join(a.out, 'data')], check=True)
     from storage import publish
     publish(a.out)
     log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in idx['stations'].items()))
