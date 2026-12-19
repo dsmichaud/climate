@@ -28,6 +28,7 @@ STATE_FIPS = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': 
 APP_FILES = [
     'index.html',
     'hourly.js',
+    'bias.js',
     'events/index.html',
     'forecast-history/index.html',
     'events/search.js',
