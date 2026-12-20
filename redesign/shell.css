@@ -153,3 +153,11 @@ button,a,input,select{-webkit-touch-callout:default;touch-action:manipulation}
 @media(max-width:550px){.examples{display:grid;grid-template-columns:1fr 1fr}.examples button{padding:7px;line-height:1.25;min-height:46px}.qFields{gap:10px 8px}.qFields input[type=date]{padding:8px 2px}.qFields select{padding:8px 3px}}
 @media(max-width:365px){.qFields label:has(input[type=date]){grid-column:1/-1}}
 .review{background:#fff1d6;padding:10px 14px;border-radius:10px;font-size:14px;color:#754606}
+
+/* Source-specific records and review detail */
+.sourcePick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:650;margin:0 0 16px}
+.sourcePick select{max-width:100%;font-weight:400}
+.qcBody{padding:4px 14px 6px;font-size:14px;color:var(--muted)}
+.qcBody strong{color:var(--ink)}
+#inventoryNote{background:#fff1d6;border-radius:10px;padding-block:10px}
+#compareFiles{color:var(--green)}
