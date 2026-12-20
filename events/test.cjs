@@ -31,3 +31,14 @@ new Uint8Array(buf).set([1,0,30,255],12);
 assert.deepEqual([...unpack(buf,3)],[-100,1400,missing]);
 assert.throws(()=>unpack(buf,4));
 console.log('Changes and partition tests passed')
+
+{
+ const {derive}=require('./engine.js');
+ const T=new Int32Array(24*365*31).fill(4000);
+ T[T.length-1]=5000;T[T.length-2]=3000;T[T.length-3]=missing;
+ const p=derive('pct',{T});
+ assert.deepEqual([...p.slice(-4)],[5000,missing,0,10000]);
+ assert.equal(derive('pct',{T:T.slice(0,365*24)})[0],missing);
+ assert.deepEqual([...derive('priorRain',{P:Int32Array.from([1,3,0,missing,3])})],[missing,missing,missing,4,missing]);
+ assert.deepEqual([...derive('contrast',{T:Int32Array.from([4200,missing]),reference:[6100,3000]})],[1900,missing]);
+}

@@ -1,6 +1,7 @@
 'use strict';
 const hourly={T:'Temperature °F',Td:'Dew point °F',RH:'Humidity %',W:'Wind mph',G:'Gust mph',wind:'Wind or gust mph',D:'Wind direction °',V:'Visibility mi',SLP:'Sea level mb',P:'Hourly precip in',HI:'Heat index °F',WC:'Wind chill °F',C:'Sky cover',wx:'Weather code'};
 const daily={high:'Daily high °F',low:'Daily low °F',precip:'Daily precip in',snow:'Snowfall in',depth:'Snow depth in',maxwind:'Peak wind or gust mph',minvis:'Minimum visibility mi',hours:'Hours reporting'};
+Object.assign(hourly,{pct:'Temperature percentile',contrast:'Absolute ΔT vs KCON °F (vs KPSM at KCON)',priorRain:'Prior 3h precip in'});
 const changes={};
 for(const [base,title,unit] of [['T','Temperature','°F'],['Td','Dew point','°F'],['SLP','Pressure','mb']]){
  for(const hours of [1,3,6,12,24]){
@@ -66,7 +67,44 @@ function unpack(buffer,n){
  }
  return out
 }
+function percentiles(t){
+ const out=new Int32Array(t.length).fill(missing),groups=Array.from({length:365},()=>[]);
+ for(let d=0;d*24<t.length;d++){
+  const date=new Date(epoch+d*dayMs),month=date.getUTCMonth(),day=date.getUTCDate();
+  const slot=(Date.UTC(2001,month,month===1&&day===29?28:day)-Date.UTC(2001,0,1))/dayMs;
+  groups[slot].push(d)
+ }
+ const cutoff=offset(2021);
+ for(let slot=0;slot<365;slot++){
+  const base=[];
+  for(let j=-7;j<=7;j++)for(const d of groups[(slot+j+365)%365])if(d<cutoff)base.push(d);
+  for(let h=0;h<24;h++){
+   const sample=[];
+   for(const d of base){const v=t[d*24+h];if(v!==missing)sample.push(v)}
+   if(sample.length<225)continue;
+   sample.sort((a,b)=>a-b);
+   for(const d of groups[slot]){
+    const i=d*24+h,x=t[i];if(x===missing)continue;
+    function rank(inclusive){
+     let lo=0,hi=sample.length;
+     while(lo<hi){const m=(lo+hi)>>1;if(sample[m]<x||inclusive&&sample[m]===x)lo=m+1;else hi=m}
+     return lo
+    }
+    out[i]=Math.round(5000*(rank(false)+rank(true))/sample.length)
+   }
+  }
+ }
+ return out
+}
 function derive(key,data){
+ if(key==='pct')return percentiles(data.T);
+ if(key==='contrast')return data.T.map((v,i)=>v===missing||data.reference[i]===missing?missing:Math.abs(v-data.reference[i]));
+ if(key==='priorRain')return data.P.map((_,i)=>{
+  if(i<3)return missing;
+  const a=data.P[i-1],b=data.P[i-2],c=data.P[i-3];
+  return [a,b,c].includes(missing)?missing:a+b+c
+ });
+
  const spec=changes[key],a=spec?data[spec.base]:data.high;
  const out=new Int32Array(a.length).fill(missing);
  if(spec){
@@ -83,12 +121,12 @@ function derive(key,data){
 const offset=year=>(Date.UTC(year,0,1)-epoch)/dayMs;
 function parts(q,key){
  if(Object.hasOwn(daily,key))return [[key,0,offset(q.last+1)]];
- const lookback=Math.max(0,...q.rules.map(([k])=>changes[k]?.base===key?changes[k].hours:0));
+ const lookback=Math.max(key==='P'&&q.rules.some(r=>r[0]==='priorRain')?3:0,...q.rules.map(([k])=>changes[k]?.base===key?changes[k].hours:0));
  const start=(Date.parse(q.from)-epoch)/dayMs*24-lookback,end=((Date.parse(q.to)-epoch)/dayMs+1)*24;
  const chunks=[];
  for(let y=1991;y<=q.last;y+=5){
   const a=offset(y)*24,b=offset(Math.min(y+5,q.last+1))*24;
-  if(a<end&&b>start)chunks.push([key+'-'+y,a,b-a])
+  if((a<end&&b>start)||(key==='T'&&y<=2020&&q.rules.some(r=>r[0]==='pct')))chunks.push([key+'-'+y,a,b-a])
  }
  return chunks
 }
@@ -110,14 +148,18 @@ if(typeof importScripts==='function'){
  async function evaluate(q){
   const n=offset(q.last+1),data={},keys=new Set();
   for(const [k] of q.rules){
-   if(k==='range'){keys.add('high');keys.add('low')}
+   if(k==='contrast'){keys.add('T');keys.add('reference')}
+   else if(k==='pct')keys.add('T');
+   else if(k==='priorRain')keys.add('P');
+   else if(k==='range'){keys.add('high');keys.add('low')}
    else keys.add(changes[k]?.base||k)
   }
   if(q.mode==='hour'&&q.join==='any'&&q.rules.some(r=>Object.hasOwn(daily,r[0])))keys.add('wx');
   const jobs=[];
   for(const key of keys){
    data[key]=new Int32Array(n*(Object.hasOwn(daily,key)?1:24)).fill(missing);
-   for(const [name,start,size] of parts(q,key))jobs.push(async()=>data[key].set(await read(q.station,name,size),start))
+   const ref=key==='reference',station=ref?(q.station==='KCON'?'KPSM':'KCON'):q.station;
+   for(const [name,start,size] of parts(q,ref?'T':key))jobs.push(async()=>data[key].set(await read(station,name,size),start))
   }
   await Promise.all(Array.from({length:6},async()=>{while(jobs.length&&latest===q.serial)await jobs.shift()()}));
   if(latest!==q.serial)return;
@@ -128,7 +170,7 @@ if(typeof importScripts==='function'){
   if(q.inspect){
    if(!active||active.q.serial!==q.serial)return;
    const {data,step}=active,rows=[];
-   const keys=[...new Set(active.q.rules.flatMap(([k])=>k==='range'?['high','low',k]:changes[k]?[changes[k].base,k]:[k]))];
+   const keys=[...new Set(active.q.rules.flatMap(([k])=>k==='pct'?['T',k]:k==='contrast'?['T','reference',k]:k==='range'?['high','low',k]:changes[k]?[changes[k].base,k]:[k]))];
    for(let i=q.begin;i<=Math.min(q.end,q.begin+99);i++){
     rows.push([i,...keys.map(key=>{
      const x=data[key][Object.hasOwn(daily,key)?Math.floor(i/step):i];

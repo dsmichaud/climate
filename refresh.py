@@ -30,6 +30,8 @@ APP_FILES = [
     'hourly.js',
     'bias.js',
     'events/index.html',
+    'events/library.html',
+    'events/library.js',
     'comfort/index.html',
     'comfort/engine.js',
     'comfort/app.js',
@@ -554,6 +556,12 @@ def main():
         if os.path.exists(src):
             os.makedirs(os.path.dirname(os.path.join(a.out, f)) or '.', exist_ok=True)
             shutil.copy(src, os.path.join(a.out, f))
+    home = os.path.join(a.out, 'index.html')
+    if os.path.isfile(home):
+        with open(home, encoding='utf-8') as f:
+            page = f.read().replace('<a href="stories/">New England storm replays</a>', '<a href="events/library.html">Event library</a> · <a href="stories/">Storm replays</a>').replace('>Historical event search</a>', '>Event discovery</a>')
+        with open(home, 'w', encoding='utf-8') as f:
+            f.write(page)
     legacy = os.path.join(a.out, 'storm1993', 'index.html')
     if os.path.isfile(legacy):
         with open(legacy, encoding='utf-8') as f:

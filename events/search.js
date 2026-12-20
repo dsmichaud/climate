@@ -2,6 +2,15 @@
 const $=id=>document.getElementById(id),val=id=>$(id).value;
 const el=(tag,text='')=>{let e=document.createElement(tag);e.textContent=text;return e};
 const presets={
+ coast:['Coastal contrast','hour',2,[['contrast','ge',15]]],
+ warm99:['Unusual warmth','hour',1,[['pct','ge',99]]],
+ cold01:['Arctic outbreak','hour',3,[['pct','le',1]]],
+ flash:['Flash freeze','hour',1,[['previousT','gt',32],['T','le',32],['priorRain','ge',.01]]],
+ ice:['Prolonged icing','hour',3,[['wx','eq',4],['T','le',32]]],
+ storm:['Thunderstorms','hour',1,[['wx','eq',3]]],
+ humid:['Tropical dew point','hour',1,[['Td','ge',75]]],
+ surge:['30°F rise in 6h','hour',1,[['Tdelta6','ge',30]]],
+ pease:['NE wind & snow','hour',2,[['G','ge',40.28],['T','ge',28],['T','le',34],['D','ge',30],['D','le',90],['V','le',.5],['wx','eq',1]]],
  cooling:['Rapid cooling','hour',1,[['Tdelta3','le',-15]]],
  warming:['Rapid warming','hour',1,[['Tdelta3','ge',15]]],
  crossing:['Freeze crossing','hour',1,[['previousT','gt',32],['T','le',32]]],
@@ -19,9 +28,9 @@ const presets={
  freeze:['Freezing rain','hour',1,[['wx','eq',4],['T','le',32]]]
 };
 let manifest,serial=0,q,result,shown,inspections=new Map();
-const worker=new Worker('engine.js?v=2'),mNames='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const worker=new Worker('engine.js?v=3'),mNames='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const selectedMonths=()=>Array.from($('months').querySelectorAll('input:checked'),x=>+x.value);
-const label=k=>hourly[k]||daily[k],unit=()=>q.mode==='hour'?'h':'d';
+const label=k=>k==='reference'?(q.station==='KCON'?'KPSM':'KCON')+' °F':hourly[k]||daily[k],unit=()=>q.mode==='hour'?'h':'d';
 function invalidate(){
  serial++;$('results').hidden=true;$('status').textContent='';$('go').disabled=!manifest;
  $('presets').querySelectorAll('button').forEach(b=>b.classList.remove('on'));
@@ -77,6 +86,8 @@ function rule(k=val('mode')==='hour'?'T':'high',op='ge',n=val('mode')==='hour'?8
 function preset(key){
  const [,kind,duration,rules]=presets[key];
  invalidate();$('mode').value=kind;mode();$('duration').value=duration;$('join').value='all';$('h0').value=0;$('h1').value=23;
+ for(const c of $('months').querySelectorAll('input'))c.checked=key!=='pease'||[12,1,2,3].includes(+c.value);
+ invalidate();
  rules.forEach(r=>rule(...r));$('pre-'+key).classList.add('on')
 }
 function read(){
@@ -95,7 +106,8 @@ function restore(p){
 function run(auto=false,focus=''){
  if(!$('query').reportValidity())return;
  if(!auto)$('status').scrollIntoView({block:'center',behavior:'smooth'});
- q=read();$('results').hidden=true;$('note').textContent='';$('comparison').hidden=true;
+ q=read();
+ if(q.rules.some(r=>r[0]==='contrast')&&[q.station,...q.compare].some(id=>manifest.stations[id].tz!=='America/New_York')){$('status').textContent='Choose Eastern time stations for all comparisons with Concord.';return}$('results').hidden=true;$('note').textContent='';$('comparison').hidden=true;
  focused=focus;
  if(q.from>q.to||!q.months.length){$('status').textContent='Check the date order and select at least one month.';return}
  if(q.mode==='hour'&&q.rules.every(([k])=>Object.hasOwn(daily,k))){$('status').textContent='Choose Day for daily conditions or include an hourly variable.';return}
@@ -129,6 +141,16 @@ function renderSummary(){
  }
  box.append(bars,el('small','Events by start year · '+q.from.slice(0,4)+'–'+q.to.slice(0,4)+' · Peak '+top+' in '+years.filter(y=>byYear[y]===top).slice(0,4).join(', ')));
 }
+function replayURL(a,b,i){
+ const site=q.station;
+ if(!'KPSM KCON KDAW KMHT K1P1 KLEB KBTV KALB KSFM KPWM KBVY KBOS'.split(' ').includes(site))return '';
+ const hour=q.mode==='hour',peak=i<0?a:i,step=hour?24:1;
+ const day=Math.floor(peak/step),first=Math.floor(a/step),last=Math.floor(b/step);
+ const start=Math.max(0,last-first<=11?first-1:day-6),end=Math.min(start+13,Math.max(day,last+1),Math.floor((Date.parse(manifest.eventThrough)-epoch)/dayMs));
+ const date=n=>new Date(epoch+n*dayMs).toISOString().slice(0,10);
+ const k=q.rules[0][0],field=k.startsWith('SLP')?'p':k.startsWith('Td')?'td':['wind','G','maxwind'].includes(k)?'g':['V','minvis','wx','P','precip','snow'].includes(k)?'v':['W','D'].includes(k)?'w':'t';
+ return '../stories/?'+new URLSearchParams({event:'custom',station:site,from:date(start),to:date(end),hour:(day-start)*24+(hour?peak%24:12),field})
+}
 function paint(){
  inspections.clear();$('list').replaceChildren();
  const visible=result.list.slice(0,shown);
@@ -141,6 +163,8 @@ function paint(){
   item.ontoggle=()=>{
    if(!item.open||body.children.length)return;
    let links=el('div');links.className='links';
+   const replay=replayURL(a,b,i);
+   if(replay){const play=el('a',q.mode==='day'?'▶ Replay · noon on peak day':'▶ Replay around peak');play.href=replay;links.append(play)}
    for(let [title,j] of [['Open first day',a],['Open peak day',i]]){
     if(j<0||title==='Open peak day'&&stamp(a).slice(0,10)===stamp(i).slice(0,10))continue;
     let [year,m,d]=stamp(j).slice(0,10).split('-'),link=el('a',title);
@@ -148,6 +172,16 @@ function paint(){
    }
    const share=el('a','Link to event'),u=new URL(location.href);u.searchParams.set('event',stamp(a));
    share.href=u.href;links.append(share);
+   const save=el('button','☆ Save event');
+   save.onclick=()=>{
+    try{
+     const key='discoveredEvents',prior=JSON.parse(localStorage.getItem(key)||'[]');
+     const row={link:share.href,title:q.station+' · '+stamp(a)+' → '+stamp(b),criteria:q.rules.map(describe).join(q.join==='all'?' and ':' or '),replay};
+     localStorage.setItem(key,JSON.stringify([row,...prior.filter(r=>r.link!==row.link)]));
+     save.textContent='★ Saved to library'
+    }catch{save.textContent='Use Link to event instead'}
+   };
+   links.append(save, Object.assign(el('a','Saved events'),{href:'library.html#bookmarks'}));
    body.append(links);if(b-a>=100)body.append(el('small','First 100 slots shown.'));
    let div=el('div');div.className='scroll';body.append(div);inspections.set(a,div);
    worker.postMessage({inspect:true,serial,begin:a,end:b})

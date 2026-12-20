@@ -246,7 +246,7 @@ $('csv').onclick=()=>{
 window.addEventListener('resize',()=>{if(!$('replay').hidden)draw()});
 async function init(){
  const [catalog,shapes,inventory]=await Promise.all([json('events.json'),json('borders.json'),json('../data/index.json')]);
- events=catalog;borders=shapes;index=inventory.stations;
+ events=catalog.filter(e=>e.id!=='storm93');borders=shapes;index=inventory.stations;
  for(const [k,[name,unit]] of Object.entries(fields))$('field').add(new Option(name+' · '+unit,k));
  for(const [k,[name]] of Object.entries(sites))$('station').add(new Option(k+' · '+name,k));
  for(const e of events){

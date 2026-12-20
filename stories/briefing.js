@@ -130,7 +130,7 @@ function render(pin){
 function start(e,pause,docs){
  window.StormImages?.start(e,pause);
  box.open=false;kind.value='';el('Lead').hidden=!!docs;
- const custom=e.id==='custom';
+ const custom=e.id==='custom'||!!e.onDemand;
  office.replaceChildren();
  if(!custom)office.add(new Option('All offices',''));
  for(const cc of (custom?['KGYX','KBOX','KBTV','KALY','KNHC']:e.id==='bob'?['KGYX','KBOX','KNHC']:['KGYX','KBOX']))office.add(new Option(offices[cc],cc));

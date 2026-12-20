@@ -1,32 +1,1701 @@
 [
-{"id":"bob","name":"Hurricane Bob","from":"1991-08-18","to":"1991-08-20","field":"p","focus":1,
-"lead":"Following the pressure minimum up the coast",
-"text":"Bob crossed Block Island and reached Newport, Rhode Island, shortly before 2 p.m. on August 19. The pressure readings at Boston, Pease and Portland tell the next part of the story. The lowest routine readings in this window came at 5, 6 and 7 p.m. respectively. At Pease the wind turned from northeast to north-northwest as the pressure fell. By 8 p.m., the pressure had climbed nearly 13 hPa in two hours.",
-"source":"https://www.weather.gov/box/hurricane_bob","credit":"NWS Boston · Hurricane Bob",
-"marks":[["1991-08-19 16","KPSM","Heavy rain","The wind was coming from 040° at 33 knots. Visibility was down to 1½ miles."],["1991-08-19 18","KPSM","Pease pressure minimum","At 6 p.m., Pease reported 982.9 hPa and a 52-knot gust. Compare Boston to the south and Portland to the north."],["1991-08-19 20","KPSM","Pressure rebounds","Pressure recovered to 995.8 hPa. The wind was now from the west-northwest."]]},
-{"id":"blizzard96","name":"The Blizzard of 1996","from":"1996-01-06","to":"1996-01-09","field":"v","focus":1,
-"lead":"A long wait for the worst visibility",
-"text":"The storm that buried much of the Northeast moved up the coast into January 8. Reports from Boston and Pease show how different the timing could be across a short distance. At 6 a.m., Boston was down to a fifth of a mile. An hour later Pease still reported ten miles in light snow. That changed dramatically by early afternoon, before the pressure at Pease reached its lowest reading of the event.",
-"source":"https://repository.library.noaa.gov/view/noaa/6357/noaa_6357_DS1.pdf","credit":"NOAA · Blizzard of ’96 assessment",
-"marks":[["1996-01-08 06","KBOS","Boston closes in","Boston reported 0.2 mile visibility and a northerly gust of 30 knots."],["1996-01-08 14","KPSM","Heavy snow at Pease","Heavy snow and fog cut visibility to 0.12 mile. The reported overcast ceiling was just 100 feet."],["1996-01-08 16","KPSM","Pressure bottoms out","Sea-level pressure fell to 998.6 hPa. Visibility had recovered only to 0.38 mile."]]},
-{"id":"ice98","name":"The January 1998 ice storm","from":"1998-01-05","to":"1998-01-10","field":"t","focus":0,
-"lead":"A few degrees made the difference",
-"text":"The most damaging phase across much of New Hampshire and southern and central Maine came January 7–9. At Pease, freezing rain appeared in several separate runs of observations. Portland and Burlington logged far more reports with freezing rain than Pease over these six days. The timing matters here. A station can go hours without a freezing-rain code and then report it again as temperatures hover near freezing. The reports describe precipitation type, not the thickness of ice on trees or wires.",
-"source":"https://preview.weather.gov/media/publications/assessments/iceflood.pdf#page=40","credit":"NWS · Ice storm and flood assessment",
-"marks":[["1998-01-07 09","KPSM","Freezing rain arrives","Pease reported light freezing rain and fog at 30.2°F with half a mile of visibility."],["1998-01-08 15","KPWM","Portland still icing","Portland reported light freezing rain and mist, even with an air temperature of 33°F."],["1998-01-09 22","KPSM","Another round","At 9:55 p.m. Pease was at 32°F with light freezing rain and mist. The wind had shifted to the northwest."]]},
-{"id":"march01","name":"The March 2001 blizzard","from":"2001-03-04","to":"2001-03-07","field":"v","focus":0,
-"lead":"A long night of snow on the Seacoast",
-"text":"A powerful ocean storm brought gusty northeast winds to southeastern New Hampshire on March 5–6. Several communities in central and southeastern New Hampshire received roughly two feet of snow. The Seacoast had a long stretch of difficult conditions. Watch the pressure fall overnight at Pease, then move inland to Rochester. The visibility there was still only a quarter mile nearly nine hours after the first highlighted report at Pease. The regional storm account describes blizzard conditions during the afternoon of March 6.",
-"source":"https://www.weather.gov/media/pub/pdf/sdata/032001.pdf#page=88","credit":"NOAA Storm Data · March 2001",
-"marks":[["2001-03-05 23","KPSM","Heavy snow","Pease reported a quarter mile of visibility with heavy snow and freezing fog."],["2001-03-06 06","KPSM","Overnight pressure fall","At 5:55 a.m. the pressure at Pease was 990.0 hPa and the wind was gusting to 26 knots."],["2001-03-06 08","KDAW","Snow inland","Rochester reported heavy snow, freezing fog and a quarter mile of visibility."]]},
-{"id":"ice08","name":"The December 2008 ice storm","from":"2008-12-11","to":"2008-12-13","field":"t","focus":1,
-"lead":"A night on the freezing line",
-"text":"Freezing rain glazed branches and power lines across southern New Hampshire and northern Massachusetts. In the interior, ice accumulations commonly reached half an inch to an inch. Some areas waited weeks for power to return. At Pease, the most striking feature was how little the temperature moved as the pressure dropped. The airport was near 31°F on the evening of December 11 and barely above freezing the next morning. Watch for the change from freezing rain to rain between consecutive reports.",
-"source":"https://preview.weather.gov/media/box/science/December_2008_Ice_Storm.pdf#page=3","credit":"NWS Boston · December ice storm analysis",
-"marks":[["2008-12-11 16","KDAW","Rochester at 29°F","Light freezing rain and mist were already in the Rochester report by 3:51 p.m."],["2008-12-11 22","KPSM","Ice on the Seacoast","At 9:55 p.m. Pease reported freezing rain and mist in calm winds, with pressure at 1012.9 hPa."],["2008-12-12 07","KPSM","A narrow changeover","The 5:55 a.m. observation still showed freezing rain at 32.5°F. At 6:55 a.m. it was rain at 32.7°F."]]},
-{"id":"feb13","name":"The February 2013 blizzard","from":"2013-02-08","to":"2013-02-10","field":"v","focus":1,
-"lead":"Two bursts of snow along the coast",
-"text":"A coastal front helped Portland collect about ten inches before the strongest part of the blizzard arrived. After midnight, a band of intense snow lingered near the coastal plain for hours. Portland finished with 31.9 inches. The Seacoast record has an important gap. Pease has no routine reports in this archive for these dates. Follow the storm through Rochester, Manchester and Portland instead. Visibility and wind tell different parts of the story as the snow bands shift.",
-"source":"https://www.weather.gov/media/gyx/NEWSLETTERS/CoastalFrontSpring2013.pdf#page=2","credit":"NWS Gray · The Coastal Front, spring 2013",
-"marks":[["2013-02-08 22","KDAW","Rochester in snow","Rochester reported snow, 16°F and a gust of 33 knots. Visibility was half a mile."],["2013-02-09 04","KMHT","Heavy snow inland","The 3:53 a.m. Manchester report combined heavy snow, blowing snow and freezing fog. Visibility was a quarter mile."],["2013-02-09 05","KPWM","Strong northerlies","Portland reported a north wind at 30 knots gusting to 44, with snow and half a mile of visibility."]]}
+ {
+  "id": "bob",
+  "name": "Hurricane Bob",
+  "category": "Tropical",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    52.0,
+    "1991-08-19 18:00"
+   ],
+   [
+    "KCON",
+    37.0,
+    "1991-08-19 17:00"
+   ],
+   [
+    "KBOS",
+    53.0,
+    "1991-08-19 17:00"
+   ]
+  ],
+  "from": "1991-08-18",
+  "to": "1991-08-20",
+  "field": "p",
+  "focus": 1,
+  "lead": "Following the pressure minimum up the coast",
+  "text": "Bob crossed Block Island and reached Newport, Rhode Island, shortly before 2 p.m. on August 19. The pressure readings at Boston, Pease and Portland tell the next part of the story. The lowest routine readings in this window came at 5, 6 and 7 p.m. respectively. At Pease the wind turned from northeast to north-northwest as the pressure fell. By 8 p.m., the pressure had climbed nearly 13 hPa in two hours.",
+  "source": "https://www.weather.gov/box/hurricane_bob",
+  "credit": "NWS Boston · Hurricane Bob",
+  "marks": [
+   [
+    "1991-08-19 16",
+    "KPSM",
+    "Heavy rain",
+    "The wind was coming from 040° at 33 knots. Visibility was down to 1½ miles."
+   ],
+   [
+    "1991-08-19 18",
+    "KPSM",
+    "Pease pressure minimum",
+    "At 6 p.m., Pease reported 982.9 hPa and a 52-knot gust. Compare Boston to the south and Portland to the north."
+   ],
+   [
+    "1991-08-19 20",
+    "KPSM",
+    "Pressure rebounds",
+    "Pressure recovered to 995.8 hPa. The wind was now from the west-northwest."
+   ]
+  ]
+ },
+ {
+  "id": "storm93",
+  "name": "Superstorm of March 1993",
+  "category": "Snow",
+  "key": "p",
+  "peaks": [
+   [
+    "KPSM",
+    964.7,
+    "1993-03-14 05:00"
+   ],
+   [
+    "KCON",
+    965.9,
+    "1993-03-14 04:00"
+   ],
+   [
+    "KBOS",
+    965.3,
+    "1993-03-14 05:00"
+   ]
+  ],
+  "from": "1993-03-12",
+  "to": "1993-03-15",
+  "field": "p",
+  "marks": [
+   [
+    "1993-03-14 05",
+    "KPSM",
+    "KPSM · 964.7 hPa",
+    "Lowest pressure at KPSM in this window was 964.7 hPa at 1993-03-14 05:00 ET."
+   ],
+   [
+    "1993-03-14 04",
+    "KCON",
+    "KCON · 965.9 hPa",
+    "Lowest pressure at KCON in this window was 965.9 hPa at 1993-03-14 04:00 ET."
+   ],
+   [
+    "1993-03-14 05",
+    "KBOS",
+    "KBOS · 965.3 hPa",
+    "Lowest pressure at KBOS in this window was 965.3 hPa at 1993-03-14 05:00 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Superstorm of March 1993 · 1993",
+  "text": "A deepening cyclone moved up the East Coast. Compare the pressure trough along the New Hampshire coast with the wind shift and visibility changes as the low passed.",
+  "source": "https://www.weather.gov/media/mlb/pdfs/Superstorm_1993.pdf",
+  "credit": "NWS event review",
+  "onDemand": true
+ },
+ {
+  "id": "e19940118",
+  "name": "January Arctic outbreak",
+  "category": "Cold",
+  "key": "cold",
+  "peaks": [
+   [
+    "KPSM",
+    -7.0,
+    "1994-01-20 08:00"
+   ],
+   [
+    "KCON",
+    -26.0,
+    "1994-01-20 05:00"
+   ],
+   [
+    "KBOS",
+    2.0,
+    "1994-01-19 06:00"
+   ]
+  ],
+  "from": "1994-01-18",
+  "to": "1994-01-21",
+  "field": "t",
+  "marks": [
+   [
+    "1994-01-20 08",
+    "KPSM",
+    "KPSM · -7°F",
+    "Lowest temperature at KPSM in this window was -7°F at 1994-01-20 08:00 ET."
+   ],
+   [
+    "1994-01-20 05",
+    "KCON",
+    "KCON · -26°F",
+    "Lowest temperature at KCON in this window was -26°F at 1994-01-20 05:00 ET."
+   ],
+   [
+    "1994-01-19 06",
+    "KBOS",
+    "KBOS · 2°F",
+    "Lowest temperature at KBOS in this window was 2°F at 1994-01-19 06:00 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "January Arctic outbreak · 1994",
+  "text": "The Arctic air reached the coast, but the deepest cold settled inland. Concord fell 19°F below the minimum reported at Pease during this window.",
+  "source": "https://www.weather.gov/gyx/climate",
+  "credit": "NWS Gray climate records",
+  "onDemand": true
+ },
+ {
+  "id": "e19950713",
+  "name": "July heat wave",
+  "category": "Heat",
+  "key": "t",
+  "peaks": [
+   [
+    "KPSM",
+    97.0,
+    "1995-07-14 16:00"
+   ],
+   [
+    "KCON",
+    100.0,
+    "1995-07-14 16:00"
+   ],
+   [
+    "KBOS",
+    100.0,
+    "1995-07-14 16:00"
+   ]
+  ],
+  "from": "1995-07-13",
+  "to": "1995-07-16",
+  "field": "t",
+  "marks": [
+   [
+    "1995-07-14 16",
+    "KPSM",
+    "KPSM · 97°F",
+    "Highest temperature at KPSM in this window was 97°F at 1995-07-14 16:00 ET."
+   ],
+   [
+    "1995-07-14 16",
+    "KCON",
+    "KCON · 100°F",
+    "Highest temperature at KCON in this window was 100°F at 1995-07-14 16:00 ET."
+   ],
+   [
+    "1995-07-14 16",
+    "KBOS",
+    "KBOS · 100°F",
+    "Highest temperature at KBOS in this window was 100°F at 1995-07-14 16:00 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "July heat wave · 1995",
+  "text": "Concord and Boston both reached triple digits. Follow the temperature at Pease as the coastal wind changes direction, then compare how quickly each location cooled overnight.",
+  "source": "https://www.weather.gov/media/pub/pdf/sdata/071995.pdf",
+  "credit": "NOAA Storm Data · monthly report",
+  "onDemand": true
+ },
+ {
+  "id": "blizzard96",
+  "name": "The Blizzard of 1996",
+  "category": "Snow",
+  "key": "v",
+  "peaks": [
+   [
+    "KPSM",
+    0.12,
+    "1996-01-08 14:00"
+   ],
+   [
+    "KCON",
+    0.25,
+    "1996-01-08 12:00"
+   ],
+   [
+    "KBOS",
+    0.25,
+    "1996-01-07 20:00"
+   ]
+  ],
+  "from": "1996-01-06",
+  "to": "1996-01-09",
+  "field": "v",
+  "focus": 1,
+  "lead": "A long wait for the worst visibility",
+  "text": "The storm that buried much of the Northeast moved up the coast into January 8. Reports from Boston and Pease show how different the timing could be across a short distance. At 6 a.m., Boston was down to a fifth of a mile. An hour later Pease still reported ten miles in light snow. That changed dramatically by early afternoon, before the pressure at Pease reached its lowest reading of the event.",
+  "source": "https://repository.library.noaa.gov/view/noaa/6357/noaa_6357_DS1.pdf",
+  "credit": "NOAA · Blizzard of ’96 assessment",
+  "marks": [
+   [
+    "1996-01-08 06",
+    "KBOS",
+    "Boston closes in",
+    "Boston reported 0.2 mile visibility and a northerly gust of 30 knots."
+   ],
+   [
+    "1996-01-08 14",
+    "KPSM",
+    "Heavy snow at Pease",
+    "Heavy snow and fog cut visibility to 0.12 mile. The reported overcast ceiling was just 100 feet."
+   ],
+   [
+    "1996-01-08 16",
+    "KPSM",
+    "Pressure bottoms out",
+    "Sea-level pressure fell to 998.6 hPa. Visibility had recovered only to 0.38 mile."
+   ]
+  ]
+ },
+ {
+  "id": "ice98",
+  "name": "The January 1998 ice storm",
+  "category": "Ice",
+  "key": "cold",
+  "peaks": [
+   [
+    "KPSM",
+    28.4,
+    "1998-01-10 02:55"
+   ],
+   [
+    "KCON",
+    26.0,
+    "1998-01-10 06:51"
+   ],
+   [
+    "KBOS",
+    33.0,
+    "1998-01-09 21:56"
+   ]
+  ],
+  "from": "1998-01-05",
+  "to": "1998-01-10",
+  "field": "t",
+  "focus": 0,
+  "lead": "A few degrees made the difference",
+  "text": "The most damaging phase across much of New Hampshire and southern and central Maine came January 7–9. At Pease, freezing rain appeared in several separate runs of observations. Portland and Burlington logged far more reports with freezing rain than Pease over these six days. The timing matters here. A station can go hours without a freezing-rain code and then report it again as temperatures hover near freezing. The reports describe precipitation type, not the thickness of ice on trees or wires.",
+  "source": "https://preview.weather.gov/media/publications/assessments/iceflood.pdf#page=40",
+  "credit": "NWS · Ice storm and flood assessment",
+  "marks": [
+   [
+    "1998-01-07 09",
+    "KPSM",
+    "Freezing rain arrives",
+    "Pease reported light freezing rain and fog at 30.2°F with half a mile of visibility."
+   ],
+   [
+    "1998-01-08 15",
+    "KPWM",
+    "Portland still icing",
+    "Portland reported light freezing rain and mist, even with an air temperature of 33°F."
+   ],
+   [
+    "1998-01-09 22",
+    "KPSM",
+    "Another round",
+    "At 9:55 p.m. Pease was at 32°F with light freezing rain and mist. The wind had shifted to the northwest."
+   ]
+  ]
+ },
+ {
+  "id": "e20001216",
+  "name": "December windstorm",
+  "category": "Wind",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    32.0,
+    "2000-12-17 19:55"
+   ],
+   [
+    "KCON",
+    35.0,
+    "2000-12-18 03:51"
+   ],
+   [
+    "KBOS",
+    47.0,
+    "2000-12-17 22:54"
+   ]
+  ],
+  "from": "2000-12-16",
+  "to": "2000-12-18",
+  "field": "g",
+  "marks": [
+   [
+    "2000-12-17 20",
+    "KPSM",
+    "KPSM · 32 kt",
+    "Peak reported gust at KPSM in this window was 32 kt at 2000-12-17 19:55 ET."
+   ],
+   [
+    "2000-12-18 04",
+    "KCON",
+    "KCON · 35 kt",
+    "Peak reported gust at KCON in this window was 35 kt at 2000-12-18 03:51 ET."
+   ],
+   [
+    "2000-12-17 23",
+    "KBOS",
+    "KBOS · 47 kt",
+    "Peak reported gust at KBOS in this window was 47 kt at 2000-12-17 22:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "December windstorm · 2000",
+  "text": "A December storm brought stronger gusts to Boston than Pease. Follow the pressure fall and the change in wind direction around the passage of the low.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/200012",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ },
+ {
+  "id": "march01",
+  "name": "The March 2001 blizzard",
+  "category": "Snow",
+  "key": "v",
+  "peaks": [
+   [
+    "KPSM",
+    0.25,
+    "2001-03-05 22:55"
+   ],
+   [
+    "KCON",
+    0.25,
+    "2001-03-05 06:51"
+   ],
+   [
+    "KBOS",
+    0.5,
+    "2001-03-05 06:54"
+   ]
+  ],
+  "from": "2001-03-04",
+  "to": "2001-03-07",
+  "field": "v",
+  "focus": 0,
+  "lead": "A long night of snow on the Seacoast",
+  "text": "A powerful ocean storm brought gusty northeast winds to southeastern New Hampshire on March 5–6. Several communities in central and southeastern New Hampshire received roughly two feet of snow. The Seacoast had a long stretch of difficult conditions. Watch the pressure fall overnight at Pease, then move inland to Rochester. The visibility there was still only a quarter mile nearly nine hours after the first highlighted report at Pease. The regional storm account describes blizzard conditions during the afternoon of March 6.",
+  "source": "https://www.weather.gov/media/pub/pdf/sdata/032001.pdf#page=88",
+  "credit": "NOAA Storm Data · March 2001",
+  "marks": [
+   [
+    "2001-03-05 23",
+    "KPSM",
+    "Heavy snow",
+    "Pease reported a quarter mile of visibility with heavy snow and freezing fog."
+   ],
+   [
+    "2001-03-06 06",
+    "KPSM",
+    "Overnight pressure fall",
+    "At 5:55 a.m. the pressure at Pease was 990.0 hPa and the wind was gusting to 26 knots."
+   ],
+   [
+    "2001-03-06 08",
+    "KDAW",
+    "Snow inland",
+    "Rochester reported heavy snow, freezing fog and a quarter mile of visibility."
+   ]
+  ]
+ },
+ {
+  "id": "e20060512",
+  "name": "Mother’s Day floods",
+  "category": "Flooding",
+  "key": "rain",
+  "peaks": [
+   [
+    "KCON",
+    0.52,
+    "2006-05-13 15:51"
+   ],
+   [
+    "KBOS",
+    0.4,
+    "2006-05-14 09:54"
+   ]
+  ],
+  "from": "2006-05-12",
+  "to": "2006-05-17",
+  "field": "v",
+  "marks": [
+   [
+    "2006-05-13 16",
+    "KCON",
+    "KCON · 0.52 in",
+    "Largest one-hour rain report at KCON in this window was 0.52 in at 2006-05-13 15:51 ET."
+   ],
+   [
+    "2006-05-14 10",
+    "KBOS",
+    "KBOS · 0.4 in",
+    "Largest one-hour rain report at KBOS in this window was 0.4 in at 2006-05-14 09:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Mother’s Day floods · 2006",
+  "text": "Repeated rounds of rain affected southern New Hampshire and northeastern Massachusetts. Compare successive periods of reduced visibility in the airport reports with the radar bands feeding the same watersheds.",
+  "source": "https://www.weather.gov/media/pub/pdf/sdata/052006.pdf",
+  "credit": "NOAA Storm Data · monthly report",
+  "onDemand": true
+ },
+ {
+  "id": "e20070414",
+  "name": "Patriots’ Day nor’easter",
+  "category": "Flooding",
+  "key": "rain",
+  "peaks": [
+   [
+    "KCON",
+    0.25,
+    "2007-04-16 06:51"
+   ],
+   [
+    "KBOS",
+    0.22,
+    "2007-04-16 00:54"
+   ]
+  ],
+  "from": "2007-04-14",
+  "to": "2007-04-18",
+  "field": "v",
+  "marks": [
+   [
+    "2007-04-16 07",
+    "KCON",
+    "KCON · 0.25 in",
+    "Largest one-hour rain report at KCON in this window was 0.25 in at 2007-04-16 06:51 ET."
+   ],
+   [
+    "2007-04-16 01",
+    "KBOS",
+    "KBOS · 0.22 in",
+    "Largest one-hour rain report at KBOS in this window was 0.22 in at 2007-04-16 00:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Patriots’ Day nor’easter · 2007",
+  "text": "A slow-moving coastal low brought rain and strong onshore winds to New England. Follow the overlap between falling pressure and reduced visibility during the Patriots’ Day storm.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/200704",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ },
+ {
+  "id": "ice08",
+  "name": "The December 2008 ice storm",
+  "category": "Ice",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    24.0,
+    "2008-12-12 17:55"
+   ],
+   [
+    "KCON",
+    25.0,
+    "2008-12-12 15:51"
+   ],
+   [
+    "KBOS",
+    37.0,
+    "2008-12-12 06:54"
+   ]
+  ],
+  "from": "2008-12-11",
+  "to": "2008-12-13",
+  "field": "t",
+  "focus": 1,
+  "lead": "A night on the freezing line",
+  "text": "Freezing rain glazed branches and power lines across southern New Hampshire and northern Massachusetts. In the interior, ice accumulations commonly reached half an inch to an inch. Some areas waited weeks for power to return. At Pease, the most striking feature was how little the temperature moved as the pressure dropped. The airport was near 31°F on the evening of December 11 and barely above freezing the next morning. Watch for the change from freezing rain to rain between consecutive reports.",
+  "source": "https://preview.weather.gov/media/box/science/December_2008_Ice_Storm.pdf#page=3",
+  "credit": "NWS Boston · December ice storm analysis",
+  "marks": [
+   [
+    "2008-12-11 16",
+    "KDAW",
+    "Rochester at 29°F",
+    "Light freezing rain and mist were already in the Rochester report by 3:51 p.m."
+   ],
+   [
+    "2008-12-11 22",
+    "KPSM",
+    "Ice on the Seacoast",
+    "At 9:55 p.m. Pease reported freezing rain and mist in calm winds, with pressure at 1012.9 hPa."
+   ],
+   [
+    "2008-12-12 07",
+    "KPSM",
+    "A narrow changeover",
+    "The 5:55 a.m. observation still showed freezing rain at 32.5°F. At 6:55 a.m. it was rain at 32.7°F."
+   ]
+  ]
+ },
+ {
+  "id": "e20100224",
+  "name": "February windstorm",
+  "category": "Wind",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    59.0,
+    "2010-02-25 22:55"
+   ],
+   [
+    "KCON",
+    59.0,
+    "2010-02-25 23:51"
+   ],
+   [
+    "KBOS",
+    52.0,
+    "2010-02-25 22:54"
+   ]
+  ],
+  "from": "2010-02-24",
+  "to": "2010-02-27",
+  "field": "g",
+  "marks": [
+   [
+    "2010-02-25 23",
+    "KPSM",
+    "KPSM · 59 kt",
+    "Peak reported gust at KPSM in this window was 59 kt at 2010-02-25 22:55 ET."
+   ],
+   [
+    "2010-02-26 00",
+    "KCON",
+    "KCON · 59 kt",
+    "Peak reported gust at KCON in this window was 59 kt at 2010-02-25 23:51 ET."
+   ],
+   [
+    "2010-02-25 23",
+    "KBOS",
+    "KBOS · 52 kt",
+    "Peak reported gust at KBOS in this window was 52 kt at 2010-02-25 22:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "February windstorm · 2010",
+  "text": "An intense low brought damaging winds across New England. Both Pease and Concord reported 59 kt gusts. Compare their timing with the lowest pressure at each airport.",
+  "source": "https://www.weather.gov/media/erh/ta/ta2013-03.pdf",
+  "credit": "NWS event review",
+  "onDemand": true
+ },
+ {
+  "id": "e20110601",
+  "name": "Springfield tornado outbreak",
+  "category": "Severe",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    29.0,
+    "2011-06-02 20:55"
+   ],
+   [
+    "KCON",
+    33.0,
+    "2011-06-02 23:51"
+   ],
+   [
+    "KBOS",
+    32.0,
+    "2011-06-02 18:54"
+   ]
+  ],
+  "from": "2011-06-01",
+  "to": "2011-06-02",
+  "field": "g",
+  "marks": [
+   [
+    "2011-06-01 17",
+    "KPSM",
+    "Afternoon radar",
+    "Open Radar & satellite to follow the afternoon storms."
+   ],
+   [
+    "2011-06-02 21",
+    "KPSM",
+    "KPSM · 29 kt",
+    "Peak reported gust at KPSM in this window was 29 kt at 2011-06-02 20:55 ET."
+   ],
+   [
+    "2011-06-03 00",
+    "KCON",
+    "KCON · 33 kt",
+    "Peak reported gust at KCON in this window was 33 kt at 2011-06-02 23:51 ET."
+   ],
+   [
+    "2011-06-02 19",
+    "KBOS",
+    "KBOS · 32 kt",
+    "Peak reported gust at KBOS in this window was 32 kt at 2011-06-02 18:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Springfield tornado outbreak · 2011",
+  "text": "A tornado crossed the Springfield area in western Massachusetts. Follow the storms east on radar on June 1. The airport gusts below describe the wider region and cannot measure the tornado’s winds.",
+  "source": "https://www.weather.gov/media/aly/Past_Events/2011/PNS_Jun_1_2011_BOX_TOR.pdf",
+  "credit": "NWS event review",
+  "onDemand": true
+ },
+ {
+  "id": "e20110720",
+  "name": "July heat wave",
+  "category": "Heat",
+  "key": "t",
+  "peaks": [
+   [
+    "KPSM",
+    100.76,
+    "2011-07-22 15:55"
+   ],
+   [
+    "KCON",
+    100.0,
+    "2011-07-22 13:51"
+   ],
+   [
+    "KBOS",
+    102.0,
+    "2011-07-22 16:54"
+   ]
+  ],
+  "from": "2011-07-20",
+  "to": "2011-07-23",
+  "field": "t",
+  "marks": [
+   [
+    "2011-07-22 16",
+    "KPSM",
+    "KPSM · 100.76°F",
+    "Highest temperature at KPSM in this window was 100.76°F at 2011-07-22 15:55 ET."
+   ],
+   [
+    "2011-07-22 14",
+    "KCON",
+    "KCON · 100°F",
+    "Highest temperature at KCON in this window was 100°F at 2011-07-22 13:51 ET."
+   ],
+   [
+    "2011-07-22 17",
+    "KBOS",
+    "KBOS · 102°F",
+    "Highest temperature at KBOS in this window was 102°F at 2011-07-22 16:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "July heat wave · 2011",
+  "text": "The heat extended from the interior to Boston Harbor. Compare Boston’s 102°F reading with the afternoon highs at Concord and Pease, then follow the overnight relief.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/201107",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ },
+ {
+  "id": "e20110827",
+  "name": "Irene",
+  "category": "Tropical",
+  "key": "p",
+  "peaks": [
+   [
+    "KPSM",
+    983.1,
+    "2011-08-28 18:55"
+   ],
+   [
+    "KCON",
+    981.0,
+    "2011-08-28 18:51"
+   ],
+   [
+    "KBOS",
+    983.6,
+    "2011-08-28 17:54"
+   ]
+  ],
+  "from": "2011-08-27",
+  "to": "2011-08-30",
+  "field": "p",
+  "marks": [
+   [
+    "2011-08-28 19",
+    "KPSM",
+    "KPSM · 983.1 hPa",
+    "Lowest pressure at KPSM in this window was 983.1 hPa at 2011-08-28 18:55 ET."
+   ],
+   [
+    "2011-08-28 19",
+    "KCON",
+    "KCON · 981 hPa",
+    "Lowest pressure at KCON in this window was 981 hPa at 2011-08-28 18:51 ET."
+   ],
+   [
+    "2011-08-28 18",
+    "KBOS",
+    "KBOS · 983.6 hPa",
+    "Lowest pressure at KBOS in this window was 983.6 hPa at 2011-08-28 17:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Irene · 2011",
+  "text": "Irene tracked inland through the Northeast. Concord reported a lower minimum pressure than Pease. Compare the pressure traces with the rain bands crossing Vermont.",
+  "source": "https://www.nhc.noaa.gov/data/tcr/AL092011_Irene.pdf",
+  "credit": "National Hurricane Center report",
+  "onDemand": true
+ },
+ {
+  "id": "e20121028",
+  "name": "Sandy",
+  "category": "Tropical",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    45.0,
+    "2012-10-29 21:55"
+   ],
+   [
+    "KCON",
+    42.0,
+    "2012-10-29 17:51"
+   ],
+   [
+    "KBOS",
+    52.0,
+    "2012-10-29 17:54"
+   ]
+  ],
+  "from": "2012-10-28",
+  "to": "2012-10-31",
+  "field": "g",
+  "marks": [
+   [
+    "2012-10-29 22",
+    "KPSM",
+    "KPSM · 45 kt",
+    "Peak reported gust at KPSM in this window was 45 kt at 2012-10-29 21:55 ET."
+   ],
+   [
+    "2012-10-29 18",
+    "KCON",
+    "KCON · 42 kt",
+    "Peak reported gust at KCON in this window was 42 kt at 2012-10-29 17:51 ET."
+   ],
+   [
+    "2012-10-29 18",
+    "KBOS",
+    "KBOS · 52 kt",
+    "Peak reported gust at KBOS in this window was 52 kt at 2012-10-29 17:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Sandy · 2012",
+  "text": "Sandy’s broad circulation brought strong winds to New England as the center approached New Jersey. Boston’s highest routine gust exceeded Pease’s by 7 kt.",
+  "source": "https://www.nhc.noaa.gov/data/tcr/AL182012_Sandy.pdf",
+  "credit": "National Hurricane Center report",
+  "onDemand": true
+ },
+ {
+  "id": "feb13",
+  "name": "The February 2013 blizzard",
+  "category": "Snow",
+  "key": "v",
+  "peaks": [
+   [
+    "KCON",
+    0.25,
+    "2013-02-08 16:51"
+   ],
+   [
+    "KBOS",
+    0.25,
+    "2013-02-08 20:54"
+   ]
+  ],
+  "from": "2013-02-08",
+  "to": "2013-02-10",
+  "field": "v",
+  "focus": 1,
+  "lead": "Two bursts of snow along the coast",
+  "text": "A coastal front helped Portland collect about ten inches before the strongest part of the blizzard arrived. After midnight, a band of intense snow lingered near the coastal plain for hours. Portland finished with 31.9 inches. The Seacoast record has an important gap. Pease has no routine reports in this archive for these dates. Follow the storm through Rochester, Manchester and Portland instead. Visibility and wind tell different parts of the story as the snow bands shift.",
+  "source": "https://www.weather.gov/media/gyx/NEWSLETTERS/CoastalFrontSpring2013.pdf#page=2",
+  "credit": "NWS Gray · The Coastal Front, spring 2013",
+  "marks": [
+   [
+    "2013-02-08 22",
+    "KDAW",
+    "Rochester in snow",
+    "Rochester reported snow, 16°F and a gust of 33 knots. Visibility was half a mile."
+   ],
+   [
+    "2013-02-09 04",
+    "KMHT",
+    "Heavy snow inland",
+    "The 3:53 a.m. Manchester report combined heavy snow, blowing snow and freezing fog. Visibility was a quarter mile."
+   ],
+   [
+    "2013-02-09 05",
+    "KPWM",
+    "Strong northerlies",
+    "Portland reported a north wind at 30 knots gusting to 44, with snow and half a mile of visibility."
+   ]
+  ]
+ },
+ {
+  "id": "e20150126",
+  "name": "January blizzard",
+  "category": "Snow",
+  "key": "v",
+  "peaks": [
+   [
+    "KPSM",
+    0.12,
+    "2015-01-27 07:58"
+   ],
+   [
+    "KCON",
+    0.5,
+    "2015-01-27 05:51"
+   ],
+   [
+    "KBOS",
+    0.12,
+    "2015-01-27 07:54"
+   ]
+  ],
+  "from": "2015-01-26",
+  "to": "2015-01-28",
+  "field": "v",
+  "marks": [
+   [
+    "2015-01-27 08",
+    "KPSM",
+    "KPSM · 0.12 mi",
+    "Lowest visibility in snow at KPSM in this window was 0.12 mi at 2015-01-27 07:58 ET."
+   ],
+   [
+    "2015-01-27 06",
+    "KCON",
+    "KCON · 0.5 mi",
+    "Lowest visibility in snow at KCON in this window was 0.5 mi at 2015-01-27 05:51 ET."
+   ],
+   [
+    "2015-01-27 08",
+    "KBOS",
+    "KBOS · 0.12 mi",
+    "Lowest visibility in snow at KBOS in this window was 0.12 mi at 2015-01-27 07:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "January blizzard · 2015",
+  "text": "Heavy snow reduced visibility to roughly an eighth of a mile at both Pease and Boston. Compare the coastal snow bands with the visibility farther inland at Concord.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/201501",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ },
+ {
+  "id": "e20160213",
+  "name": "Valentine’s Day cold outbreak",
+  "category": "Cold",
+  "key": "cold",
+  "peaks": [
+   [
+    "KPSM",
+    -12.0,
+    "2016-02-14 02:58"
+   ],
+   [
+    "KCON",
+    -13.0,
+    "2016-02-14 00:51"
+   ],
+   [
+    "KBOS",
+    -9.0,
+    "2016-02-14 03:54"
+   ]
+  ],
+  "from": "2016-02-13",
+  "to": "2016-02-15",
+  "field": "t",
+  "marks": [
+   [
+    "2016-02-14 03",
+    "KPSM",
+    "KPSM · -12°F",
+    "Lowest temperature at KPSM in this window was -12°F at 2016-02-14 02:58 ET."
+   ],
+   [
+    "2016-02-14 01",
+    "KCON",
+    "KCON · -13°F",
+    "Lowest temperature at KCON in this window was -13°F at 2016-02-14 00:51 ET."
+   ],
+   [
+    "2016-02-14 04",
+    "KBOS",
+    "KBOS · -9°F",
+    "Lowest temperature at KBOS in this window was -9°F at 2016-02-14 03:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Valentine’s Day cold outbreak · 2016",
+  "text": "Arctic air pushed temperatures below zero even in Boston. Trace the overnight drop and compare the timing of the lowest readings on either side of the New Hampshire coastal plain.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/201602",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ },
+ {
+  "id": "e20171029",
+  "name": "October windstorm",
+  "category": "Wind",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    49.0,
+    "2017-10-30 05:56"
+   ],
+   [
+    "KCON",
+    42.0,
+    "2017-10-30 00:51"
+   ],
+   [
+    "KBOS",
+    48.0,
+    "2017-10-30 03:54"
+   ]
+  ],
+  "from": "2017-10-29",
+  "to": "2017-10-31",
+  "field": "g",
+  "marks": [
+   [
+    "2017-10-30 06",
+    "KPSM",
+    "KPSM · 49 kt",
+    "Peak reported gust at KPSM in this window was 49 kt at 2017-10-30 05:56 ET."
+   ],
+   [
+    "2017-10-30 01",
+    "KCON",
+    "KCON · 42 kt",
+    "Peak reported gust at KCON in this window was 42 kt at 2017-10-30 00:51 ET."
+   ],
+   [
+    "2017-10-30 04",
+    "KBOS",
+    "KBOS · 48 kt",
+    "Peak reported gust at KBOS in this window was 48 kt at 2017-10-30 03:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "October windstorm · 2017",
+  "text": "An overnight storm brought heavy rain and damaging winds. Pease recorded a 49 kt gust early on October 30. Watch the wind shift as the storm moved away.",
+  "source": "https://www.weather.gov/aly/October29-302017",
+  "credit": "NWS event review",
+  "onDemand": true
+ },
+ {
+  "id": "e20180515",
+  "name": "May severe thunderstorms",
+  "category": "Severe",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    31.0,
+    "2018-05-15 12:56"
+   ],
+   [
+    "KCON",
+    23.0,
+    "2018-05-15 14:51"
+   ],
+   [
+    "KBOS",
+    28.0,
+    "2018-05-15 17:54"
+   ],
+   [
+    "KMHT",
+    24.0,
+    "2018-05-15 15:53"
+   ]
+  ],
+  "from": "2018-05-15",
+  "to": "2018-05-16",
+  "field": "g",
+  "marks": [
+   [
+    "2018-05-15 17",
+    "KPSM",
+    "Afternoon radar",
+    "Open Radar & satellite to follow the afternoon storms."
+   ],
+   [
+    "2018-05-15 13",
+    "KPSM",
+    "KPSM · 31 kt",
+    "Peak reported gust at KPSM in this window was 31 kt at 2018-05-15 12:56 ET."
+   ],
+   [
+    "2018-05-15 15",
+    "KCON",
+    "KCON · 23 kt",
+    "Peak reported gust at KCON in this window was 23 kt at 2018-05-15 14:51 ET."
+   ],
+   [
+    "2018-05-15 18",
+    "KBOS",
+    "KBOS · 28 kt",
+    "Peak reported gust at KBOS in this window was 28 kt at 2018-05-15 17:54 ET."
+   ],
+   [
+    "2018-05-15 16",
+    "KMHT",
+    "KMHT · 24 kt",
+    "Peak reported gust at KMHT in this window was 24 kt at 2018-05-15 15:53 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "May severe thunderstorms · 2018",
+  "text": "Severe storms crossed the Hudson Valley and western Connecticut. Follow the line on radar into southern New England. The coastal airport readings provide context outside the main damage corridor.",
+  "source": "https://www.weather.gov/aly/May15Severe",
+  "credit": "NWS event review",
+  "onDemand": true
+ },
+ {
+  "id": "e20210627",
+  "name": "Late June heat wave",
+  "category": "Heat",
+  "key": "t",
+  "peaks": [
+   [
+    "KPSM",
+    96.6,
+    "2021-06-29 14:56"
+   ],
+   [
+    "KCON",
+    97.0,
+    "2021-06-28 15:51"
+   ],
+   [
+    "KBOS",
+    98.0,
+    "2021-06-30 15:54"
+   ]
+  ],
+  "from": "2021-06-27",
+  "to": "2021-07-01",
+  "field": "t",
+  "marks": [
+   [
+    "2021-06-29 15",
+    "KPSM",
+    "KPSM · 96.6°F",
+    "Highest temperature at KPSM in this window was 96.6°F at 2021-06-29 14:56 ET."
+   ],
+   [
+    "2021-06-28 16",
+    "KCON",
+    "KCON · 97°F",
+    "Highest temperature at KCON in this window was 97°F at 2021-06-28 15:51 ET."
+   ],
+   [
+    "2021-06-30 16",
+    "KBOS",
+    "KBOS · 98°F",
+    "Highest temperature at KBOS in this window was 98°F at 2021-06-30 15:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Late June heat wave · 2021",
+  "text": "Several hot afternoons closed out June. Compare the afternoon temperature curves at Boston, Concord and Pease, then look at how much heat persisted after sunset.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/202106",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ },
+ {
+  "id": "e20220128",
+  "name": "January blizzard",
+  "category": "Snow",
+  "key": "v",
+  "peaks": [
+   [
+    "KPSM",
+    0.06,
+    "2022-01-29 12:56"
+   ],
+   [
+    "KCON",
+    0.5,
+    "2022-01-29 11:51"
+   ],
+   [
+    "KBOS",
+    0.25,
+    "2022-01-29 08:54"
+   ]
+  ],
+  "from": "2022-01-28",
+  "to": "2022-01-30",
+  "field": "v",
+  "marks": [
+   [
+    "2022-01-29 13",
+    "KPSM",
+    "KPSM · 0.06 mi",
+    "Lowest visibility in snow at KPSM in this window was 0.06 mi at 2022-01-29 12:56 ET."
+   ],
+   [
+    "2022-01-29 12",
+    "KCON",
+    "KCON · 0.5 mi",
+    "Lowest visibility in snow at KCON in this window was 0.5 mi at 2022-01-29 11:51 ET."
+   ],
+   [
+    "2022-01-29 09",
+    "KBOS",
+    "KBOS · 0.25 mi",
+    "Lowest visibility in snow at KBOS in this window was 0.25 mi at 2022-01-29 08:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "January blizzard · 2022",
+  "text": "Snow bands produced sharp visibility differences across the region. Pease briefly reported just 0.06 mile in snow while the lowest reading in snow at Concord was half a mile.",
+  "source": "https://www.weather.gov/media/box/prevailing_winds/2022_12_prevailing_winds.pdf#page=7",
+  "credit": "NWS event review",
+  "onDemand": true
+ },
+ {
+  "id": "e20221222",
+  "name": "Christmas week windstorm",
+  "category": "Wind",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    43.0,
+    "2022-12-23 07:55"
+   ],
+   [
+    "KCON",
+    35.0,
+    "2022-12-23 13:51"
+   ],
+   [
+    "KBOS",
+    46.0,
+    "2022-12-23 18:54"
+   ]
+  ],
+  "from": "2022-12-22",
+  "to": "2022-12-25",
+  "field": "g",
+  "marks": [
+   [
+    "2022-12-23 08",
+    "KPSM",
+    "KPSM · 43 kt",
+    "Peak reported gust at KPSM in this window was 43 kt at 2022-12-23 07:55 ET."
+   ],
+   [
+    "2022-12-23 14",
+    "KCON",
+    "KCON · 35 kt",
+    "Peak reported gust at KCON in this window was 35 kt at 2022-12-23 13:51 ET."
+   ],
+   [
+    "2022-12-23 19",
+    "KBOS",
+    "KBOS · 46 kt",
+    "Peak reported gust at KBOS in this window was 46 kt at 2022-12-23 18:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Christmas week windstorm · 2022",
+  "text": "Strong winds arrived before Christmas. Compare the timing of the gusts with the temperature drop behind the cold front and watch for the crossing of 32°F.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/202212",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ },
+ {
+  "id": "e20230203",
+  "name": "February Arctic outbreak",
+  "category": "Cold",
+  "key": "cold",
+  "peaks": [
+   [
+    "KPSM",
+    -12.5,
+    "2023-02-04 04:55"
+   ],
+   [
+    "KCON",
+    -15.0,
+    "2023-02-04 02:51"
+   ],
+   [
+    "KBOS",
+    -9.0,
+    "2023-02-04 01:54"
+   ],
+   [
+    "KBTV",
+    -15.0,
+    "2023-02-04 04:54"
+   ],
+   [
+    "KLEB",
+    -14.1,
+    "2023-02-04 02:53"
+   ],
+   [
+    "KDAW",
+    -13.0,
+    "2023-02-04 01:51"
+   ]
+  ],
+  "from": "2023-02-03",
+  "to": "2023-02-05",
+  "field": "t",
+  "marks": [
+   [
+    "2023-02-04 05",
+    "KPSM",
+    "KPSM · -12.5°F",
+    "Lowest temperature at KPSM in this window was -12.5°F at 2023-02-04 04:55 ET."
+   ],
+   [
+    "2023-02-04 03",
+    "KCON",
+    "KCON · -15°F",
+    "Lowest temperature at KCON in this window was -15°F at 2023-02-04 02:51 ET."
+   ],
+   [
+    "2023-02-04 02",
+    "KBOS",
+    "KBOS · -9°F",
+    "Lowest temperature at KBOS in this window was -9°F at 2023-02-04 01:54 ET."
+   ],
+   [
+    "2023-02-04 05",
+    "KBTV",
+    "KBTV · -15°F",
+    "Lowest temperature at KBTV in this window was -15°F at 2023-02-04 04:54 ET."
+   ],
+   [
+    "2023-02-04 03",
+    "KLEB",
+    "KLEB · -14.1°F",
+    "Lowest temperature at KLEB in this window was -14.1°F at 2023-02-04 02:53 ET."
+   ],
+   [
+    "2023-02-04 02",
+    "KDAW",
+    "KDAW · -13°F",
+    "Lowest temperature at KDAW in this window was -13°F at 2023-02-04 01:51 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "February Arctic outbreak · 2023",
+  "text": "A surge of Arctic air brought subzero readings from Burlington to Boston. Compare the wind and temperature at Pease and Rochester as the cold reached the coast.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/202302",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ },
+ {
+  "id": "e20230709",
+  "name": "Vermont floods",
+  "category": "Flooding",
+  "key": "rain",
+  "peaks": [
+   [
+    "KPSM",
+    0.06,
+    "2023-07-10 15:55"
+   ],
+   [
+    "KCON",
+    0.11,
+    "2023-07-10 09:51"
+   ],
+   [
+    "KBOS",
+    0.41,
+    "2023-07-10 14:54"
+   ],
+   [
+    "KBTV",
+    0.26,
+    "2023-07-11 03:54"
+   ],
+   [
+    "KLEB",
+    0.5,
+    "2023-07-10 05:53"
+   ],
+   [
+    "KDAW",
+    0.14,
+    "2023-07-10 19:51"
+   ]
+  ],
+  "from": "2023-07-09",
+  "to": "2023-07-12",
+  "field": "v",
+  "marks": [
+   [
+    "2023-07-10 16",
+    "KPSM",
+    "KPSM · 0.06 in",
+    "Largest one-hour rain report at KPSM in this window was 0.06 in at 2023-07-10 15:55 ET."
+   ],
+   [
+    "2023-07-10 10",
+    "KCON",
+    "KCON · 0.11 in",
+    "Largest one-hour rain report at KCON in this window was 0.11 in at 2023-07-10 09:51 ET."
+   ],
+   [
+    "2023-07-10 15",
+    "KBOS",
+    "KBOS · 0.41 in",
+    "Largest one-hour rain report at KBOS in this window was 0.41 in at 2023-07-10 14:54 ET."
+   ],
+   [
+    "2023-07-11 04",
+    "KBTV",
+    "KBTV · 0.26 in",
+    "Largest one-hour rain report at KBTV in this window was 0.26 in at 2023-07-11 03:54 ET."
+   ],
+   [
+    "2023-07-10 06",
+    "KLEB",
+    "KLEB · 0.5 in",
+    "Largest one-hour rain report at KLEB in this window was 0.5 in at 2023-07-10 05:53 ET."
+   ],
+   [
+    "2023-07-10 20",
+    "KDAW",
+    "KDAW · 0.14 in",
+    "Largest one-hour rain report at KDAW in this window was 0.14 in at 2023-07-10 19:51 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Vermont floods · 2023",
+  "text": "Prolonged rainfall led to flooding in Vermont. Compare radar over the Green Mountains with the much smaller hourly rain amounts at Pease. Airport rainfall alone cannot establish river crests.",
+  "source": "https://www.weather.gov/media/btv/Newsletter/The%20Four%20Seasons%20-%20Summer%202023.pdf",
+  "credit": "NWS event review",
+  "onDemand": true
+ },
+ {
+  "id": "e20230908",
+  "name": "September thunderstorms",
+  "category": "Severe",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    40.0,
+    "2023-09-08 15:55"
+   ],
+   [
+    "KCON",
+    27.0,
+    "2023-09-08 15:51"
+   ],
+   [
+    "KBOS",
+    22.0,
+    "2023-09-08 13:54"
+   ],
+   [
+    "KBTV",
+    19.0,
+    "2023-09-08 11:54"
+   ],
+   [
+    "KLEB",
+    21.0,
+    "2023-09-08 17:53"
+   ]
+  ],
+  "from": "2023-09-08",
+  "to": "2023-09-09",
+  "field": "g",
+  "marks": [
+   [
+    "2023-09-08 17",
+    "KPSM",
+    "Afternoon radar",
+    "Open Radar & satellite to follow the afternoon storms."
+   ],
+   [
+    "2023-09-08 16",
+    "KPSM",
+    "KPSM · 40 kt",
+    "Peak reported gust at KPSM in this window was 40 kt at 2023-09-08 15:55 ET."
+   ],
+   [
+    "2023-09-08 16",
+    "KCON",
+    "KCON · 27 kt",
+    "Peak reported gust at KCON in this window was 27 kt at 2023-09-08 15:51 ET."
+   ],
+   [
+    "2023-09-08 14",
+    "KBOS",
+    "KBOS · 22 kt",
+    "Peak reported gust at KBOS in this window was 22 kt at 2023-09-08 13:54 ET."
+   ],
+   [
+    "2023-09-08 12",
+    "KBTV",
+    "KBTV · 19 kt",
+    "Peak reported gust at KBTV in this window was 19 kt at 2023-09-08 11:54 ET."
+   ],
+   [
+    "2023-09-08 18",
+    "KLEB",
+    "KLEB · 21 kt",
+    "Peak reported gust at KLEB in this window was 21 kt at 2023-09-08 17:53 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "September thunderstorms · 2023",
+  "text": "At Pease the strongest routine gust reached 40 kt on September 8. Follow the afternoon radar echoes and compare the coastal wind response with Concord.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/202309",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ },
+ {
+  "id": "e20230915",
+  "name": "Lee",
+  "category": "Tropical",
+  "key": "g",
+  "peaks": [
+   [
+    "KPSM",
+    29.0,
+    "2023-09-16 17:55"
+   ],
+   [
+    "KCON",
+    36.0,
+    "2023-09-16 15:51"
+   ],
+   [
+    "KBOS",
+    36.0,
+    "2023-09-16 14:54"
+   ],
+   [
+    "KBTV",
+    23.0,
+    "2023-09-16 15:54"
+   ],
+   [
+    "KLEB",
+    26.0,
+    "2023-09-16 11:53"
+   ]
+  ],
+  "from": "2023-09-15",
+  "to": "2023-09-17",
+  "field": "g",
+  "marks": [
+   [
+    "2023-09-16 18",
+    "KPSM",
+    "KPSM · 29 kt",
+    "Peak reported gust at KPSM in this window was 29 kt at 2023-09-16 17:55 ET."
+   ],
+   [
+    "2023-09-16 16",
+    "KCON",
+    "KCON · 36 kt",
+    "Peak reported gust at KCON in this window was 36 kt at 2023-09-16 15:51 ET."
+   ],
+   [
+    "2023-09-16 15",
+    "KBOS",
+    "KBOS · 36 kt",
+    "Peak reported gust at KBOS in this window was 36 kt at 2023-09-16 14:54 ET."
+   ],
+   [
+    "2023-09-16 16",
+    "KBTV",
+    "KBTV · 23 kt",
+    "Peak reported gust at KBTV in this window was 23 kt at 2023-09-16 15:54 ET."
+   ],
+   [
+    "2023-09-16 12",
+    "KLEB",
+    "KLEB · 26 kt",
+    "Peak reported gust at KLEB in this window was 26 kt at 2023-09-16 11:53 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "Lee · 2023",
+  "text": "Lee passed east of New England. Track the pressure fall and recovery along the coast and compare the circulation on satellite with the western edge of the rain shield.",
+  "source": "https://www.nhc.noaa.gov/data/tcr/AL132023_Lee.pdf",
+  "credit": "National Hurricane Center report",
+  "onDemand": true
+ },
+ {
+  "id": "e20231217",
+  "name": "December rain and flooding",
+  "category": "Flooding",
+  "key": "rain",
+  "peaks": [
+   [
+    "KPSM",
+    0.41,
+    "2023-12-18 12:55"
+   ],
+   [
+    "KCON",
+    0.47,
+    "2023-12-18 11:51"
+   ],
+   [
+    "KBOS",
+    0.16,
+    "2023-12-18 07:54"
+   ],
+   [
+    "KBTV",
+    0.28,
+    "2023-12-18 07:54"
+   ],
+   [
+    "KLEB",
+    0.3,
+    "2023-12-18 11:53"
+   ],
+   [
+    "KDAW",
+    0.47,
+    "2023-12-18 12:51"
+   ]
+  ],
+  "from": "2023-12-17",
+  "to": "2023-12-20",
+  "field": "v",
+  "marks": [
+   [
+    "2023-12-18 13",
+    "KPSM",
+    "KPSM · 0.41 in",
+    "Largest one-hour rain report at KPSM in this window was 0.41 in at 2023-12-18 12:55 ET."
+   ],
+   [
+    "2023-12-18 12",
+    "KCON",
+    "KCON · 0.47 in",
+    "Largest one-hour rain report at KCON in this window was 0.47 in at 2023-12-18 11:51 ET."
+   ],
+   [
+    "2023-12-18 08",
+    "KBOS",
+    "KBOS · 0.16 in",
+    "Largest one-hour rain report at KBOS in this window was 0.16 in at 2023-12-18 07:54 ET."
+   ],
+   [
+    "2023-12-18 08",
+    "KBTV",
+    "KBTV · 0.28 in",
+    "Largest one-hour rain report at KBTV in this window was 0.28 in at 2023-12-18 07:54 ET."
+   ],
+   [
+    "2023-12-18 12",
+    "KLEB",
+    "KLEB · 0.3 in",
+    "Largest one-hour rain report at KLEB in this window was 0.3 in at 2023-12-18 11:53 ET."
+   ],
+   [
+    "2023-12-18 13",
+    "KDAW",
+    "KDAW · 0.47 in",
+    "Largest one-hour rain report at KDAW in this window was 0.47 in at 2023-12-18 12:51 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "December rain and flooding · 2023",
+  "text": "Rain and snowmelt contributed to flooding in northern New England. Compare the rise in temperature with the timing of heavy rain and the passage of the low.",
+  "source": "https://www.weather.gov/media/btv/events/The%20Major%20Snowmelt%20and%20Flooding%20Event%20of%20December%2018.pdf",
+  "credit": "NWS event review",
+  "onDemand": true
+ },
+ {
+  "id": "e20240617",
+  "name": "June heat wave",
+  "category": "Heat",
+  "key": "t",
+  "peaks": [
+   [
+    "KPSM",
+    96.6,
+    "2024-06-20 15:55"
+   ],
+   [
+    "KCON",
+    95.0,
+    "2024-06-20 15:51"
+   ],
+   [
+    "KBOS",
+    98.0,
+    "2024-06-19 15:54"
+   ]
+  ],
+  "from": "2024-06-17",
+  "to": "2024-06-21",
+  "field": "t",
+  "marks": [
+   [
+    "2024-06-20 16",
+    "KPSM",
+    "KPSM · 96.6°F",
+    "Highest temperature at KPSM in this window was 96.6°F at 2024-06-20 15:55 ET."
+   ],
+   [
+    "2024-06-20 16",
+    "KCON",
+    "KCON · 95°F",
+    "Highest temperature at KCON in this window was 95°F at 2024-06-20 15:51 ET."
+   ],
+   [
+    "2024-06-19 16",
+    "KBOS",
+    "KBOS · 98°F",
+    "Highest temperature at KBOS in this window was 98°F at 2024-06-19 15:54 ET."
+   ]
+  ],
+  "focus": 0,
+  "lead": "June heat wave · 2024",
+  "text": "June heat reached the New Hampshire coast. Compare the timing of the hottest afternoon at Pease with Boston and Concord and look for a turn toward an onshore wind.",
+  "source": "https://www.ncei.noaa.gov/access/monitoring/monthly-report/national/202406",
+  "credit": "NOAA · national monthly climate report",
+  "onDemand": true
+ }
 ]

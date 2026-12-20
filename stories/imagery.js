@@ -129,6 +129,6 @@ el('Zoom').onclick=()=>{
 el('Load').onclick=()=>{if(el('Load').textContent.startsWith('Enable'))allow=true;cancel();draw()};
 for(const m of ['Sat','Rad'])el(m).onclick=()=>{pause();mode=m.toLowerCase();draw()};
 window.StormImages={start(e,stop){
- cancel();box.open=false;id=e.id;pause=stop;allow=false;now=0;mode='rad';
+ cancel();box.open=false;id=e.onDemand?'custom':e.id;pause=stop;allow=false;now=0;mode='rad';
 },tick(t){now=t;draw()},get waiting(){return !!task}};
 })();

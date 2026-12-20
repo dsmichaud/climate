@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Historical event search · Station Climate</title>
+<title>Event discovery · Station Climate</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#183643;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}main{max-width:1050px;margin:auto;padding:20px}header,.row,.actions{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}a{color:#10635c;text-decoration:none;font-weight:650}header{font-size:14px}h1{font:normal clamp(29px,5vw,44px) Georgia;letter-spacing:-1.2px;margin:21px 0 6px}p{margin:4px 0 14px;color:#49636c}h2{font-size:18px;margin:0}label,small,summary{font-size:13px;color:#425d68}summary{cursor:pointer;font-weight:650;padding:10px 0}
 input,select,button{font:16px system-ui;color:inherit;min-width:0;background:white;border:1px solid #bdcfce;border-radius:8px;min-height:41px;padding:7px;cursor:pointer}input,select{display:block;width:100%;margin-top:4px}button{font-size:14px;font-weight:600;color:#105651;padding:8px 12px}button:hover{background:#e4f3ef}button:disabled{opacity:.5}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #edaf4c}input[type=date]{appearance:none;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
@@ -28,8 +28,8 @@ form,.card{background:#fff;border:1px solid #dae4e1;border-radius:13px;padding:1
 @media(max-width:500px){.event td,.event th{padding:8px 4px;font-size:12px}.event th{white-space:normal;min-width:48px}.event th:first-child{min-width:104px}.event td:first-child{white-space:normal}.scroll{scrollbar-width:thin}}
 </style>
 <main>
-<header><a href="../">← Station Climate</a><a id="climate" href="../?hourly=KPSM">Hourly climate ↗</a></header>
-<h1>Historical event search</h1><p>Find weather changes and streaks. Compare the same conditions across airports.</p>
+<header><a href="../">← Station Climate</a><a href="library.html">Event library →</a><a id="climate" href="../?hourly=KPSM">Hourly climate ↗</a></header>
+<h1>Event discovery</h1><p>Find weather changes and streaks. Open a match for its replay at the 12 New England map stations or explore the station history.</p>
 <div id="savedBox" class="row" hidden><select id="saved" aria-label="Saved searches"></select><button id="openSaved">Open</button><button id="removeSaved">Remove</button></div>
 <div id="presets" aria-label="Search presets"></div>
 <form id="query">
@@ -56,16 +56,16 @@ form,.card{background:#fff;border:1px solid #dae4e1;border-radius:13px;padding:1
 <small id="note" role="status"></small>
 <div class="row"><select id="sort" aria-label="Result order"><option value="length">Longest first</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="value">First condition extreme</option></select>
 </div>
-<small>Open an event for observations and station history. The extreme refers to the first condition.</small>
+<small>Open an event for replay, observations and station history. The extreme refers to the first condition.</small>
 <div id="list"></div><button id="more">Show more</button>
 </section>
 <details id="methods"><summary>Coverage and search rules</summary>
 <p>Current-year observations are preliminary. Search dates extend through yesterday UTC. Reports may lag. Coverage is the fraction of selected clock slots with every condition available. Compare counts alongside coverage, especially for shorter records. Saved searches stay in this browser. Links retain the dates and filters.</p>
-<p>Changes are the ending value minus the value 1, 3, 6, 12 or 24 local clock hours earlier. Every intervening reading must be present. Time and month filters apply to the ending hour. A freeze crossing goes from above 32°F to 32°F or lower in one clock step. Daily range is high minus low.</p>
+<p>Temperature percentiles compare the same local hour over a ±7-day calendar window in 1991–2020. At least 225 valid readings are required. Ties are assigned the midpoint of their ranks. February 29 shares February 28’s calendar slot. Coastal contrast compares the selected Eastern station with Concord, NH (Pease when searching Concord). A difference alone cannot confirm a front. Flash freeze candidates cross 32°F following measurable precipitation in the previous three hours. These are screening criteria, not official classifications.</p><p>Changes are the ending value minus the value 1, 3, 6, 12 or 24 local clock hours earlier. Every intervening reading must be present. Time and month filters apply to the ending hour. A freeze crossing goes from above 32°F to 32°F or lower in one clock step. Daily range is high minus low.</p>
 <p>Hourly results use one routine IEM airport report per local clock hour, rounded to the nearest hour and checked by Station Climate. Special reports and between-hour peaks may be missed. A repeated fall hour counts once. A missing spring hour breaks a streak. Durations count consecutive matching clock slots, not continuous measured conditions.</p>
 <p>Dates and hours are inclusive. An end hour before the start hour selects an overnight window. Filters clip events at their boundaries. Missing values cannot satisfy a condition. “Match any” can continue a run when a different rule matches. Each uninterrupted run is one event, counted in its start year.</p>
 <p>Daily temperature, precipitation and snow use IEM daily summaries. Daily wind and visibility extremes use available hourly readings. Add a minimum hours-reporting condition to filter sparse days. A daily condition in an hourly search applies to every reported hour on that local date. Amounts are rounded to hundredths. Traces count as zero. An absent weather code does not establish clear skies.</p>
 <p>Observations from the <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa Environmental Mesonet</a>. <a href="../data/storage.json">Site storage inventory</a>. Presets are screening tools. Blizzard candidates use snow or blowing snow, visibility at most ¼ mile and wind or gusts at least 35 mph for three hourly samples. They do not confirm a blizzard. Heat waves use three consecutive days with highs of at least 90°F.</p>
 </details></main>
-<script src="engine.js?v=2"></script><script src="search.js?v=2"></script>
+<script src="engine.js?v=3"></script><script src="search.js?v=3"></script>
 </html>
