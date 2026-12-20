@@ -141,6 +141,28 @@ function renderSummary(){
  }
  box.append(bars,el('small','Events by start year · '+q.from.slice(0,4)+'–'+q.to.slice(0,4)+' · Peak '+top+' in '+years.filter(y=>byYear[y]===top).slice(0,4).join(', ')));
 }
+function bounds(a,b,i){
+ const hours=q.mode==='hour',step=hours?3600000:dayMs,shift=hours?1800000:0;
+ return {start:epoch+a*step-shift,end:epoch+(b+1)*step-shift,anchor:epoch+(i<0?a:i)*step+(hours?0:dayMs/2)}
+}
+function narrative(body,a,b,x,i){
+ const card=el('div'),text=el('div'),span=bounds(a,b,i);
+ card.className='narrative';
+ const longer=result.list.filter(r=>r[1]-r[0]>b-a).length;
+ const count=result.list.length;
+ card.append(el('strong','Weather summary · '+q.station),el('p',
+  'The search found '+(a===b?'one matching ':b-a+1+' consecutive matching ')+(q.mode==='hour'?'hour':'day')+(a===b?'':'s')+'. '+
+  (count===1?'This was the only match in the selected search.':longer?longer+' of '+count+' matches lasted longer.':'No other match among the '+count+' events lasted longer.')));
+ const [k,op]=q.rules[0];
+ if(i>=0&&x!=null&&!categories[k]&&count>1){
+  const values=result.list.filter(r=>r[2]!=null);
+  const lower=op.startsWith('l'),more=values.filter(r=>lower?r[2]<x:r[2]>x).length;
+  card.append(el('p',label(k)+' · '+x+(q.mode==='day'?' on ':' at ')+stamp(i)+'. '+(more?more+' of '+values.length+' matches with this measurement had a '+(lower?'lower minimum':'higher maximum')+'.':'This was the '+(lower?'lowest':'highest')+' value among matches with this measurement, including ties.')))
+ }
+ text.textContent='Reading station reports…';card.append(text,el('small','Routine observations in local time. Search hours are rounded to the nearest hour. Daily summaries can include extremes missed by hourly reports. Counts reflect your filters and available data. Summary winds are in knots.'));
+ body.append(card);
+ EventNarrative.discover(text,{stations:manifest.stations,id:q.station,...span}).catch(()=>{text.textContent='Weather summary unavailable. The search results are still shown below.'})
+}
 function replayURL(a,b,i){
  const site=q.station;
  if(!'KPSM KCON KDAW KMHT K1P1 KLEB KBTV KALB KSFM KPWM KBVY KBOS'.split(' ').includes(site))return '';
@@ -149,7 +171,10 @@ function replayURL(a,b,i){
  const start=Math.max(0,last-first<=11?first-1:day-6),end=Math.min(start+13,Math.max(day,last+1),Math.floor((Date.parse(manifest.eventThrough)-epoch)/dayMs));
  const date=n=>new Date(epoch+n*dayMs).toISOString().slice(0,10);
  const k=q.rules[0][0],field=k.startsWith('SLP')?'p':k.startsWith('Td')?'td':['wind','G','maxwind'].includes(k)?'g':['V','minvis','wx','P','precip','snow'].includes(k)?'v':['W','D'].includes(k)?'w':'t';
- return '../stories/?'+new URLSearchParams({event:'custom',station:site,from:date(start),to:date(end),hour:(day-start)*24+(hour?peak%24:12),field})
+ const args={event:'custom',station:site,from:date(start),to:date(end),hour:(day-start)*24+(hour?peak%24:12),field};
+ const range=bounds(a,b,i),base=epoch+start*dayMs;
+ if(range.start>=base&&range.end<=epoch+(end+1)*dayMs)args.match=[range.start,range.end,range.anchor].map(t=>(t-base)/60000).join(',');
+ return '../stories/?'+new URLSearchParams(args)
 }
 function paint(){
  inspections.clear();$('list').replaceChildren();
@@ -182,7 +207,7 @@ function paint(){
     }catch{save.textContent='Use Link to event instead'}
    };
    links.append(save, Object.assign(el('a','Saved events'),{href:'library.html#bookmarks'}));
-   body.append(links);if(b-a>=100)body.append(el('small','First 100 slots shown.'));
+   body.append(links);narrative(body,a,b,x,i);if(b-a>=100)body.append(el('small','First 100 slots shown.'));
    let div=el('div');div.className='scroll';body.append(div);inspections.set(a,div);
    worker.postMessage({inspect:true,serial,begin:a,end:b})
   };

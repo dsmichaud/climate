@@ -58,6 +58,8 @@ APP_FILES = [
     'seasons/app.js',
     'forecast-history/index.html',
     'events/search.js',
+    'events/narrative.js',
+    'events/narrative.css',
     'events/engine.js',
     'storm1993/index.html',
     'rankings/index.html',

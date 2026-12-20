@@ -1,0 +1,6 @@
+.narrative{background:#f0f8f7;border:1px solid #badbd6;border-left:4px solid #15706a;border-radius:9px;margin:12px 0;padding:13px 15px;color:#183c49;font:15px/1.5 system-ui;overflow-wrap:anywhere}
+.narrative summary{cursor:pointer;color:#115c59;font-weight:700}
+.narrative p{margin:8px 0}
+.narrative small{display:block;color:#435f69;margin-top:10px}
+.narrative button{padding:8px 11px;margin:6px 5px 0 0;border-radius:8px;white-space:normal}
+.narrative button[hidden]{display:none}

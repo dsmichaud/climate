@@ -7,8 +7,8 @@ const sites={
 };
 const fields={p:['Sea-level pressure','hPa',[980,990,1000,1010,1020]],t:['Temperature','°F',[15,25,32,40,60]],v:['Visibility','mi',[.25,.5,1,3,6]],w:['Wind','kt',[5,10,20,30,40]],g:['Gust','kt',[15,25,35,45,55]],td:['Dew point','°F',[10,20,30,40,55]]};
 const codeNames={SN:'snow',RA:'rain',FZRA:'freezing rain',FZDZ:'freezing drizzle',DZ:'drizzle',FG:'fog',FZFG:'freezing fog',BR:'mist',BLSN:'blowing snow',PL:'ice pellets',HZ:'haze',SHRA:'rain showers',SHSN:'snow showers',TSRA:'thunderstorm with rain'};
-const cache=new Map(),day=86400000,query=Object.fromEntries(new URLSearchParams(location.search));
-let events,borders,index,current,base,rows,token=0,timer,selected,windows,lastSite;
+const day=86400000,query=Object.fromEntries(new URLSearchParams(location.search));
+let match,inMatch,events,borders,index,current,base,rows,token=0,timer,selected,windows,lastSite;
 function parseDate(s){return Date.parse(s+'T00:00:00Z')}
 const iso=t=>new Date(t).toISOString().slice(0,10);
 const fmt=t=>new Date(t).toLocaleString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
@@ -17,38 +17,7 @@ const label=(r,key)=>r?.[key]==null?'—':r[key]+' '+fields[key][1];
 const dateOK=x=>/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(parseDate(x))&&iso(parseDate(x))===x;
 const layer=()=>$('field').value,site=()=>$('station').value;
 async function json(path){const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw Error(path);return r.json()}
-async function annual(id,y){
- const path='../data/'+id+'/'+y+'.csv.gz';
- if(!cache.has(path)){
-  if(cache.size>=24)cache.delete(cache.keys().next().value);
-  const task=(async()=>{
-   const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),60000);
-   try{
-    const r=await fetch(path,{signal:ctrl.signal});if(!r.ok)throw Error(path);
-    const raw=new Uint8Array(await r.arrayBuffer());
-    const txt=raw[0]===31&&raw[1]===139?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text():new TextDecoder().decode(raw);
-    if(!txt.startsWith('station,valid,'))throw Error('Invalid annual file');
-    return txt
-   }finally{clearTimeout(timeout)}
-  })();
-  cache.set(path,task);task.catch(()=>cache.delete(path))
- }
- return cache.get(path)
-}
-function extract(text,from,to){
- const lines=text.split('\n'),keys=lines.shift().trim().split(','),list=[];
- for(const line of lines){
-  const date=line.slice(line.indexOf(',')+1,line.indexOf(',')+11);
-  if(date<from||date>to)continue;
-  const cols=line.split(','),get=k=>cols[keys.indexOf(k)]?.trim()||'';
-  const num=k=>{const v=get(k);return v&&Number.isFinite(+v)?+v:null};
-  const ts=Date.parse(get('valid').slice(0,16).replace(' ','T')+':00Z');
-  if(!Number.isFinite(ts))continue;
-  const t=num('tmpf'),td=num('dwpf'),p=num('mslp'),v=num('vsby'),w=num('sknt'),g=num('gust'),dir=num('drct');
-  list.push({ts,t,td,p,v,w,g:g>100||(g>60&&g>3*(w||0))?null:g,dir,wx:get('wxcodes')==='M'?'':get('wxcodes')})
- }
- return list
-}
+const {annual,extract}=EventNarrative;
 function stop(){if(timer&&!$('replay').hidden)save();clearInterval(timer);timer=null;$('play').textContent='▶ Play'}
 function play(){
  if(timer){stop();return}
@@ -61,6 +30,7 @@ function save(){
  const url=new URL(location.href),args={event:current.id};
  if(current.id==='custom')Object.assign(args,{from:current.from,to:current.to});
  Object.assign(args,{station:site(),field:layer(),hour:$('clock').value});
+ if(match)args.match=match.join(',');
  url.search=new URLSearchParams(args);history.replaceState(null,'',url);$('copy').textContent='Copy this moment'
 }
 function custom(from,to){
@@ -81,6 +51,10 @@ async function load(e,opts={}){
  $('source').hidden=!e.source;
  if(e.source){$('source').href=e.source;$('source').textContent=e.credit+' ↗'}
  base=parseDate(e.from);const end=parseDate(e.to),n=(end-base)/day*24+24;
+ const bounds=String(opts.match||'').split(',').map(Number);
+ match=e.id==='custom'&&bounds.length===3&&bounds.every(Number.isSafeInteger)&&bounds[0]>=0&&bounds[1]<=n*60&&bounds[0]<bounds[1]&&bounds[2]>=bounds[0]&&bounds[2]<bounds[1]?bounds:null;
+ inMatch=!!match;
+ $('recap').open=false;
  const fresh={},jobs=[],failed=[];
  for(const id of Object.keys(sites)){
   fresh[id]=[];
@@ -192,6 +166,20 @@ function plot(i,k){
  }
  g.strokeStyle='#db7237';g.beginPath();g.moveTo(X(i),4);g.lineTo(X(i),h-22);g.stroke()
 }
+function recap(){
+ const id=site(),near=EventNarrative.peers(Object.fromEntries(Object.keys(rows).filter(k=>index[k]?.meta).map(k=>[k,index[k].meta])),id);
+ const [start,end,anchor]=inMatch?match.map(x=>base+x*60000):[base,base+(+$('clock').max)*3600000,null];
+ $('interval').hidden=!match;
+ $('interval').textContent=inMatch?'Summarize full replay':'Summarize matched interval';
+ $('recapTitle').textContent=id+' · '+(inMatch?'Matched interval':'Full replay')+' weather summary';
+ const summary=EventNarrative.summarize({id,series:rows,near,start,end,anchor,context:inMatch});
+ EventNarrative.render($('recapBody'),summary,m=>{
+  stop();$('field').value=m.key;move(Math.ceil((m.ts-base)/3600000));
+  $('stamp').scrollIntoView({block:'center'})
+ })
+}
+$('interval').onclick=()=>{inMatch=!inMatch;recap()};
+$('recap').ontoggle=()=>{if($('recap').open)stop()};
 function draw(){
  const i=+$('clock').value,k=layer(),id=site(),r=windows[id][i];
  window.NwsReader?.tick(frame(i));
@@ -209,7 +197,7 @@ function draw(){
  const weather=r?.wx?r.wx.split(/\s+/).map(s=>(s[0]==='+'?'heavy ':s[0]==='-'?'light ':'')+(codeNames[s.replace(/^[-+]/,'')]||s)).join(', '):'';
  $('obs').textContent=!r?'No report':(r.wx?r.wx+' · '+weather:'No weather code')+(r.dir!=null?' · Wind '+(r.w===0?'calm':r.dir+'°'):'');
  if(lastSite!==id){
-  lastSite=id;
+  lastSite=id;recap();
   const vals=k=>rows[id].map(r=>r[k]).filter(v=>v!==null),T=vals('t'),P=vals('p'),G=vals('g');
   $('storyline').textContent=rows[id].length?[rows[id].length+' reports',T.length?Math.min(...T)+' to '+Math.max(...T)+'°F':'',P.length?'Min '+Math.min(...P)+' hPa':'',G.length?'Top gust '+Math.max(...G)+' kt':''].filter(Boolean).join(' · '):'No observations in this interval.';
   const table=el('table'),head=el('tr');for(const x of columns)head.append(el('th',x));table.append(head);
@@ -237,7 +225,7 @@ $('dates').onsubmit=e=>{
  load(custom(a,b))
 };
 $('dates').oninput=()=>$('to').setCustomValidity('');
-$('retry').onclick=()=>load(current);
+$('retry').onclick=()=>load(current,{match:match?.join(','),station:site(),field:layer(),hour:$('clock').value});
 $('copy').onclick=async()=>{stop();save();try{await navigator.clipboard.writeText(location.href);$('copy').textContent='Copied'}catch{prompt('Copy replay link',location.href)}};
 $('csv').onclick=()=>{
  const lines=[columns.join(','),...rows[site()].map(r=>record(r).map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(','))];
