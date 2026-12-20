@@ -190,6 +190,11 @@ function paint(){
    let links=el('div');links.className='links';
    const replay=replayURL(a,b,i);
    if(replay){const play=el('a',q.mode==='day'?'▶ Replay · noon on peak day':'▶ Replay around peak');play.href=replay;links.append(play)}
+   const center=new Date(bounds(a,b,i).anchor);
+   const field=q.rules[0][0],thermal=/^(T|high|low|HI|WC|pct|range)/.test(field);
+   const analog=el('a','Find analogs');
+   analog.href='analogs.html?'+new URLSearchParams({station:q.station,event:'custom',date:center.toISOString().slice(0,10),hour:center.getUTCHours(),profile:thermal?'thermal':/^(W|G|D|wind|SLP)/.test(field)?'wind':'storm',clock:thermal?1:0});
+   links.append(analog);
    for(let [title,j] of [['Open first day',a],['Open peak day',i]]){
     if(j<0||title==='Open peak day'&&stamp(a).slice(0,10)===stamp(i).slice(0,10))continue;
     let [year,m,d]=stamp(j).slice(0,10).split('-'),link=el('a',title);

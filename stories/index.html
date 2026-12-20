@@ -49,7 +49,7 @@ section,details{padding:11px}form{grid-template-columns:1fr 1fr}form button{grid
 <input id="clock" aria-label="Replay hour" type="range" min="0" step="1" value="0">
 <div class="line"><small id="first"></small><small id="last"></small></div>
 <div class="row" id="marks"></div><div id="chapter" hidden></div><details id="recap" class="narrative"><summary id="recapTitle">Weather summary</summary>
-<div id="recapTools"><button id="interval" type="button"></button></div>
+<div id="recapTools"><a id="analogs">Find analogs at this hour →</a> <button id="interval" type="button"></button></div>
 <div id="recapBody"></div><small>Routine reports in local Eastern time. Select a moment to jump to the following replay frame. Missing reports can hide changes.</small></details><div id="stormImages"></div><div id="nwsPanel"></div>
 <div class="split"><div>
 <select id="field" aria-label="Map layer"></select>
@@ -68,4 +68,4 @@ section,details{padding:11px}form{grid-template-columns:1fr 1fr}form button{grid
 <p>Weather codes describe what was reported at the airport. Ice thickness and storm snowfall totals cannot be inferred from the codes. Wind gusts are in knots. The viewer suppresses suspect gusts above 100 kt or above 60 kt and triple the sustained speed. These are preliminary observations. The map uses present-day airport locations and approximate borders.</p>
 <p>Clock hours follow local dates. A repeated fall hour shares one frame and the missing spring hour can create a gap. A custom replay summarizes the observations in your window. Named events also include a written account and an external historical source. The original March 1993 archive has additional bulletins and special reports.</p>
 <div id="coverage"></div></details>
-</main><script src="imagery.js"></script><script src="briefing.js"></script><script src="../events/narrative.js"></script><script src="app.js?v=4"></script></body></html>
+</main><script src="imagery.js"></script><script src="briefing.js"></script><script src="../events/narrative.js"></script><script src="app.js?v=5"></script></body></html>

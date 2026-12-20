@@ -28,7 +28,7 @@ form,.card{background:#fff;border:1px solid #dae4e1;border-radius:13px;padding:1
 @media(max-width:500px){.event td,.event th{padding:8px 4px;font-size:12px}.event th{white-space:normal;min-width:48px}.event th:first-child{min-width:104px}.event td:first-child{white-space:normal}.scroll{scrollbar-width:thin}}
 </style><link rel="stylesheet" href="narrative.css"></head>
 <main>
-<header><a href="../">← Station Climate</a><a href="library.html">Event library →</a><a id="climate" href="../?hourly=KPSM">Hourly climate ↗</a></header>
+<header><a href="../">← Station Climate</a><a href="library.html">Event library →</a><a href="analogs.html">Analog finder</a><a id="climate" href="../?hourly=KPSM">Hourly climate ↗</a></header>
 <h1>Event discovery</h1><p>Find weather changes and streaks. Open a match for its replay at the 12 New England map stations or explore the station history.</p>
 <div id="savedBox" class="row" hidden><select id="saved" aria-label="Saved searches"></select><button id="openSaved">Open</button><button id="removeSaved">Remove</button></div>
 <div id="presets" aria-label="Search presets"></div>
@@ -67,5 +67,5 @@ form,.card{background:#fff;border:1px solid #dae4e1;border-radius:13px;padding:1
 <p>Daily temperature, precipitation and snow use IEM daily summaries. Daily wind and visibility extremes use available hourly readings. Add a minimum hours-reporting condition to filter sparse days. A daily condition in an hourly search applies to every reported hour on that local date. Amounts are rounded to hundredths. Traces count as zero. An absent weather code does not establish clear skies.</p>
 <p>Observations from the <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa Environmental Mesonet</a>. <a href="../data/storage.json">Site storage inventory</a>. Presets are screening tools. Blizzard candidates use snow or blowing snow, visibility at most ¼ mile and wind or gusts at least 35 mph for three hourly samples. They do not confirm a blizzard. Heat waves use three consecutive days with highs of at least 90°F.</p>
 </details></main>
-<script src="engine.js?v=3"></script><script src="narrative.js"></script><script src="search.js?v=4"></script>
+<script src="engine.js?v=3"></script><script src="narrative.js"></script><script src="search.js?v=5"></script>
 </html>

@@ -30,6 +30,10 @@ APP_FILES = [
     'hourly.js',
     'bias.js',
     'events/index.html',
+    'events/analogs.html',
+    'events/analogs.js',
+    'events/analog-core.js',
+    'events/analog-worker.js',
     'events/library.html',
     'events/library.js',
     'comfort/index.html',
@@ -561,7 +565,7 @@ def main():
     home = os.path.join(a.out, 'index.html')
     if os.path.isfile(home):
         with open(home, encoding='utf-8') as f:
-            page = f.read().replace('<a href="stories/">New England storm replays</a>', '<a href="events/library.html">Event library</a> · <a href="stories/">Storm replays</a>').replace('>Historical event search</a>', '>Event discovery</a>')
+            page = f.read().replace('<a href="stories/">New England storm replays</a>', '<a href="events/library.html">Event library</a> · <a href="events/analogs.html">Analog finder</a> · <a href="stories/">Storm replays</a>').replace('>Historical event search</a>', '>Event discovery</a>')
         with open(home, 'w', encoding='utf-8') as f:
             f.write(page)
     legacy = os.path.join(a.out, 'storm1993', 'index.html')
