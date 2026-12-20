@@ -141,3 +141,7 @@ Run `node redesign/validate.cjs` for offline checks, including Concord on April 
 ### Loading and storage
 
 The app starts with a small embedded station directory or a saved inventory and refreshes the published inventory in the background. It keeps at most five parsed daily series in memory, coalesces concurrent requests in the same view and retains one on-demand daily response in tab storage for the local date. A failed on-demand lookup can be retried. No archive copies are added to GitHub.
+
+### Branch preview
+
+The branch includes a generated `preview.html` with the same HTML, styles and scripts as the source application. It avoids a race between stylesheet and script requests through the preview proxy. It still needs internet access for weather data. Run `node redesign/build-preview.cjs` after modifying the application and check in the regenerated preview alongside the source edits. Do not edit the generated file by hand.
