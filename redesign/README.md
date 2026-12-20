@@ -25,3 +25,11 @@ Search the airport picker by code or name, or use the city lookup to choose a ne
 For each calendar date, compare daily maxima and minima separately to find the warmest and coldest high and low. Records use available observations from 1991 through the previous year. The 1991–2020 average period is separate. The Today chart shows the 10th–90th percentile band for the same local hour within seven days of the calendar date.
 
 Deferred work includes a full period-of-record option. Verify station history, gaps, changes in location and start dates before labeling extremes as all-time. Keep the average reference period independently selectable.
+
+## Priority 4 navigation
+
+Explore, Records, Events and More show three common tools each. Expand a named group for the remaining cards or search across sections by title and description. Clearing search restores the expanded groups. Bookmarks also work from search results.
+
+Station records and Day by day keep comparisons under Same date by year. Sort on the original observations for any of the four extremes. Hourly climate opens with temperature and its typical range. Display options include six-hour periods, dew point and humidity. Event library filters include event type and chronological order. These options reset when leaving the view. Standalone tools retain their own controls.
+
+To check a change, expand every group at phone and desktop widths, bookmark a search result and verify it appears on Today. In Station records, check that Warmest low sorts lows descending. Find Hurricane Bob under Tropical events, reset the filters, then verify a morning hourly view shows six rows and Reset view restores 24.

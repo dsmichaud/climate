@@ -186,6 +186,50 @@ function togglePin(key){
  clearTimeout(togglePin.timer);togglePin.timer=setTimeout(()=>$('toast').textContent='',2200)
 }
 
+// Keep the first row short. Each remaining tool belongs to one named group.
+const menus={
+ explore:[['','history','graphs','climate'],['Hourly weather and calendars','hour','calendar'],['Trends and comparisons','trends','compare','coast','patterns']],
+ records:[['','records','tables','seasons'],['Long-term and regional records','long','extremes'],['National and international rankings','national','rankings']],
+ events:[['','library','replay','discover'],['Station events and similar weather','catalog','analogs','unusual'],['Featured archive','storm93']],
+ more:[['','comfort','forecasts','quality'],['Wind and work planning','wind','minute','work']]
+};
+function fold(label,body,count=''){
+ return '<details class="fold"><summary>'+esc(label)+(count?'<span>'+count+'</span>':'')+'</summary>'+body+'</details>'
+}
+function directoryView(){
+ const all=routes();
+ const groups=menus[page].map(([label,...keys])=>{
+  const grid='<div class="tools">'+keys.map(k=>tile(page,k)).join('')+'</div>';
+  return label?fold(label,grid,keys.length):grid
+ }).join('');
+ $('main').innerHTML=mast(nav[page])+
+ '<div class="toolSearch"><input type="search" id="toolSearch" aria-label="Search all tools" placeholder="Search all tools"><button class="link" id="clearSearch" hidden>Clear</button></div>'+
+ '<div id="matches" hidden></div><div id="groups">'+groups+
+ (page==='more'?'<h2 class="section">Preferences</h2><button class="pill" id="favorites">Manage favorite airports</button>':'')+
+ '</div><p class="hint guide">Bookmark a card to save it to Today. ↗ opens a separate tool.</p>'+foot();
+ if($('favorites'))$('favorites').onclick=pick;
+ const input=$('toolSearch');
+ function search(){
+  const words=input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  $('groups').hidden=!!words.length;
+  $('matches').hidden=$('clearSearch').hidden=!words.length;
+  if(!words.length){$('matches').replaceChildren();return}
+  let count=0;
+  const results=Object.entries(all).map(([p,tools])=>{
+   const keys=Object.keys(tools).filter(k=>{
+    if(p==='today'&&k==='hourly')return false;
+    const text=[nav[p],...tools[k].slice(0,2)].join(' ').toLowerCase();
+    return words.every(w=>text.includes(w))
+   });
+   count+=keys.length;
+   return keys.length?'<h2 class="section">'+nav[p]+'</h2><div class="tools">'+keys.map(k=>tile(p,k)).join('')+'</div>':''
+  }).join('');
+  $('matches').innerHTML='<p role="status" class="muted">'+(count?count+' matching tool'+(count===1?'':'s'):'No tools found. Try “wind” or “records”.')+'</p>'+results
+ }
+ input.oninput=search;
+ $('clearSearch').onclick=()=>{input.value='';search();input.focus()}
+}
+
 function mast(title){
  return '<div class="mast"><div><h1>'+esc(title)+'</h1>'+star(station)+'</div><span class="muted">'+(page==='today'?pretty(local(Date.now()).slice(0,10),{weekday:'long',day:'numeric',month:'long',year:'numeric'}):station+' · '+esc(names[station]))+'</span></div>'
 }
@@ -211,10 +255,7 @@ function render(){
   if(isNative(page,tool))nativeView(serial);
   else main.innerHTML=mast(group[tool][0])+'<div class="tools">'+tile(page,tool)+'</div>'+foot();
  }else if(page==='today')home(serial);
- else{
-  main.innerHTML=mast(nav[page])+'<p class="hint">Use the bookmark to save a card to Today. Links marked ↗ open a separate tool.</p><div class="tools">'+Object.keys(group).map(a=>tile(page,a)).join('')+'</div>'+(page==='more'?'<h2 class="section">Preferences</h2><button class="pill" id="favorites">Manage favorite airports</button>':'')+foot();
-  if($('favorites'))$('favorites').onclick=pick
- }
+ else directoryView();
  window.scrollTo(0,0)
 }
 function pick(){$('filter').value='';pickerInput();$('picker').showModal();$('filter').focus()}
@@ -394,20 +435,47 @@ async function nativeView(id){
   }
   if(tool==='library'){
    const list=await read(root+'stories/events.json');if(id!==serial)return;
-   box.innerHTML='<div class="row"><input id="findEvent" type="search" placeholder="Search events or years" aria-label="Search events"><a href="'+root+'events/library.html" target="_blank" rel="noopener">All filters ↗</a></div><div id="collection"></div>';
+   const categories=[...new Set(list.map(e=>e.category))].sort();
+   box.innerHTML='<input type="search" id="findEvent" placeholder="Search events or years" aria-label="Search events">'+
+    fold('Filter events','<div class="settings"><label>Event type<select id="kind"><option value="">All types</option>'+categories.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label><label>Order<select id="order"><option>Newest first</option><option>Oldest first</option></select></label><a href="'+root+'events/library.html" target="_blank" rel="noopener">More filters ↗</a></div>')+
+    '<div class="row"><span class="muted" id="total"></span><button class="link" id="resetEvents" hidden>Reset filters</button></div><div id="collection"></div>';
    const update=()=>{
-    const q=$('findEvent').value.toLowerCase();
-    $('collection').innerHTML=list.slice().reverse().filter(e=>[e.name,e.from,e.category].join(' ').toLowerCase().includes(q)).map(e=>{
+    const q=$('findEvent').value.trim().toLowerCase(),kind=$('kind').value,old=$('order').selectedIndex;
+    const matches=list.filter(e=>(!kind||kind===e.category)&&[e.name,e.from,e.category].join(' ').toLowerCase().includes(q))
+     .sort((a,b)=>(old?1:-1)*a.from.localeCompare(b.from));
+    $('total').textContent=matches.length+' event'+(matches.length===1?'':'s')+(kind?' · '+kind:'')+(old?' · Oldest first':'');
+    $('resetEvents').hidden=!(q||kind||old);
+    $('collection').innerHTML=matches.map(e=>{
      const dest=e.id==='storm93'?'storm1993/':'stories/?event='+e.id+'&station='+station;
-     return '<a href="'+esc(root+dest)+'" target="_blank" rel="noopener"><small>'+e.from+' · '+esc(e.category)+'</small><br>'+esc(e.name)+' ↗</a>'
+     return '<a href="'+esc(root+dest)+'" target="_blank" rel="noopener"><small>'+esc(e.from)+' · '+esc(e.category)+'</small><br>'+esc(e.name)+' ↗</a>'
     }).join('')||'No events match.'
-   };$('findEvent').oninput=update;update();return
+   };
+   $('resetEvents').onclick=()=>{$('kind').selectedIndex=$('order').selectedIndex=0;$('findEvent').value='';update();$('findEvent').focus()};
+   $('findEvent').oninput=$('kind').onchange=$('order').onchange=update;update();return
   }
   if(['hour','hourly'].includes(tool)){
    const rows=JSON.parse(new TextDecoder().decode(await bytes(data+station+'/hourly-1991-2020-'+(+day.slice(5,7))+'.gzdata'))).rows;
    if(id!==serial)return;
    const start=(+day.slice(8)-1)*24;
-   box.innerHTML='<h2>'+pretty(day)+' · 1991–2020</h2><p class="muted">Hourly averages and the middle 80% of temperatures for this date. All temperatures in °F.</p>'+table(['Hour','Mean','10th–90th','Dew point','Humidity'],rows.slice(start,start+24).map(([t,td,rh],i)=>[hour(i),deg(t?.[1]),t?deg(t[2])+' – '+deg(t[4]):'—',deg(td?.[1]),esc(pct(rh?.[1]))]));return
+   box.innerHTML='<h2>'+pretty(day)+' · 1991–2020</h2><p class="muted">Hourly averages and the middle 80% of temperatures in °F.</p>'+
+    fold('Display options','<div class="settings"><label>Local time<select id="hours"><option>All day</option><option>Morning (6 AM–noon)</option><option>Afternoon (noon–6 PM)</option><option>Evening (6 PM–midnight)</option><option>Night (midnight–6 AM)</option></select></label><label><input type="checkbox" id="moisture"> Dew point and humidity</label></div>')+
+    '<div class="row"><span class="muted" id="range"></span><button class="link" id="resetHours" hidden>Reset view</button></div><div id="hourTable"></div>';
+   const draw=()=>{
+    const part=$('hours').selectedIndex,wet=$('moisture').checked;
+    $('resetHours').hidden=!part&&!wet;
+    $('range').textContent=part?$('hours').selectedOptions[0].text:'';
+    const head=['Hour','Mean','10th–90th'];
+    if(wet)head.push('Dew point','Humidity');
+    $('hourTable').innerHTML=table(head,rows.slice(start,start+24).flatMap(([t,td,rh],i)=>{
+     if(part&&Math.floor(i/6)!==part%4)return [];
+     const cells=[hour(i),deg(t?.[1]),t?deg(t[2])+' – '+deg(t[4]):'—'];
+     if(wet)cells.push(deg(td?.[1]),esc(pct(rh?.[1])));
+     return [cells]
+    }))
+   };
+   $('hours').onchange=$('moisture').onchange=draw;
+   $('resetHours').onclick=()=>{$('hours').selectedIndex=0;$('moisture').checked=false;draw()};
+   draw();return
   }
   const map=await loadDaily();if(id!==serial)return;
   const date=local(Date.now()).slice(0,10);
@@ -415,7 +483,20 @@ async function nativeView(id){
   const displayRows=rows=>table(['Date','Daily high','Daily low'],rows.map(([d,[a,b]])=>[d,deg(a),deg(b)]));
   const mmdd=day.slice(5);
   if(tool==='records'||tool==='history'){
-   box.innerHTML=(tool==='history'?'<h2>'+day+'</h2>'+displayRows([[day,map.get(day)||[null,null]]]):'')+'<h2>'+pretty(day)+' · Daily extremes</h2><p class="muted">Available years from 1991 through '+(+date.slice(0,4)-1)+'. Rankings use unrounded observations.</p><div class="records">'+four(recordSet(map,mmdd))+'</div><h3>Same date by year</h3>'+displayRows(entries.filter(([d])=>d.endsWith(mmdd)).reverse());
+   box.innerHTML=(tool==='history'?'<h2>'+day+'</h2>'+displayRows([[day,map.get(day)||[null,null]]]):'')+'<h2>'+pretty(day)+' · Daily extremes</h2><p class="muted">Available years from 1991 through '+(+date.slice(0,4)-1)+'. Rankings use unrounded observations.</p><div class="records">'+four(recordSet(map,mmdd))+'</div>'+
+    fold('Same date by year','<div class="settings"><label>Sort by<select id="sortYears"><option>Newest first</option><option>Oldest first</option>'+extremes.map(t=>'<option>'+t+'</option>').join('')+'</select></label></div><div id="yearTable"></div>');
+   const yearly=entries.filter(([d])=>d.endsWith(mmdd));
+   const showYears=()=>{
+    const sort=$('sortYears').selectedIndex,field=(sort-2)>>1;
+    const ordered=yearly.slice().sort(([da,a],[db,b])=>{
+     if(sort<2)return (sort?1:-1)*da.localeCompare(db);
+     if(!Number.isFinite(a[field]))return Number.isFinite(b[field])?1:0;
+     if(!Number.isFinite(b[field]))return -1;
+     return (sort%2?1:-1)*(a[field]-b[field])
+    });
+    $('yearTable').innerHTML=ordered.length?displayRows(ordered):'No observations available.'
+   };
+   $('sortYears').onchange=showYears;showYears();
   }else if(tool==='tables'){
    const month=+day.slice(5,7);
    const rows=Array.from({length:new Date(Date.UTC(2000,month,0)).getUTCDate()},(_,j)=>{
