@@ -21,7 +21,7 @@ const names={KPSM:'Portsmouth, NH',KDAW:'Rochester, NH',KCON:'Concord, NH',KMHT:
 const nav={today:'Today',explore:'Explore',records:'Records',events:'Events',more:'More'};
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const saved=(key,def)=>{try{return JSON.parse(localStorage.getItem('sc-design-'+key))??def}catch{return def}};
-function save(key,v){try{localStorage.setItem('sc-design-'+key,JSON.stringify(v))}catch{}}
+function save(key,v){try{localStorage.setItem('sc-design-'+key,JSON.stringify(v))}catch{if($('storageWarning'))$('storageWarning').hidden=false}}
 let manifest,station,page,tool,day,tz,serial=0,ctrl,favorites=saved('stars',[]),chart;
 if(!Array.isArray(favorites))favorites=[];
 const local=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(t);
@@ -166,6 +166,132 @@ function tile(p,k,title){
  const start=disabled?'<button disabled':native?'<button data-page="'+p+'" data-tool="'+k+'"':'<a href="'+esc(new URL(rel,root).href)+'" target="_blank" rel="noopener"';
  return '<div class="card">'+start+' class="tool">'+icon(ico)+'<span>'+(title||name)+'<small>'+(disabled?'Requires a full archive':desc)+'</small></span><em>'+(native?'›':'↗')+'</em>'+(disabled||native?'</button>':'</a>')+pinButton(p,k)+'</div>'
 }
+// Personal settings live alongside the existing airport and shortcut lists.
+const sections={shortcuts:'My shortcuts',workspaces:'Saved analyses',curvePanel:'Temperature chart',recordPanel:'On this day',forecast:'Seven-day forecast',ideas:'Explore your climate'};
+let hiddenSections=new Set([].concat(saved('hidden',[])).filter(k=>Object.hasOwn(sections,k)));
+let preferred=saved('preferred','');
+const analyses=[].concat(saved('analyses',[])).filter(a=>a&&isNative(a.page,a.tool)&&/^[A-Z0-9]{3,4}$/.test(a.station)&&typeof a.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(a.day));
+function announce(msg){
+ $('toast').textContent=msg;
+ clearTimeout(togglePin.timer);togglePin.timer=setTimeout(()=>$('toast').textContent='',3000)
+}
+function layout(){
+ if(!$('workspaces'))return;
+ for(const id in sections)$(id).hidden=hiddenSections.has(id);
+ const grid=$('curvePanel').parentElement;
+ grid.hidden=$('curvePanel').hidden&&$('recordPanel').hidden;
+ grid.style.gridTemplateColumns=$('curvePanel').hidden||$('recordPanel').hidden?'1fr':'';
+ if(!$('curvePanel').hidden)chart?.()
+}
+function showSection(id){
+ if(hiddenSections.delete(id)){save('hidden',[...hiddenSections]);layout()}
+}
+function arrange(){
+ const list=$('arrange');
+ if(!list)return;
+ list.innerHTML=pins.map((key,i)=>{
+  const [p,k]=key.split('/'),name=esc(routes()[p][k][0]);
+  return '<div class="sortRow" data-pos="'+i+'"><span class="handle" aria-hidden="true">⠿</span><span>'+name+'</span>'+
+    [-1,1].map(n=>'<button data-step="'+n+'" aria-label="Move '+name+(n<0?' up':' down')+'" '+(pins[i+n]?'':'disabled')+'>'+(n<0?'↑':'↓')+'</button>').join('')+'</div>'
+ }).join('')||'<p class="muted">Bookmark a tool below to add a shortcut.</p>';
+ function move(from,to){
+  if(!pins[to]||from===to)return;
+  pins.splice(to,0,pins.splice(from,1)[0]);save('views',pins);arrange();redrawPins()
+ }
+ list.onclick=e=>{
+  const b=e.target.closest('[data-step]');if(!b)return;
+  const i=+b.parentNode.dataset.pos,n=+b.dataset.step;
+  move(i,i+n);
+  list.children[i+n].querySelector('[data-step="'+(pins[i+2*n]?n:-n)+'"]').focus()
+ };
+ list.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||!e.target.matches('.handle'))return;
+  const row=e.target.parentNode,from=+row.dataset.pos;
+  let to=from;
+  list.setPointerCapture(e.pointerId);row.classList.add('moving');
+  list.onpointermove=ev=>{
+   const hit=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.sortRow');
+   if(!hit||!list.contains(hit))return;
+   list.children[to].classList.remove('target');to=+hit.dataset.pos;
+   hit.classList.toggle('target',to!==from)
+  };
+  list.onlostpointercapture=list.onpointercancel=list.onpointerup=ev=>{
+   list.onpointermove=list.onpointerup=list.onpointercancel=list.onlostpointercapture=null;
+   row.classList.remove('moving');list.children[to].classList.remove('target');
+   if(ev.type==='pointerup')move(from,to)
+  }
+ }
+}
+function customize(){
+ const ids=[...new Set([station,preferred,...favorites,...Object.keys(manifest.stations)])].filter(x=>typeof x==='string'&&/^[A-Z0-9]{3,4}$/.test(x));
+ $('settings').innerHTML='<label for="preferred">Start at</label><select id="preferred"><option value="">Last airport viewed</option>'+
+ ids.map(id=>'<option value="'+id+'">'+id+(names[id]?' · '+esc(names[id]):'')+'</option>').join('')+'</select>'+
+ '<h3>Show on Today</h3>'+Object.entries(sections).map(([id,title])=>'<label class="switch"><input type="checkbox" data-section="'+id+'" '+(hiddenSections.has(id)?'':'checked')+'>'+title+'</label>').join('')+
+ '<button class="link" id="orderPins">Organize shortcuts →</button><p class="muted">Changes save in this browser. Open a different airport first to add it to the list.</p>';
+ $('preferred').value=preferred;
+ $('preferred').onchange=e=>{preferred=e.target.value;save('preferred',preferred)};
+ $('settings').onchange=e=>{
+  const key=e.target.dataset.section;if(!key)return;
+  if(e.target.checked)hiddenSections.delete(key);else hiddenSections.add(key);
+  save('hidden',[...hiddenSections]);layout()
+ };
+ $('orderPins').onclick=()=>{$('personal').close();editPins()};
+ $('personal').showModal()
+}
+function showAnalyses(){
+ const box=$('workspaces');if(!box)return;
+ box.innerHTML=analyses.length?'<h2 class="section">Saved analyses</h2><div class="tools">'+analyses.map((a,i)=>
+  '<div class="card"><button class="tool" data-open="'+i+'">'+icon('book')+'<span>'+esc(a.name)+'<small>'+a.station+' · '+esc(routes()[a.page][a.tool][0])+(a.dated?' · '+a.day:'')+'</small></span></button><button class="remove" aria-label="Remove '+esc(a.name)+'" data-remove="'+i+'">×</button></div>').join('')+'</div>':'';
+ box.onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.remove!==undefined){
+   const i=+b.dataset.remove;
+   if(confirm('Remove “'+analyses[i].name+'” from saved analyses?')){
+    analyses.splice(i,1);save('analyses',analyses);showAnalyses()
+   }
+   return
+  }
+  const a=analyses[+b.dataset.open],id=serial;
+  b.disabled=true;
+  try{
+   await activate(a.station);if(id!==serial)return;
+   location.hash=[a.page,a.tool,a.station,a.day,a.id].join('/')
+  }catch{b.disabled=false;announce('Airport unavailable. Try again.')}
+ }
+}
+function analysisControls(id){
+ if(id!==serial||blocked(page,tool)||$('again')||tool==='now')return;
+ const fields=['kind','order','findEvent','hours','moisture','sortYears'];
+ const a=analyses.find(x=>x.id===location.hash.split('/')[4]&&x.page===page&&x.tool===tool&&x.station===station&&x.day===day);
+ if(a){
+  for(const key of fields){
+   const el=$(key);if(!el||!Object.hasOwn(a.values,key))continue;
+   if(el.type==='checkbox')el.checked=a.values[key];else el.value=a.values[key];
+   el.dispatchEvent(new Event(key==='findEvent'?'input':'change'))
+  }
+  const panel=$('content').querySelector('details');if(panel)panel.open=a.expanded;
+  $('analysisName').textContent=a.name;
+ }
+ $('saveAnalysis').hidden=false;
+ $('saveAnalysis').onclick=()=>{
+  const dated=!!$('date'),title=routes()[page][tool][0];
+  $('analysisTitle').value=(a?.name||title+' · '+station+(dated?' · '+day:'')).slice(0,70);
+  $('snapshot').textContent='Reopen '+station+(dated?' on '+day:'')+' with these settings and refreshed data.';
+  $('nameForm').onsubmit=e=>{
+   e.preventDefault();
+   const name=$('analysisTitle').value.trim();if(!name)return;
+   const values={};
+   for(const key of fields){
+    const el=$(key);if(el)values[key]=el.type==='checkbox'?el.checked:el.value
+   }
+   const config={id:Date.now().toString(36),name,page,tool,station,day,dated,values,expanded:!!$('content').querySelector('details[open]')};
+   analyses.unshift(config);save('analyses',analyses);showSection('workspaces');
+   $('naming').close();$('analysisName').textContent=name;announce('Analysis saved to Today')
+  };
+  $('naming').showModal();$('analysisTitle').select()
+ }
+}
+
 function pinned(){
  const tiles=pins.map(x=>typeof x==='string'?x.split('/'):[]).filter(([p,k])=>Object.hasOwn(nav,p)&&Object.hasOwn(routes()[p],k)).map(([p,k])=>tile(p,k));
  return tiles.length?'<div class="row section"><h2>My shortcuts</h2><button class="link" id="editPins">Edit</button></div><div class="tools">'+tiles.join('')+'</div>':''
@@ -174,14 +300,14 @@ function redrawPins(){
  const box=$('shortcuts');if(box){box.innerHTML=pinned();if($('editPins'))$('editPins').onclick=editPins}
 }
 function editPins(){
- const d=$('manage');$('choices').innerHTML=Object.keys(nav).map(p=>'<h3>'+nav[p]+'</h3>'+Object.entries(routes()[p]).map(([k,[title]])=>'<div class="row"><span>'+title+'</span>'+pinButton(p,k)+'</div>').join('')).join('');
+ const d=$('manage');arrange();$('choices').innerHTML=Object.keys(nav).map(p=>'<h3>'+nav[p]+'</h3>'+Object.entries(routes()[p]).map(([k,[title]])=>'<div class="row"><span>'+title+'</span>'+pinButton(p,k)+'</div>').join('')).join('');
  if(!d.open)d.showModal()
 }
 function togglePin(key){
  if(pins.includes(key))pins=pins.filter(x=>x!==key);else pins.push(key);
  save('views',pins);
  document.querySelectorAll('[data-pin="'+key+'"]').forEach(el=>el.outerHTML=pinButton(...key.split('/')));
- redrawPins();
+ if(pins.includes(key))showSection('shortcuts');arrange();redrawPins();
  $('toast').textContent=pins.includes(key)?'Saved to Today':'Removed from Today';
  clearTimeout(togglePin.timer);togglePin.timer=setTimeout(()=>$('toast').textContent='',2200)
 }
@@ -242,6 +368,7 @@ function render(){
  const today=local(Date.now()).slice(0,10);
  day=page!=='today'&&/^\d{4}-\d\d-\d\d$/.test(d)&&d>='1991-01-01'&&d<=today&&Number.isFinite(+ymd(d))?d:today;
  const group=routes()[page];
+ if(serial===1){const all=routes();pins=pins.filter(x=>{if(typeof x!=="string")return false;const [p,k,...rest]=x.split("/");return !rest.length&&Object.hasOwn(nav,p)&&Object.hasOwn(all[p],k)})}
  if(page==='events'&&k?.startsWith('story-')&&/^story-[a-z0-9]+$/.test(k)){
   const event=k.slice(6);
   group[k]=['Featured replay','',event==='storm93'?'storm1993/':'stories/?event='+event+'&station='+station,'events'];
@@ -252,7 +379,7 @@ function render(){
  $('nav').innerHTML=Object.entries(nav).map(([a,b])=>'<button data-page="'+a+'" '+(page===a?'aria-current="page"':'')+'>'+icon(a==='today'?'sun':a)+b+'</button>').join('');
  const main=$('main');
  if(tool){
-  if(isNative(page,tool))nativeView(serial);
+  if(isNative(page,tool)){const id=serial;nativeView(id).then(()=>analysisControls(id))}
   else main.innerHTML=mast(group[tool][0])+'<div class="tools">'+tile(page,tool)+'</div>'+foot();
  }else if(page==='today')home(serial);
  else directoryView();
@@ -262,6 +389,7 @@ function pick(){$('filter').value='';pickerInput();$('picker').showModal();$('fi
 $('close').onclick=()=>$('picker').close();$('filter').oninput=pickerInput;
 $('findCity').onclick=findCity;
 $('filter').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findCity()}};
+$('cancelName').onclick=()=>$('naming').close();
 $('done').onclick=()=>$('manage').close();
 $('picker').onclick=e=>{if(e.target===$('picker')&&e.clientX<$('picker').getBoundingClientRect().left)$('picker').close()};
 $('location').insertAdjacentHTML('afterbegin',icon('pin'));
@@ -316,12 +444,13 @@ function home(id){
  $('main').innerHTML=mast(names[station])+(onDemand()?'<p class="hint">On demand · Live reports and daily records where available. Hourly climate tools require a full archive.</p>':'')+
  '<section class="hero">'+panorama(+local(Date.now()).slice(11,13))+'<div class="sky"><div class="byline" id="stamp">Checking '+station+' observations…</div><div class="reading"><div class="temp" id="temp">—</div><div id="currentIcon"></div><div><h2 id="weather">Station report</h2><p id="feel"></p></div></div><div class="delta" id="delta"></div></div><div class="numbers" id="numbers"></div></section>'+
  '<div class="quick">'+quick('now','Full forecast','cloud')+'<a href="https://radar.weather.gov/" target="_blank" rel="noopener">'+icon('radar')+'Radar ↗</a><a target="_blank" rel="noopener" href="'+'https://forecast.weather.gov/MapClick.php?lat='+m.lat+'&amp;lon='+m.lon+'">'+icon('alert')+'NWS alerts ↗</a><button id="reload">'+icon('refresh')+'Refresh</button></div>'+
- '<div id="shortcuts"></div><div class="grid"><section class="panel"><div class="row"><h2 id="chartTitle">How unusual is today?</h2>'+(onDemand()?'':'<button class="link" data-page="explore" data-tool="hour">Hourly climate →</button>')+'</div><p class="muted" id="sub">Loading local temperature history…</p><div id="legend" class="leg"></div><canvas id="curve" aria-label="Temperature through the day in degrees Fahrenheit"></canvas><input id="scrub" type="range" min="0" max="23" aria-label="Local hour"><div id="detail" aria-live="polite"></div></section>'+
- '<section class="panel"><h2>On this day</h2><p class="muted" id="period">'+pretty(day)+' · Station history</p><div class="records" id="records">Loading daily readings…</div><button class="link" data-page="records" data-tool="records">Browse all four records →</button><div id="history"></div></section></div>'+
+ '<div id="shortcuts"></div><div id="workspaces"></div><div class="grid"><section id="curvePanel" class="panel"><div class="row"><h2 id="chartTitle">How unusual is today?</h2>'+(onDemand()?'':'<button class="link" data-page="explore" data-tool="hour">Hourly climate →</button>')+'</div><p class="muted" id="sub">Loading local temperature history…</p><div id="legend" class="leg"></div><canvas id="curve" aria-label="Temperature through the day in degrees Fahrenheit"></canvas><input id="scrub" type="range" min="0" max="23" aria-label="Local hour"><div id="detail" aria-live="polite"></div></section>'+
+ '<section id="recordPanel" class="panel"><h2>On this day</h2><p class="muted" id="period">'+pretty(day)+' · Station history</p><div class="records" id="records">Loading daily readings…</div><button class="link" data-page="records" data-tool="records">Browse all four records →</button><div id="history"></div></section></div>'+
  forecastPanel()+
- '<div class="row section"><h2>Explore your climate</h2><button class="pill" id="customize">Edit shortcuts</button></div><div class="tools">'+tile('records','seasons','When does winter begin?')+tile('explore','trends','How has the climate changed?')+tile('events','analogs','When was the weather similar?')+'</div>'+
+ '<div id="ideas"><h2 class="section">Explore your climate</h2><div class="tools">'+tile('records','seasons','When does winter begin?')+tile('explore','trends','How has the climate changed?')+tile('events','analogs','When was the weather similar?')+'</div></div>'+
  '<p class="foot">Airport reports from <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>. Local station time. Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Landscape is illustrative.</p>'+foot();
- redrawPins();$('customize').onclick=editPins;
+ $('main').querySelector('.mast').insertAdjacentHTML('afterend','<button id="customize" class="link">Customize Today</button>');
+ redrawPins();showAnalyses();layout();$('customize').onclick=customize;
  $('reload').onclick=render;
  const s=station,t=local(Date.now()),date=t.slice(0,10),hr=+t.slice(11,13);
  const network=m.net||names[s].slice(-2)+'_ASOS';
@@ -422,7 +551,7 @@ const deg=v=>v==null?'—':round(v)+'°';
 async function nativeView(id){
  const [title,,link]=routes()[page][tool];
  const dated=['history','records','tables','hour','hourly'].includes(tool);
- $('main').innerHTML='<div class="viewer"><button data-page="'+page+'">← '+nav[page]+'</button>'+pinButton(page,tool)+'</div>'+mast(title)+
+ $('main').innerHTML='<div class="viewer"><button data-page="'+page+'">← '+nav[page]+'</button>'+'<button id="saveAnalysis" hidden>Save analysis</button>'+pinButton(page,tool)+'</div><div id="analysisName" class="muted"></div>'+mast(title)+
  (dated?'<div class="datebar"><label for="date">Local date</label><input id="date" type="date" min="1991-01-01" max="'+local(Date.now()).slice(0,10)+'" value="'+day+'"></div>':'')+
  '<section class="panel" id="content" aria-live="polite">Reading station data…</section>'+foot();
  if(dated)$('date').onchange=e=>{if(e.target.value&&e.target.validity.valid)go(page,tool,station,e.target.value)};
@@ -631,11 +760,11 @@ function plot(norm,f,h,date){
 async function init(){
  try{
   manifest=await read(data+'hourly.json');
-  const id=saved('station','KPSM');
+  const id=preferred||saved('station','KPSM');
   station='KPSM';
   const wanted=location.hash.slice(1).split('/')[2]||id;
   if(typeof wanted==='string'&&/^[A-Z0-9]{3,4}$/.test(wanted)){
-   try{await activate(wanted);station=wanted}catch{}
+   try{await activate(wanted);station=wanted}catch{announce('Airport unavailable. Showing KPSM.')}
   }
   $('location').onclick=pick;
   window.addEventListener('hashchange',render);window.addEventListener('resize',()=>chart?.());

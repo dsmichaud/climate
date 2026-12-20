@@ -33,3 +33,15 @@ Explore, Records, Events and More show three common tools each. Expand a named g
 Station records and Day by day keep comparisons under Same date by year. Sort on the original observations for any of the four extremes. Hourly climate opens with temperature and its typical range. Display options include six-hour periods, dew point and humidity. Event library filters include event type and chronological order. These options reset when leaving the view. Standalone tools retain their own controls.
 
 To check a change, expand every group at phone and desktop widths, bookmark a search result and verify it appears on Today. In Station records, check that Warmest low sorts lows descending. Find Hurricane Bob under Tropical events, reset the filters, then verify a morning hourly view shows six rows and Reset view restores 24.
+
+## Priority 5 personalization
+
+Use Customize Today below the station name to choose a starting airport or keep the last airport viewed. A URL containing an airport takes precedence. Select an on-demand airport in the picker first to make it available as a starting airport.
+
+Show or hide shortcuts, saved analyses, the temperature chart, daily records, the forecast and suggested tools independently. Current conditions and quick actions remain visible. Choose Organize shortcuts and drag the handles or use the arrow buttons. A newly bookmarked card makes the shortcut section visible again.
+
+Use Save analysis in the redesigned climate, daily history, records and event library views. Give each configuration a name. Reopening it from Today loads fresh data for its airport and restores applicable dates, filters, sort order and expanded controls. Saving again makes a new copy. Use × on a saved analysis to remove it. Forecasts and standalone tools support bookmarks only. Bookmarks follow the selected airport.
+
+Preferences, bookmarks and analysis configurations stay in local storage in the current browser and site origin. Moving between the preview and a production domain or clearing site storage can leave saved items unavailable. No station data is copied into saved analyses.
+
+Regression checks include reopening the base URL with a preferred station and two reordered bookmarks, hiding and restoring a panel, then switching airports and reopening a saved record date, morning humidity view and filtered event library. Check keyboard arrow buttons and drag handles separately.

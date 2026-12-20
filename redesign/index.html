@@ -9,12 +9,14 @@
 <nav aria-label="Main navigation" id="nav"></nav>
 <button id="location" aria-haspopup="dialog"><span id="code">KPSM</span><span aria-hidden="true">⌄</span></button>
 </div></header>
-<main class="wrap" id="main"></main>
+<p role="alert" id="storageWarning" hidden>Browser storage unavailable. Changes may only last until reload.</p><main class="wrap" id="main"></main>
 <dialog id="picker" aria-labelledby="pickTitle">
 <div class="row"><h2 id="pickTitle">Choose an airport</h2><button class="square" id="close" aria-label="Close">×</button></div>
 <input type="search" id="filter" placeholder="City, airport or code" aria-label="Search stations">
 <button class="pill" id="findCity">Find airports near a city</button><div id="places"></div><small>Stars save favorites in this browser.</small>
 </dialog>
-<dialog id="manage"><div class="row"><h2>Today shortcuts</h2><button class="pill" id="done">Done</button></div><p class="muted">Bookmark the views you use most. Shortcuts follow the selected airport.</p><div id="choices"></div></dialog>
+<dialog id="manage"><div class="row"><h2>Today shortcuts</h2><button class="pill" id="done">Done</button></div><p class="muted">Drag the handles or tap the arrows to reorder. Shortcuts follow the selected airport.</p><div id="organizer"><div id="arrange"></div><h2>Add or remove shortcuts</h2><div id="choices"></div></div></dialog>
+<dialog id="personal" aria-labelledby="personalTitle"><form method="dialog" class="row"><h2 id="personalTitle">Customize Today</h2><button class="pill">Done</button></form><div id="settings"></div></dialog>
+<dialog id="naming" aria-labelledby="nameLabel"><form id="nameForm"><h2 id="nameLabel">Save analysis</h2><p id="snapshot"></p><label for="analysisTitle">Name on Today</label><input required maxlength="70" id="analysisTitle" pattern=".*\S.*"><div class="row"><button type="button" class="link" id="cancelName">Cancel</button><button class="pill">Save to Today</button></div></form></dialog>
 <div role="status" id="toast"></div>
 <script src="shell.js"></script></body></html>
