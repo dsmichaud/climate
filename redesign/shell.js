@@ -55,10 +55,10 @@ function routes(){
  rankings:['Climate rankings','Compare stations across North America','rankings/','records'],
  national:['U.S. leaderboard','Recent extremes nationwide','#/national','sun']},
  events:{
- library:['Event library','Browse historic storms and heat waves','events/library.html','book'],
+ library:['Weather Time Machine','Search the event library or choose any date since 1991','events/library.html','book'],
  discover:['Discover events','Search by conditions and duration','events/?station='+id,'explore'],
  analogs:['Historical analogs','Find episodes that unfolded similarly','events/analogs.html?station='+id,'compare'],
- replay:['Storm replays','Watch observations, radar and satellite','stories/?station='+id,'events'],
+ replay:['Replay a date','Step through station observations and open regional maps','stories/?station='+id,'events'],
  storm93:['Superstorm of 1993','Explore the original archive','storm1993/','book'],
  catalog:['Station catalog','Review episodes at this airport',path('events'),'pin'],
  unusual:['Unusual warmth','Hours at or above the 99th percentile','events/?preset=warm99&station='+id,'sun']},
@@ -156,7 +156,7 @@ function pinButton(p,k){
  return '<button class="pinView" data-pin="'+key+'" aria-pressed="'+active+'" aria-label="'+(active?'Remove ':'Save ')+esc(routes()[p][k][0])+(active?' from':' to')+' Home" title="'+(active?'Remove from Home':'Save to Home')+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z" fill="'+(active?'currentColor':'none')+'"/></svg></button>'
 }
 function isNative(p,k){
- return ['today/now','today/hourly','explore/hour','explore/history','records/records','records/tables','events/library','explore/graphs','explore/climate'].includes(p+'/'+k)
+ return ['today/now','today/hourly','explore/hour','explore/history','records/records','records/tables','events/library','events/replay','explore/graphs','explore/climate'].includes(p+'/'+k)
 }
 function blocked(p,k){
  return onDemand()&&['explore/hour','today/hourly','explore/coast','events/discover','events/analogs','events/unusual','more/comfort','more/forecasts','records/seasons'].includes(p+'/'+k)
@@ -261,20 +261,24 @@ function showAnalyses(){
 }
 function analysisControls(id){
  if(id!==serial||blocked(page,tool)||$('again')||tool==='now')return;
- const fields=['kind','order','findEvent','hours','moisture','sortYears'];
+ const fields=['kind','order','findEvent','hours','moisture','sortYears','metric','pace','position'];
  const a=analyses.find(x=>x.id===location.hash.split('/')[4]&&x.page===page&&x.tool===tool&&x.station===station&&x.day===day);
  if(a){
   for(const key of fields){
    const el=$(key);if(!el||!Object.hasOwn(a.values,key))continue;
-   if(el.type==='checkbox')el.checked=a.values[key];else el.value=a.values[key];
-   el.dispatchEvent(new Event(key==='findEvent'?'input':'change'))
+   if(key==='position'&&a.values.reportTime){
+    const index=JSON.parse(el.dataset.times).indexOf(a.values.reportTime);
+    if(index<0){announce('Saved report unavailable');continue}
+    el.value=index
+   }else if(el.type==='checkbox')el.checked=a.values[key];else el.value=a.values[key];
+   el.dispatchEvent(new Event(key==='findEvent'||key==='position'?'input':'change'))
   }
   const panel=$('content').querySelector('details');if(panel)panel.open=a.expanded;
   $('analysisName').textContent=a.name;
  }
  $('saveAnalysis').hidden=false;
  $('saveAnalysis').onclick=()=>{
-  const dated=!!$('date'),title=routes()[page][tool][0];
+  const dated=!!$('date')||tool==='replay',title=$('eventTitle')?.textContent||routes()[page][tool][0];
   $('analysisTitle').value=(a?.name||title+' · '+station+(dated?' · '+day:'')).slice(0,70);
   $('snapshot').textContent='Reopen '+station+(dated?' on '+day:'')+' with these settings and refreshed data.';
   $('nameForm').onsubmit=e=>{
@@ -284,6 +288,7 @@ function analysisControls(id){
    for(const key of fields){
     const el=$(key);if(el)values[key]=el.type==='checkbox'?el.checked:el.value
    }
+   if($('position'))values.reportTime=JSON.parse($('position').dataset.times)[+$('position').value];
    const config={id:Date.now().toString(36),name,page,tool,station,day,dated,values,expanded:!!$('content').querySelector('details[open]')};
    analyses.unshift(config);save('analyses',analyses);showSection('workspaces');
    $('naming').close();$('analysisName').textContent=name;announce('Analysis saved to Today')
@@ -369,10 +374,6 @@ function render(){
  day=page!=='today'&&/^\d{4}-\d\d-\d\d$/.test(d)&&d>='1991-01-01'&&d<=today&&Number.isFinite(+ymd(d))?d:today;
  const group=routes()[page];
  if(serial===1){const all=routes();pins=pins.filter(x=>{if(typeof x!=="string")return false;const [p,k,...rest]=x.split("/");return !rest.length&&Object.hasOwn(nav,p)&&Object.hasOwn(all[p],k)})}
- if(page==='events'&&k?.startsWith('story-')&&/^story-[a-z0-9]+$/.test(k)){
-  const event=k.slice(6);
-  group[k]=['Featured replay','',event==='storm93'?'storm1993/':'stories/?event='+event+'&station='+station,'events'];
- }
  tool=Object.hasOwn(group,k)?k:'';
  $('code').textContent=station;
  document.title=(tool?group[tool][0]:nav[page])+' · '+station+' · Station Climate';
@@ -397,6 +398,8 @@ document.addEventListener('click',async e=>{
  if(!manifest)return;
  const b=e.target.closest('button');if(!b)return;
  const {page:p,tool:k,station:s,star:id}=b.dataset;
+ if(b.dataset.compareDay){go('explore','history',station,b.dataset.compareDay);return}
+ if(b.dataset.travel){go('events','replay',station,b.dataset.travel);return}
  if(p)go(p,k||'');
  if(b.dataset.pin){togglePin(b.dataset.pin);return}
  if(s){
@@ -478,7 +481,7 @@ function home(id){
  read(root+'stories/events.json').then(safe(list=>{
   const dayOf=d=>Date.parse('2000'+d.slice(4))/86400000;
   const best=list.map(e=>({e,diff:Math.abs(dayOf(e.from)-dayOf(date))})).sort((a,b)=>Math.min(a.diff,366-a.diff)-Math.min(b.diff,366-b.diff))[0].e;
-  $('history').innerHTML='<div class="eyebrow">This season in New England</div><p>'+esc(best.name)+' · '+pretty(best.from,{month:'short',day:'numeric',year:'numeric'})+'</p><button class="link" data-page="events" data-tool="story-'+best.id+'">Replay this event →</button>';
+  $('history').innerHTML='<div class="eyebrow">This season in New England</div><p>'+esc(best.name)+' · '+pretty(best.from,{month:'short',day:'numeric',year:'numeric'})+'</p><button class="link" data-travel="'+best.from+'">Replay this event →</button>';
  })).catch(safe(()=>{$('history').innerHTML='<button class="link" data-page="records">Browse station records →</button>'}))
 }
 async function request(url){
@@ -548,6 +551,172 @@ function table(head,rows){
  return '<div class="scroll"><table><thead><tr>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 }
 const deg=v=>v==null?'—':round(v)+'°';
+// Archive CSV times are local wall times. Keep them as strings, including repeated hours.
+const yearCache=new Map();
+let catalogCache,libraryFilters=null;
+async function eventList(){
+ if(!catalogCache)catalogCache=await read(root+'stories/events.json');
+ return catalogCache
+}
+async function stationReports(from,to){
+ const year=from.slice(0,4),url=data+station+'/'+year+'.csv.gz';
+ if(!yearCache.has(url)){
+  const text=new TextDecoder().decode(await bytes(url));
+  if(!text.startsWith('station,valid,'))throw Error('Invalid observation archive');
+  if(yearCache.size>=3)yearCache.delete(yearCache.keys().next().value);
+  yearCache.set(url,text)
+ }
+ const lines=yearCache.get(url).split('\n'),keys=lines.shift().trim().split(',');
+ const rows=[];
+ for(const line of lines){
+  const date=line.slice(line.indexOf(',')+1,line.indexOf(',')+11);
+  if(date<from||date>to)continue;
+  const cells=line.split(','),get=k=>cells[keys.indexOf(k)]?.trim()||'';
+  const num=k=>get(k)&&Number.isFinite(+get(k))?+get(k):null;
+  const time=get('valid').slice(0,16);
+  if(!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(time))continue;
+  const w=num('sknt'),g=num('gust');
+  rows.push({time,t:num('tmpf'),dew:num('dwpf'),p:num('mslp'),v:num('vsby'),w,
+   g:g>100||(g>60&&g>3*(w||0))?null:g,dir:num('drct'),wx:get('wxcodes')})
+ }
+ return rows.sort((a,b)=>a.time.localeCompare(b.time))
+}
+function reportTime(time){
+ const h=+time.slice(11,13);
+ return pretty(time.slice(0,10),{month:'short',day:'numeric'})+' · '+(h%12||12)+time.slice(13,16)+(h<12?' AM':' PM')
+}
+function describeWx(code){
+ if(!code||code==='M')return '';
+ const labels={FZRA:'Freezing rain',FZDZ:'Freezing drizzle',SN:'Snow',BLSN:'Blowing snow',RA:'Rain',DZ:'Drizzle',PL:'Ice pellets',IP:'Ice pellets',TSRA:'Thunderstorm',TS:'Thunder',FG:'Fog',BR:'Mist',SHRA:'Rain showers',SHSN:'Snow showers',HZ:'Haze'};
+ return code.split(/\s+/).map(c=>{
+  const label=labels[c.replace(/^[-+]/,'')];
+  return label?(c[0]==='+'?'Heavy ':c[0]==='-'?'Light ':'')+label:c
+ }).join(' · ')
+}
+function replayHeader(date){
+ return '<form class="jump" id="jump"><label for="when">Travel to a date</label><input id="when" type="date" min="1991-01-01" max="'+local(Date.now()).slice(0,10)+'" value="'+date+'" required><button class="pill">Go</button></form>'
+}
+function bindJump(){
+ $('jump').onsubmit=e=>{e.preventDefault();go('events','replay',station,$('when').value)}
+}
+function ticker(rows,event,id){
+ const spot=$('screen');
+ const values={t:['Temperature','°F'],p:['Pressure',' hPa'],w:['Wind',' mph'],v:['Visibility',' mi'],g:['Gust',' mph'],dew:['Dew point','°F']};
+ const show=(r,k)=>r[k]==null?'—':(['t','dew'].includes(k)?round(r[k]):['w','g'].includes(k)?round(r[k]*1.15078):r[k])+values[k][1];
+ const summary=[['t',1,'High'],['t',-1,'Low'],['g',1,'Top gust'],['p',-1,'Lowest pressure'],['v',-1,'Lowest visibility']];
+ const peaks=summary.map(([key,sign,name])=>{
+  let best=-1;
+  rows.forEach((r,i)=>{if(r[key]!=null&&(best<0||r[key]*sign>rows[best][key]*sign))best=i});
+  return best<0?'':'<button data-jump="'+best+'" data-metric="'+key+'">'+name+'<strong>'+show(rows[best],key)+'</strong><small>'+reportTime(rows[best].time)+'</small></button>'
+ }).join('');
+ const keys=Object.keys(values).filter(k=>rows.some(r=>r[k]!=null));
+ if(!keys.length){spot.textContent='No usable measurements for this window.';return}
+ spot.innerHTML='<div class="film"><div class="row"><span>'+station+' · Local time</span><b id="stampTime"></b></div><div id="frame"></div>'+
+ '<div class="row"><select id="metric" aria-label="Plot measurement">'+keys.map(k=>'<option value="'+k+'">'+values[k][0]+'</option>').join('')+'</select><span id="reading"></span></div>'+
+ '<svg id="trace" viewBox="0 0 600 116" preserveAspectRatio="none" aria-hidden="true"></svg>'+
+ '<div class="scale"><span>'+pretty(rows[0].time.slice(0,10),{month:'short',day:'numeric'})+'</span><span id="bounds"></span><span>'+pretty(rows.at(-1).time.slice(0,10),{month:'short',day:'numeric'})+'</span></div><input id="position" type="range" min="0" max="'+(rows.length-1)+'" value="0" aria-label="Station observation">'+
+ '<div class="transport"><button id="prevReport" aria-label="Previous report">‹</button><button id="run">▶︎ Play</button><button id="nextReport" aria-label="Next report">›</button><select id="pace" aria-label="Playback speed"><option value="1300">½×</option><option value="650" selected>1×</option><option value="260">2.5×</option></select></div></div>'+
+ '<p class="muted" id="count"></p><h3>Jump to an observed extreme</h3><div class="peaks">'+peaks+'</div>'+
+ '<p class="muted">Each step shows one station report. Intervals vary and gaps are skipped. Extremes cover available reports only.</p>';
+ const slider=$('position'),metric=$('metric'),run=$('run');
+ const first=rows.findIndex(r=>r.time.slice(0,10)>=day);
+ slider.dataset.times=JSON.stringify(rows.map(r=>r.time));
+ slider.value=Math.max(0,first);
+ if(keys.includes(event?.field))metric.value=event.field;
+ let timer;
+ const stop=()=>{clearInterval(timer);timer=null;run.textContent='▶︎ Play'};
+ ctrl.signal.addEventListener('abort',stop,{once:true});
+ function paint(){
+  const k=metric.value,nums=rows.map(r=>r[k]).filter(Number.isFinite),lo=Math.min(...nums),hi=Math.max(...nums);
+  const idx=+slider.value,r=rows[idx],wx=describeWx(r.wx);
+  const reportDay=r.time.slice(0,10);
+  $('compareDay').dataset.compareDay=reportDay;
+  $('compareDay').textContent='Compare '+pretty(reportDay)+' across years →';
+  $('bounds').textContent=show({[k]:lo},k)+' – '+show({[k]:hi},k);
+  $('stampTime').textContent=reportTime(r.time);
+  const dir=r.w>0&&r.dir!=null?'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ')[Math.round(r.dir/22.5)%16]+' ':'';
+  $('frame').innerHTML='<div><strong>'+show(r,'t')+'</strong> '+esc(wx)+'</div><div class="frameStats">'+['dew','w','g','p','v'].map(key=>'<span>'+values[key][0]+'<b>'+(key==='w'?dir:'')+show(r,key)+'</b></span>').join('')+'</div>';
+  $('reading').textContent=show(r,k);
+  $('count').textContent='Report '+(idx+1)+' of '+rows.length+' · '+r.time.slice(0,10)+' · '+tz;
+  slider.setAttribute('aria-valuetext',r.time+' · '+show(r,k));
+  const x=i=>6+588*i/Math.max(1,rows.length-1);
+  const dots=rows.map((p,i)=>p[k]==null?'':'<circle cx="'+x(i)+'" cy="'+(hi===lo?58:107-98*(p[k]-lo)/(hi-lo))+'" r="'+(i===idx?6:3)+'" fill="'+(i===idx?'#ffca70':'#85dfd2')+'"/>').join('');
+  $('trace').innerHTML='<path d="M'+x(idx)+' 0v116" stroke="#ffca70" stroke-width="2"/>'+dots;
+  $('prevReport').disabled=!idx;$('nextReport').disabled=idx===rows.length-1;
+  run.disabled=rows.length===1;
+  if(idx===rows.length-1)stop()
+ }
+ const step=n=>{slider.value=+slider.value+n;paint()};
+ function start(){
+  if(+slider.value===rows.length-1){slider.value=0;paint()}
+  run.textContent='Ⅱ Pause';timer=setInterval(()=>{if(id!==serial)stop();else step(1)},+$('pace').value)
+ }
+ run.onclick=()=>timer?stop():start();
+ $('pace').onchange=()=>{if(timer){stop();start()}};
+ $('prevReport').onclick=()=>{stop();step(-1)};
+ $('nextReport').onclick=()=>{stop();step(1)};
+ slider.oninput=()=>{stop();paint()};metric.onchange=paint;
+ $('trace').onclick=e=>{
+  const rect=$('trace').getBoundingClientRect();
+  slider.value=Math.round(((e.clientX-rect.left)/rect.width*600-6)/588*(rows.length-1));
+  slider.oninput()
+ };
+ spot.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{
+  stop();metric.value=b.dataset.metric;slider.value=b.dataset.jump;paint();$('stampTime').scrollIntoView({block:'center'})
+ });
+ $('saveAnalysis').addEventListener('click',stop);
+ paint()
+}
+async function timeMachine(box,id){
+ const list=await eventList().catch(()=>[]);
+ if(id!==serial)return;
+ const e=list.find(x=>x.from<=day&&day<=x.to),from=e?.from||day,to=e?.to||day;
+ const regional=['KPSM','KDAW','KCON','KMHT','K1P1','KLEB','KBTV','KALB','KSFM','KPWM','KBVY','KBOS'].includes(station);
+ const params=new URLSearchParams({event:e?.id||'custom',from,to,station:regional?station:'KPSM'});
+ const link=root+(e?.id==='storm93'?'storm1993/':'stories/?'+params);
+ const title=e?.name||pretty(day,{month:'long',year:'numeric',day:'numeric'});
+ box.innerHTML='<button class="link" data-page="events" data-tool="library">← Event library</button>'+replayHeader(day)+
+ '<div class="eyebrow">'+esc(e?.category||'Station history')+' · '+from+(to===from?'':' – '+to)+'</div><h2 id="eventTitle">'+esc(title)+'</h2>'+
+ (e?'<p>'+esc(e.text)+'</p>':'<p class="muted">'+(list.length?'Showing a single day at '+station+'.':'Event catalog unavailable. Showing one day.')+'</p>')+
+ '<div id="screen" aria-busy="true">Loading '+station+' observations…</div>'+
+ '<div class="replayLinks"><a class="pill" href="'+esc(link)+'" target="_blank" rel="noopener">'+(e?.id==='storm93'?'Original Superstorm replay':'New England map replay')+' ↗</a>'+
+ '<button class="link" data-compare-day="'+day+'" id="compareDay">Compare this date across years →</button></div>'+
+ (!regional?'<p class="muted">The separate map covers New England and nearby airports.</p>':'')+
+ (e?'<p><a target="_blank" rel="noopener" href="'+esc(e.source)+'">'+esc(e.credit)+' ↗</a></p><div id="bulletins"></div>':'')+
+ '<p class="muted">Station observations from Iowa Environmental Mesonet. Regional stories may describe other locations.</p>';
+ bindJump();
+ if(e&&['bob','blizzard96','ice98','march01','ice08','feb13'].includes(e.id)){
+  read(root+'stories/briefings.json').then(b=>{
+   if(id!==serial)return;
+   const reports=b[e.id].filter(k=>b.texts[k]);
+   if(reports.length)$('bulletins').innerHTML=fold('Original weather bulletins',reports.map(k=>'<h3>'+esc(k.slice(0,4)+'-'+k.slice(4,6)+'-'+k.slice(6,8)+' · '+k.slice(8,10)+':'+k.slice(10,12)+' UTC · '+k.split('-').at(-1))+'</h3><pre>'+esc(b.texts[k])+'</pre>').join(''),reports.length)
+  }).catch(()=>{})
+ }
+ let rows=[];
+ if(!onDemand()){
+  try{
+   for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){
+    rows.push(...await stationReports(y===+from.slice(0,4)?from:y+'-01-01',to));
+    if(id!==serial)return
+   }
+  }catch{rows=[]}
+ }
+ if(id!==serial)return;
+ $('screen').removeAttribute('aria-busy');
+ if(rows.length){ticker(rows,e,id);return}
+ $('screen').innerHTML='<p>'+(onDemand()?'This airport has daily coverage only.':'No station reports loaded. Check coverage or retry.')+'</p><button class="link" id="retryTime">Retry</button><div id="dailyReport"></div>';
+ $('retryTime').onclick=render;
+ $('retryTime').hidden=onDemand();
+ const alternatives=[...new Set((e?.peaks||[]).map(row=>row[0]))].filter(code=>code!==station&&Object.hasOwn(manifest.stations,code));
+ if(alternatives.length){
+  $('screen').insertAdjacentHTML('beforeend','<p>Replay this event at another reporting station</p><div class="replayLinks">'+alternatives.map(code=>'<button class="pill" data-alternate="'+code+'">'+esc(names[code]||code)+' · '+code+'</button>').join('')+'</div>');
+  $('screen').querySelectorAll('[data-alternate]').forEach(b=>b.onclick=()=>go('events','replay',b.dataset.alternate,day))
+ }
+ const daily=await loadDaily().catch(()=>null);if(id!==serial)return;
+ const subset=daily?[...daily].filter(([d])=>d>=from&&d<=to).sort(([a],[b])=>a.localeCompare(b)):[];
+ $('dailyReport').innerHTML=subset.length?table(['Date','High °F','Low °F'],subset.map(([d,[a,b]])=>[d,deg(a),deg(b)])):'Daily readings unavailable.'
+}
+
 async function nativeView(id){
  const [title,,link]=routes()[page][tool];
  const dated=['history','records','tables','hour','hourly'].includes(tool);
@@ -562,10 +731,14 @@ async function nativeView(id){
    box.innerHTML=forecastPanel()+'<a href="'+esc(new URL(link,root).href)+'" target="_blank" rel="noopener">Open detailed station weather ↗</a>';
    const forecast=await read(modelURL(st())).catch(()=>null);if(id===serial)showForecast(forecast);return
   }
+  if(tool==='replay'){await timeMachine(box,id);return}
   if(tool==='library'){
-   const list=await read(root+'stories/events.json');if(id!==serial)return;
+   box.innerHTML=replayHeader(day)+'<p id="waiting">Loading the event library…</p>';bindJump();
+   const list=await eventList().catch(()=>[]);if(id!==serial)return;
+   if(!list.length){$('waiting').textContent='The event library is unavailable. You can still replay a date.';return}
    const categories=[...new Set(list.map(e=>e.category))].sort();
-   box.innerHTML='<input type="search" id="findEvent" placeholder="Search events or years" aria-label="Search events">'+
+   const featured=['storm93','bob','blizzard96','ice98','march01'].map(key=>list.find(x=>x.id===key)).filter(Boolean);
+   box.innerHTML=replayHeader(day)+'<div class="spotlight"><div class="eyebrow">New England · Featured replays</div><div>'+featured.map(e=>'<button data-travel="'+e.from+'">'+esc(e.name)+'</button>').join('')+'</div></div><h2>Event library</h2><input type="search" id="findEvent" placeholder="Search events or years" aria-label="Search events">'+
     fold('Filter events','<div class="settings"><label>Event type<select id="kind"><option value="">All types</option>'+categories.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label><label>Order<select id="order"><option>Newest first</option><option>Oldest first</option></select></label><a href="'+root+'events/library.html" target="_blank" rel="noopener">More filters ↗</a></div>')+
     '<div class="row"><span class="muted" id="total"></span><button class="link" id="resetEvents" hidden>Reset filters</button></div><div id="collection"></div>';
    const update=()=>{
@@ -575,10 +748,15 @@ async function nativeView(id){
     $('total').textContent=matches.length+' event'+(matches.length===1?'':'s')+(kind?' · '+kind:'')+(old?' · Oldest first':'');
     $('resetEvents').hidden=!(q||kind||old);
     $('collection').innerHTML=matches.map(e=>{
-     const dest=e.id==='storm93'?'storm1993/':'stories/?event='+e.id+'&station='+station;
-     return '<a href="'+esc(root+dest)+'" target="_blank" rel="noopener"><small>'+esc(e.from)+' · '+esc(e.category)+'</small><br>'+esc(e.name)+' ↗</a>'
-    }).join('')||'No events match.'
+     return '<button data-travel="'+e.from+'"><small>'+esc(e.from)+' · '+esc(e.category)+'</small><br>'+esc(e.name)+' →</button>'
+    }).join('')||'No events match.';
+    libraryFilters=[$('findEvent').value,kind,old]
    };
+   bindJump();
+   if(!onDemand())$('jump').insertAdjacentHTML('afterend','<a class="discoverLink" target="_blank" rel="noopener" href="'+root+'events/?station='+station+'">Find events by conditions and duration ↗</a>');
+   if(libraryFilters){
+    $('findEvent').value=libraryFilters[0];$('kind').value=libraryFilters[1];$('order').selectedIndex=libraryFilters[2]
+   }
    $('resetEvents').onclick=()=>{$('kind').selectedIndex=$('order').selectedIndex=0;$('findEvent').value='';update();$('findEvent').focus()};
    $('findEvent').oninput=$('kind').onchange=$('order').onchange=update;update();return
   }
@@ -612,7 +790,7 @@ async function nativeView(id){
   const displayRows=rows=>table(['Date','Daily high','Daily low'],rows.map(([d,[a,b]])=>[d,deg(a),deg(b)]));
   const mmdd=day.slice(5);
   if(tool==='records'||tool==='history'){
-   box.innerHTML=(tool==='history'?'<h2>'+day+'</h2>'+displayRows([[day,map.get(day)||[null,null]]]):'')+'<h2>'+pretty(day)+' · Daily extremes</h2><p class="muted">Available years from 1991 through '+(+date.slice(0,4)-1)+'. Rankings use unrounded observations.</p><div class="records">'+four(recordSet(map,mmdd))+'</div>'+
+   box.innerHTML='<button class="link" data-travel="'+day+'">Replay this date →</button>'+(tool==='history'?'<h2>'+day+'</h2>'+displayRows([[day,map.get(day)||[null,null]]]):'')+'<h2>'+pretty(day)+' · Daily extremes</h2><p class="muted">Available years from 1991 through '+(+date.slice(0,4)-1)+'. Rankings use unrounded observations.</p><div class="records">'+four(recordSet(map,mmdd))+'</div>'+
     fold('Same date by year','<div class="settings"><label>Sort by<select id="sortYears"><option>Newest first</option><option>Oldest first</option>'+extremes.map(t=>'<option>'+t+'</option>').join('')+'</select></label></div><div id="yearTable"></div>');
    const yearly=entries.filter(([d])=>d.endsWith(mmdd));
    const showYears=()=>{

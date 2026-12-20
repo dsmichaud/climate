@@ -45,3 +45,13 @@ Use Save analysis in the redesigned climate, daily history, records and event li
 Preferences, bookmarks and analysis configurations stay in local storage in the current browser and site origin. Moving between the preview and a production domain or clearing site storage can leave saved items unavailable. No station data is copied into saved analyses.
 
 Regression checks include reopening the base URL with a preferred station and two reordered bookmarks, hiding and restoring a panel, then switching airports and reopening a saved record date, morning humidity view and filtered event library. Check keyboard arrow buttons and drag handles separately.
+
+## Priority 6 Weather Time Machine
+
+Open Events → Weather Time Machine. The library reads the existing New England story catalog. Choose a featured storm, search by name or year, filter by event type or enter a date from 1991 onward. The conditions search and regional map remain separate tools. The original Superstorm replay remains available from the March 1993 story.
+
+Selecting a date inside a catalog event opens its entire window at the first available report on or after the requested day, or the first report if none follow. Other dates open a single day. The story describes regional conditions. The chart and extreme buttons use only the selected airport's reports. A report step is one archived observation, with no interpolation. The horizontal axis follows report order, so gaps and irregular intervals do not correspond to elapsed time. Temperatures display in whole °F. Wind and routine gusts convert from knots to mph. Pressure uses reported sea-level pressure. Missing data appear as dashes.
+
+A replay reads compressed annual station CSVs from the published archive, retaining up to three decompressed files in browser memory. Original weather bulletins appear when the existing collection contains saved text for the event. No additional weather files are committed. Airports without archived reports fall back to daily readings where available. For catalog events, alternate reporting airports are offered when possible. Saved analyses restore the event, local report time, measurement and playback speed with playback paused.
+
+Check KPSM on March 14, 1993 at 5 AM for the 964.7 hPa minimum. Test the February 2013 KPSM gap by switching to KCON, then test a non-catalog date such as March 14, 2017. Verify that switching tabs stops playback and that the selected observation date carries through to Day by day.
