@@ -1,10 +1,10 @@
 # Station Climate redesign
 
-This branch contains a standalone prototype. The production build stays on main. From the repository root, run `python3 -m http.server 8000` and open http://localhost:8000/redesign/ in a browser.
+Work stays on the redesign branch. Run `python3 -m http.server 8000` from the repository root and open http://localhost:8000/redesign/ with internet access. The prototype reads published data and makes no writes to the data repository.
 
 ## Development order
 
-1. Unified application navigation and station context
+1. Unified navigation and station context
 2. Station-centered homepage
 3. Visual consistency and mobile refinement
 4. Progressive disclosure and advanced controls
@@ -12,8 +12,16 @@ This branch contains a standalone prototype. The production build stays on main.
 6. Consolidated Weather Time Machine
 7. Unified historical data explorer
 
-## Preview boundaries
+## Using the preview
 
-The first two priorities live in this directory. The five destinations and station picker wrap existing tools served by the production site. The parent passes the station and relevant date into supported entry points. A station or date changed inside a separate tool does not update the parent. Regional tools and tools with fewer stations retain their own coverage. Use the full-page link for more space. The preview does not write to the data repository.
+Today includes conditions, climate context where available, four daily extremes and a seven-day Open-Meteo forecast. Select a day for hourly details. Bookmark a tool card or use Edit shortcuts on Today. Shortcuts follow the selected station. Stars save airports. Both lists stay in this browser on this origin.
 
-Today reads the station inventory, daily extremes, 1991–2020 hourly climate and event catalog from the published archive. Conditions use Iowa Environmental Mesonet reports with an explicitly labeled archive fallback. The forecast chart and five-day panel use Open-Meteo. The embedded forecast and alert links use their original sources. The daily record period starts in 1991 and excludes the current year. The typical hourly band uses the 10th and 90th percentiles for the same local hour within seven days of the calendar date. The departure uses the exact calendar date's historical mean at the nearest clock hour. Favorites stay in local storage on the preview origin.
+Native views share navigation and round temperatures to whole degrees. Percentages below 1% use tenths, with a less-than sign for trace values. Zero displays as 0%. Calculations and rankings retain original values. Links marked ↗ open standalone production tools with their own formats and coverage. Changes made there do not sync back.
+
+Search the airport picker by code or name, or use the city lookup to choose a nearby station. The city search uses Open-Meteo geocoding. The airport directory comes from the published site. Iowa Environmental Mesonet supplies station metadata, reports and on-demand daily observations. Extra airports need no committed weather files. Coverage varies and some tools require the prebuilt archive.
+
+## Record periods
+
+For each calendar date, compare daily maxima and minima separately to find the warmest and coldest high and low. Records use available observations from 1991 through the previous year. The 1991–2020 average period is separate. The Today chart shows the 10th–90th percentile band for the same local hour within seven days of the calendar date.
+
+Deferred work includes a full period-of-record option. Verify station history, gaps, changes in location and start dates before labeling extremes as all-time. Keep the average reference period independently selectable.

@@ -12,7 +12,9 @@
 <main class="wrap" id="main"></main>
 <dialog id="picker" aria-labelledby="pickTitle">
 <div class="row"><h2 id="pickTitle">Choose an airport</h2><button class="square" id="close" aria-label="Close">×</button></div>
-<input type="search" id="filter" placeholder="Search city, state or station code" aria-label="Search stations">
-<div id="places"></div><small>Stars save favorites in this browser.</small>
+<input type="search" id="filter" placeholder="City, airport or code" aria-label="Search stations">
+<button class="pill" id="findCity">Find airports near a city</button><div id="places"></div><small>Stars save favorites in this browser.</small>
 </dialog>
+<dialog id="manage"><div class="row"><h2>Today shortcuts</h2><button class="pill" id="done">Done</button></div><p class="muted">Bookmark the views you use most. Shortcuts follow the selected airport.</p><div id="choices"></div></dialog>
+<div role="status" id="toast"></div>
 <script src="shell.js"></script></body></html>
