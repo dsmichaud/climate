@@ -55,3 +55,17 @@ Selecting a date inside a catalog event opens its entire window at the first ava
 A replay reads compressed annual station CSVs from the published archive, retaining up to three decompressed files in browser memory. Original weather bulletins appear when the existing collection contains saved text for the event. No additional weather files are committed. Airports without archived reports fall back to daily readings where available. For catalog events, alternate reporting airports are offered when possible. Saved analyses restore the event, local report time, measurement and playback speed with playback paused.
 
 Check KPSM on March 14, 1993 at 5 AM for the 964.7 hPa minimum. Test the February 2013 KPSM gap by switching to KCON, then test a non-catalog date such as March 14, 2017. Verify that switching tabs stops playback and that the selected observation date carries through to Day by day.
+
+## Priority 7 Historical Explorer
+
+Open Explore → Historical Explorer. Try the December lows preset, or choose 7 AM, Temperature, December and a second station. Choose a day of the month to compare the same calendar date across years. The date bounds are inclusive. Freezing days use a daily high at or below 32°F. The station gap preset compares daily highs with Concord or, when starting at Concord, Pease.
+
+The primary airport supports two simultaneous conditions. The comparison airport supplies the primary measurement on matching dates only. For hourly searches the clock hour is local at each airport, so times in different zones need not be simultaneous. Rows missing any required measurement are excluded before filtering. The screen reports this count. Traces in daily precipitation and snow are stored as zero. Hourly values use the nearest routine observation on the archive's local clock grid. Daily high and low use daily summaries and can differ from hourly extrema.
+
+The signed gap is the primary airport minus the comparison airport. Humidity gaps are percentage points. Ties get the same rank and are listed newest first. Thresholds and ranks use archive precision. CSV includes all matches at archive precision. On-demand primary airports support daily high and low only. The date range starts in 1991 and ends on the published archive cutoff. Only requested columns are downloaded and recently used columns stay in memory.
+
+Save analysis stores the submitted filters and dates in this browser. Choosing a result opens the Weather Time Machine. For hourly results it seeks the nearest available report within the replay window. The original conditions tool remains linked for specialist searches.
+
+Regression checks include station-pair gaps with a second threshold, tied ranks, a February 29 filter, zero results, CSV download, saved query reload, hourly replay navigation and switching to an on-demand primary airport.
+
+A dagger marks a daily high or low at least 40°F above both adjacent days or at least 40°F below both. This is a screening heuristic. It can flag genuine extremes and miss errors. Flagged readings remain included and appear in the CSV review column. Verify apparent records against the original observations before citing them.

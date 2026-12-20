@@ -126,3 +126,30 @@ button,a,input,select{-webkit-touch-callout:default;touch-action:manipulation}
 #trace{cursor:crosshair}
 .discoverLink{display:inline-block;margin:0 0 16px}
 .film{scroll-margin:84px 0 104px}
+
+/* Historical Explorer */
+.examples{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.examples button{border-radius:15px;background:var(--pale);padding:10px 13px;font-size:14px;color:var(--green);font-weight:650}
+.examples button:hover,#searchDays{background:var(--green);color:white}
+.qFields,.qStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.qFields label,#qLabel{min-width:0;font-size:13px;font-weight:650}
+.qFields select,.qFields input{margin-top:5px;border:1px solid #b4cccd;border-radius:10px;padding:9px 7px;font-size:16px;font-weight:400;background:white;width:100%;min-width:0;min-height:45px;color:var(--ink)}
+.qFields :disabled,#matchesDays button:disabled{cursor:default;opacity:.45}
+.conditions,.qStats{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+.conditions,#scope{padding:0 12px}
+#scope{margin:0 0 10px}
+#qLabel{align-self:center}
+#matchesDays:not(:empty){border-top:1px solid var(--line);margin:18px 0;padding-top:18px;min-height:64px}
+#matchesDays p{margin:6px 0}
+.qStats{margin:16px 0;align-items:stretch;gap:8px}
+.qStats div{padding:12px;background:#eef6f6;border-radius:10px;font-size:13px}
+.qStats strong{display:block;font-size:20px}
+#qList{scroll-margin-top:85px}
+#qList td{padding-block:2px;white-space:nowrap}
+#qList button.link{font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:810px){.qFields{grid-template-columns:repeat(2,minmax(0,1fr))}.conditions label:nth-child(4),#qLabel{grid-column:1/-1}.qStats strong{font-size:16px}.qStats div{padding:8px}.examples button{font-size:13px;padding:10px}.qFields label{display:block}}
+@media(max-width:400px){.qStats{gap:4px}.qStats div{padding:6px;font-size:12px}.qStats strong{font-size:14px}.examples{gap:5px}}
+#matchesDays{scroll-margin-top:86px}
+@media(max-width:550px){.examples{display:grid;grid-template-columns:1fr 1fr}.examples button{padding:7px;line-height:1.25;min-height:46px}.qFields{gap:10px 8px}.qFields input[type=date]{padding:8px 2px}.qFields select{padding:8px 3px}}
+@media(max-width:365px){.qFields label:has(input[type=date]){grid-column:1/-1}}
+.review{background:#fff1d6;padding:10px 14px;border-radius:10px;font-size:14px;color:#754606}
