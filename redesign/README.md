@@ -2,6 +2,31 @@
 
 Work stays on the redesign branch. Run `python3 -m http.server 8000` from the repository root and open http://localhost:8000/redesign/ with internet access. The prototype reads published data and makes no writes to the data repository.
 
+## Stage C · Using the redesigned tools
+
+Today → Customize Today lets you follow your device appearance or choose Light or Dark. The same preference is under More. Find city or airport opens the shared station picker. Forecast days expand into hourly readings. Today keeps your saved shortcuts and analyses ahead of the forecast. The original Hourly climate shortcut and Explore entry share one bookmark.
+
+Every tool card now stays inside the redesign. The advanced links preserve the original specialist controls and data products, including satellite and bulletin archives, the original Superstorm replay, compound event rules and detailed wind calculations. They open separately. No page is framed. The new screens focus on common workflows. They do not reproduce every option in those tools.
+
+- **Explore** compares two airports, shows matching hourly coastal contrasts, plots daily temperatures or running precipitation for 30, 90 or 365 days, and provides calendar and annual trend views. Trends require at least 10 qualifying years and 80% of the selected years. The daily temperature bands use exact dates. The Today chart uses a ±7-day window for percentiles and exact dates for hourly extremes.
+- **Records** adds spring and fall freezes, first warmth, full-series coverage, same-day regional comparisons, the U.S. airport leaderboard and U.S. climate rankings. Climate rankings use the pinned 1991–2025 data release. The nationwide airport feed is a recent sample.
+- **Events** supports condition and duration searches, daily episodes, unusual warmth, 24-hour analogs and a 12-airport regional map. The regional replay runs for a catalog event or a single selected day. Values use the local-hour grid. Opening a station on the map seeks the nearest available individual report. Map data start in 1991. The original archived imagery and custom multi-day searches remain available from the advanced links.
+- **More** includes station profiles, Data & Methods, NWS verification for available airports, outdoor comfort, work windows, wind statistics and one-minute wind reports. Minute data depend on the IEM feed. One-minute coverage is independent of the daily and hourly archives. Empty periods do not imply calm winds.
+
+Choose the information button near a title for the formula, source or eligibility rule. Station profile shows the archive index timestamp, latest daily observation, coverage, year counts and identifiers. A missing identifier or an unavailable source remains unknown. Temperature summaries are provisional.
+
+Drag across a chart or use the slider to inspect it. Zoom in and drag to pan. Expand for a landscape view, then choose PNG to save an image. Result tables load in groups of 50 and CSV includes every matching row. Dates are local unless marked UTC. Saved analyses reopen using refreshed data, with the chosen settings and station. The current zoom and cursor are temporary. The regional replay restores the frame with playback paused.
+
+### Regression checks
+
+Run `node redesign/validate.cjs` for route, method, temperature, percentile and calendar checks. Use `python3 -m http.server 8000` from the repository root for browser checks.
+
+1. At 320 and 430 CSS pixels, choose a dark appearance, inspect Today, expand a chart, rotate to landscape, zoom, save PNG and close it. Verify the document width stays inside the viewport.
+2. Compare KPSM with KDAW for 90 days. Save and reopen from Today, change the date, then check the peer, period, CSV row count and daily differences.
+3. Open the March 13, 1993 regional replay, play one hour and choose an airport. Confirm the local replay seeks that hour. Check that missing reports display dashes.
+4. Check Pease's GHCN gap in Station profile, the Concord low on April 20, 2010, and hourly climate sample counts. Check the empty minute-report state and compare with KBOS on May 15, 2025.
+5. Simulate a slow or failed request, cancel a long search, and retry. Changing a filter must clear stale results. Verify that the inventory outage fallback still allows navigation.
+
 ## Development order
 
 1. Unified navigation and station context
@@ -40,7 +65,7 @@ Use Customize Today below the station name to choose a starting airport or keep 
 
 Show or hide shortcuts, saved analyses, the temperature chart, daily records, the forecast and suggested tools independently. Current conditions and quick actions remain visible. Choose Organize shortcuts and drag the handles or use the arrow buttons. A newly bookmarked card makes the shortcut section visible again.
 
-Use Save analysis in the redesigned climate, daily history, records and event library views. Give each configuration a name. Reopening it from Today loads fresh data for its airport and restores applicable dates, filters, sort order and expanded controls. Saving again makes a new copy. Use × on a saved analysis to remove it. Forecasts and standalone tools support bookmarks only. Bookmarks follow the selected airport.
+Use Save analysis on analysis screens, including comparisons, event searches and regional replays. Give each configuration a name. Reopening it from Today loads fresh data for its airport and restores applicable dates, filters, sort order and expanded controls. Saving again makes a new copy. Use × on a saved analysis to remove it. The live forecast supports bookmarks. Advanced pages opened separately keep their own controls. Bookmarks follow the selected airport.
 
 Preferences, bookmarks and analysis configurations stay in local storage in the current browser and site origin. Moving between the preview and a production domain or clearing site storage can leave saved items unavailable. No station data is copied into saved analyses.
 
@@ -48,7 +73,7 @@ Regression checks include reopening the base URL with a preferred station and tw
 
 ## Priority 6 Weather Time Machine
 
-Open Events → Weather Time Machine. The library reads the existing New England story catalog. Choose a featured storm, search by name or year, filter by event type or enter a date within station coverage. The conditions search and regional map remain separate tools. The original Superstorm replay remains available from the March 1993 story.
+Open Events → Weather Time Machine. The library reads the existing New England story catalog. Choose a featured storm, search by name or year, filter by event type or enter a date within station coverage. Discover events and Regional replay open inside the redesigned application. The original Superstorm replay remains available from the March 1993 story.
 
 Selecting a date inside a catalog event opens its entire window at the first available report on or after the requested day, or the first report if none follow. Other dates open a single day. The story describes regional conditions. The chart and extreme buttons use only the selected airport's reports. A report step is one archived observation, with no interpolation. The horizontal axis follows report order, so gaps and irregular intervals do not correspond to elapsed time. Temperatures display in whole °F. Wind and routine gusts convert from knots to mph. Pressure uses reported sea-level pressure. Missing data appear as dashes.
 

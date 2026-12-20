@@ -44,6 +44,31 @@ assert.equal(reports[2].t,null);
 assert.equal(reports[2].rawT,-58);
 assert.equal(ctx.hourlyIssue(20,null,70),'');
 console.log('Temperature checks passed');
+// Exercise the same calculations and routes as the browser without a network connection.
+const ui={...ctx,pretty:x=>x,document:{addEventListener(){}},station:'KPSM',manifest:{last:2025,eventThrough:'2026-12-19'},tz:'America/New_York'};
+vm.runInNewContext(section('function routes()', 'function go(')+
+ section('const menusForTools=',"let pins=")+section('function isNative(', 'function blocked(')+
+ section('function pct(', 'function wxType(')+section('const D=86400000','async function init()')+
+ "this.day='2025-07-04';this.tools=routes();this.notes=methods;this.views=stageViews;this.metric=measure;this.quantile=quant;this.stations=northeast;",ui);
+for(const [page,group] of Object.entries(ui.tools)){
+ for(const key of Object.keys(group)){
+  assert(ui.isNative(page,key),page+'/'+key);
+  assert(key==='methods'||ui.notes[key],key+' calculation note');
+ }
+}
+assert.equal(Object.keys(ui.views).length,22);
+assert.equal(ui.stations.length,12);
+assert.equal(ui.pct(0),'0%');
+assert.equal(ui.pct(.46),'0.5%');
+assert.equal(ui.pct(37.6),'38%');
+assert.equal(ui.metric([78,null],'avg'),null);
+assert.equal(ui.metric([78,46],'avg'),62);
+assert.equal(ui.quantile([0,null,10],.9),9);
+const base=ui.reference(new Map([['1990-07-04',[99,58]],['1991-07-04',[70,40]],['2020-07-04',[90,60]],['2026-07-04',[105,55]]]),'hi');
+assert.deepEqual([...base('2025-07-04')],[80,72,88,70,99,2]);
+assert.equal(ui.dayIndex('2024-03-01'),60);
+assert.equal(ui.dayIndex('2025-03-01'),59);
+console.log('Navigation, notes and chart statistics passed');
 if(!process.argv[2])process.exit(0);
 const stations=JSON.parse(code.match(/const stationFiles=(.*);/)[1]);
 const read=(id,file,source)=>ctx.dailySeries(z.gunzipSync(fs.readFileSync(path.join(process.argv[2],id,file+'.csv.gz'))).toString(),source);
