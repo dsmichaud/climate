@@ -7566,6 +7566,34 @@ const Pages = (() => {
       esc(r.weather||'–'),esc(r.sky||'–'),Number.isFinite(r.visibility)?C.fVis(r.visibility)+badge('V',r.visibility):'–',
       r.trace?'Trace':C.fP(r.precip,2)];}));
   }
+  // Preserve the selected day's warmest observed hour and the finder's 80% rule.
+  // Prefer all five fields. Never invent temperatures to fill a sparse window.
+  function analogWindow(g,d,date,through){
+    const finite=Number.isFinite;
+    let hour=-1;
+    for(let h=0;h<24;h++){
+      const t=g.T[d*24+h];
+      if(finite(t)&&(hour<0||t>g.T[d*24+hour]))hour=h;
+    }
+    if(hour<0)return null;
+    const at=d*24+hour,remaining=(Date.parse(through)-Date.parse(date))/36e5+23-hour;
+    const keys=['T','Td','SLP','wind','V'];
+    let best=null;
+    for(const radius of [24,12,6,2]){
+      if(at<radius||radius>remaining||at+radius>=g.nDays*24)continue;
+      const enough=keys.filter(k=>{
+        let count=0;
+        for(let i=at-radius;i<=at+radius;i++){
+          if(k==='wind'?(finite(g.W?.[i])||finite(g.G?.[i])):finite(g[k]?.[i]))count++;
+        }
+        return count>=.8*(radius*2+1);
+      });
+      if(!enough.includes('T')||enough.length<2)continue;
+      if(!best||enough.length>best.keys.length)best={hour,radius,keys:enough};
+      if(enough.length===keys.length)break;
+    }
+    return best;
+  }
   function historyDay(y, m, dd) {
     const R = R_(), g = R.grid, D = R.daily, t = R.temp, rec = A2.records(R), X2 = A2.dailyX(R), meta = M_();
     const d = Data.dayIndex(g, y, m, dd);
@@ -7685,9 +7713,11 @@ const Pages = (() => {
       const similar=$('#similarDay');
       if(y>=1991)fetch('./data/hourly.json').then(r=>r.json()).then(manifest=>{
         if(!similar?.isConnected||!manifest.stations[meta.id]?.eventYears?.includes(y)||dayKey>manifest.eventThrough)return;
-        let hour=12;
-        for(let h=0;h<24;h++)if(Number.isFinite(g.T[d*24+h])&&(!Number.isFinite(g.T[d*24+hour])||g.T[d*24+h]>g.T[d*24+hour]))hour=h;
-        const p=new URLSearchParams({event:'custom',station:meta.id,date:dayKey,hour,profile:'general'});
+        const fit=analogWindow(g,d,dayKey,manifest.eventThrough);
+        if(!fit)return;
+        const {hour,radius,keys}=fit;
+        const p=new URLSearchParams({event:'custom',station:meta.id,date:dayKey,hour,radius,keys:keys.join(',')});
+        similar.textContent='Find similar weather · '+(2*radius+1)+' h ↗';
         similar.href='./events/analogs.html?'+p;similar.target='_blank';similar.rel='noopener';
         similar.title='Compare conditions near the warmest observed hour. Adjust the time and variables in the finder.';similar.hidden=false;
       }).catch(()=>{});
