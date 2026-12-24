@@ -280,6 +280,7 @@
     input.onchange=sel.onchange=box.querySelector('button').onclick=check;
     box.ontoggle=()=>{if(box.open)check()};
     figure.after(box);
+    window.ReportAudit?.mount(box,meta,options.route,g);
     if(direct)box.open=true;
     return box;
   }
@@ -316,13 +317,17 @@
     }
     return {code,stats,records};
   }
-  function csvSeries(code,csv,until){
+  function csvRows(code,csv){
     const [head,...lines]=csv.trim().split(/\r?\n/).filter(l=>l&&l[0]!=='#');
     if(!head)return null;
     const keys=head.split(','),cols=(code==='iem'?['day','max_temp_f','min_temp_f','precip_in','snow_in']:['date','tmax','tmin','prcp','snow']).map(k=>keys.indexOf(k));
     if(cols[0]<0)return null;
     const rows=lines.map(l=>{const cells=l.split(',');return cols.map(i=>cells[i])});
-    return summarize(code,rows,until);
+    return rows;
+  }
+  function csvSeries(code,csv,until){
+    const rows=csvRows(code,csv);
+    return rows&&summarize(code,rows,until);
   }
   function acisSeries(id,sid,x,until){
     if(!x?.data?.length||!matchesIdentity(x.meta,sid))throw Error('No matching ACIS history for '+sid);
@@ -452,7 +457,7 @@
     return {...chartRecords(R,days,selected),selected,mode,names,summary,status:status.join(' · '),area:ref.area};
   }
 
-  if(typeof module==='object'&&module.exports)module.exports={sources,reference,matchesIdentity,index,coverage,selectedRows,result,acisSeries,csvSeries,summarize,graph,modeFor,selectSources,chartRecords};
+  if(typeof module==='object'&&module.exports)module.exports={number,csvRows,sources,reference,matchesIdentity,index,coverage,selectedRows,result,acisSeries,csvSeries,summarize,graph,modeFor,selectSources,chartRecords};
   else window.ClimateCheck={mount,loadBook,graph,modeFor};
 
 })();

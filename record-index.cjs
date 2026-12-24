@@ -2,7 +2,7 @@
 // records go to Pages. Raw ACIS responses stay in the Actions cache.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),z=require('node:zlib');
-const {reference,acisSeries,csvSeries}=require('./climate-check.js');
+const {reference,acisSeries,csvRows,summarize,selectedRows}=require('./climate-check.js');
 
 async function build(folder,cache,request=fetch){
   const stations=JSON.parse(fs.readFileSync(path.join(folder,'index.json'))).stations;
@@ -10,6 +10,7 @@ async function build(folder,cache,request=fetch){
   async function station(id){
     const dir=path.join(folder,id),ref=reference(id),meta=stations[id].meta;
     const until=new Intl.DateTimeFormat('sv-SE',{timeZone:meta.tz||'UTC'}).format(new Date());
+    const rows={};
     const book={id,version:1,area:ref.area,ghcn:meta.ghcn,until,sources:{},missing:[],cached:[]};
     for(const [code,name] of [['ghcn','ghcnd.csv'],['iem','daily.csv']]){
       const file=path.join(dir,name);
@@ -17,7 +18,8 @@ async function build(folder,cache,request=fetch){
         if(code==='ghcn'&&ref.ghcn&&meta.ghcn!==ref.ghcn)throw Error('Station ID mismatch');
         if(!fs.existsSync(file)&&!fs.existsSync(file+'.gz'))continue;
         const csv=fs.existsSync(file)?fs.readFileSync(file,'utf8'):z.gunzipSync(fs.readFileSync(file+'.gz')).toString();
-        const data=csvSeries(code,csv,until);
+        rows[code]=csvRows(code,csv);
+        const data=rows[code]&&summarize(code,rows[code],until);
         if(data)book.sources[code]=data;
       }catch(e){console.warn(id,name,e.message);book.missing.push(code)}
     }
@@ -36,10 +38,12 @@ async function build(folder,cache,request=fetch){
         }
         const source=acisSeries(id,sid,x,until);
         book.sources[source.code]=source;
+        rows[source.code]=selectedRows(x.data,sid);
         if(!fresh)fs.writeFileSync(file,z.gzipSync(JSON.stringify(x)));
       }catch(e){
         try{
-          const source=acisSeries(id,sid,read(),until);
+          const x=read(),source=acisSeries(id,sid,x,until);
+          rows[source.code]=selectedRows(x.data,sid);
           book.sources[source.code]=source;book.cached.push(sid);
         }catch{book.missing.push(sid)}
         console.warn(id,sid,e.message);
@@ -48,6 +52,8 @@ async function build(folder,cache,request=fetch){
     const data=z.gzipSync(JSON.stringify(book));
     fs.writeFileSync(path.join(dir,'records-v1.json.gz'),data);
     console.log(id,Object.keys(book.sources).join(' '),data.length);
+    try{await require('./cli-audit.cjs').build({book,rows,dir,cache,meta,request})}
+    catch(e){console.warn('Annual audit unavailable for',id,e.message)}
   }
   const queue=Object.keys(stations);
   await Promise.all(Array.from({length:3},async()=>{

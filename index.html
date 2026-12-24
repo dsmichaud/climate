@@ -280,6 +280,15 @@ dialog::backdrop { background: rgba(23,35,43,.45); }
 }
 @media(max-width:392px){.recordCheck .compareControls {display:flex}}
 .recordCheck .breakdown { margin-bottom:12px; }
+#annualAudit .compareControls { display:flex; align-items:center; }
+#annualAudit .compareControls label { min-width:0; max-width:100%; }
+#annualAudit .markerAudit thead th { position:sticky; top:0; background:var(--surface); z-index:1; }
+#annualAudit .markerAudit thead th:first-child { z-index:2; }
+@media(max-width:540px){
+  #annualAudit .compareControls:first-of-type label:first-child { flex:1 1 220px; }
+  #annualAudit .markerAudit :is(td,th):not(:first-child) { white-space:normal; overflow-wrap:normal; }
+  #annualAudit .markerAudit td:first-child a { display:block; }
+}
 .recordCheck, .fig[id^=fig-cli], #fig-monthSnow { scroll-margin-top:110px; }
 .plotLinks { margin:12px 0; }
 #recordSources { font-size:13px; line-height:1.5; color:var(--muted); margin:8px 0; }
@@ -725,7 +734,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./national-extremes.js?v=2"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
-<script src="./climate-check.js?v=4"></script>
+<script src="./report-audit.js?v=1"></script>
+<script src="./climate-check.js?v=5"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -11017,7 +11027,7 @@ const UI = (() => {
       if (!state.keepScroll) {
         const focus=hashQuery().get('focus');
         const figure=['cliTemp','cliP','cliS','cliDep','monthSnow'].includes(focus)&&document.getElementById('fig-'+focus);
-        const comparison=hashQuery().has('check')&&document.querySelector('#recordCheck[open]');
+        const comparison=document.querySelector('#annualAudit[open]')||hashQuery().has('check')&&document.querySelector('#recordCheck[open]');
         if(comparison)comparison.scrollIntoView({block:'start'});
         else if(figure)figure.scrollIntoView({block:'start'});
         else window.scrollTo({ top: 0 });

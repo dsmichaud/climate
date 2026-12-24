@@ -46,3 +46,43 @@ To repeat a check, request StnData using the listed ACIS identifier, sdate and e
 ## Nightly index
 
 The Pages build requests IEM daily summaries back to 1900 independently of the first hourly year. It reads the available NOAA daily file and requests ACIS airport and area data for their full periods. The builder skips the incomplete local day and saves a compressed index per station. Calendar dates keep their own extreme, tied years and the previous record. February 29 has its own entry. Empty amounts, dry days and traces do not earn wet or snow markers. ACIS download failures can use the cached series and are identified in the graph. The browser can calculate the reference from source files if no index exists. Raw histories and compressed indexes stay outside Git.
+
+## Annual comparison
+
+The annual check is below the single-date comparison on daily graphs, individual days and Records. [Concord](https://dsmichaud.github.io/climate/#/KCON/1991-2026/h/2025?audit=1) and [Pease](https://dsmichaud.github.io/climate/#/KPSM/1991-2026/h/2025?audit=1) open with it expanded. Choose a field and a comparison. Select a date to open observations or NWS to read the archived bulletin. The latest complete calendar year is rebuilt nightly, independently of the graph settings. Only a compressed comparison file goes to Pages. Raw reports stay in the build cache.
+
+### December 24, 2026 check of calendar year 2025
+
+Of 4,745 station days across the 13 stations returning reports, 4,723 passed the time and identity checks. The archive had no report on 14 days. Eight products preceded the end of the local standard day, including a Boston bulletin issued four minutes before the cutoff. Early products remain linked for inspection. Neither group contributes to the comparisons. This screen cannot establish whether every remaining report is final.
+
+| Station | Reports used | Records checked | Different value | Same value, different year |
+|---|---:|---:|---:|---:|
+| KALB | 363 | 1,280 | 7 | 1 |
+| KBOI | 364 | 1,285 | 15 | 0 |
+| KBOS | 359 | 1,258 | 10 | 0 |
+| KBTV | 360 | 1,286 | 21 | 0 |
+| KCON | 365 | 1,297 | 6 | 3 |
+| KDEN | 365 | 1,095 | 2 | 0 |
+| KGSP | 365 | 1,205 | 0 | 2 |
+| KMDW | 365 | 1,095 | 535 | 15 |
+| KMHT | 363 | 1,089 | 0 | 0 |
+| KMIA | 362 | 1,086 | 0 | 0 |
+| KMLB | 362 | 1,086 | 547 | 32 |
+| KPHX | 365 | 1,094 | 0 | 0 |
+| KPWM | 365 | 1,290 | 14 | 4 |
+| **Total** | **4,723** | **15,446** | **1,157** | **57** |
+
+The longest available history per field matched 14,232 of 15,446 published records by value and at least one cited year. Results describe this build and can change with archive revisions. Agreement does not certify official records.
+
+- Concord matched on every high, low and precipitation record. All nine differences were snowfall. For example, the [January 4 bulletin](https://mesonet.agron.iastate.edu/api/1/nwstext/202501050902-KGYX-CDUS41-CLICON) gives 17.5 inches in 2003. CONthr gives 13.0 inches in 2018.
+- The longer IEM temperature files drove most discrepancies at Melbourne and Midway. Selecting MLBthr in the annual check reduced Melbourne's 579 differences to zero. The ACIS airport comparison reduced Midway's 550 to 278. Its historic 3SW observations still need separate review. Neither alternative changes the graph.
+- K1P1, KBVY, KDAW, KLEB, KPSM and KSFM returned no matching CLI series. Pease had 43 differences in daily highs and 99 in lows between NOAA and IEM across 365 days. These are readings, independent of record years. Plymouth lacked NOAA daily temperatures and uses IEM for the hourly diagnostic.
+
+### How to reproduce
+
+1. Retrieve [IEM's parsed daily reports](https://mesonet.agron.iastate.edu/json/cli.py?station=KCON&year=2025) for the airport and year. Validate station, date, issuing office and product identifier. Retain the latest issue per date and check its UTC time against the close of the local standard day. See [NWS Burlington's daily climate product description](https://www.weather.gov/btv/product_descriptions).
+2. Select the longest full source per field using the graph ranking rules. The browser's loaded subset is outside this test. Recompute standing records through the previous year. Include the observation year's reading only if that year appears among the published record years. Later years cannot overwrite the earlier comparison. Compare highs and lows to whole °F, precipitation to hundredths of an inch and snowfall to tenths. Require at least one common year since a bulletin may omit some ties. Exclude missing data, missing years, and published zero or trace precipitation and snow records. The report lacks comparable warmest-low and coldest-high columns.
+3. Compare observed readings separately with NOAA GHCN-Daily and IEM airport summaries. Skip traces identified as such and missing values. The NOAA file may already have reduced traces to zero.
+4. During daylight time, compare hourly temperature extremes for civil midnight to midnight and standard midnight to midnight. Use days with both midnight hours, at least 20 distinct hours in each window, and both midnights on daylight time. Only shifts that change an extreme and have a reference reading appear. For the 13 reporting stations, the standard window alone matched 236 times, the civil window alone 79 times, and neither 138 times. Hourly samples can miss between-report extremes. A difference by itself cannot establish which boundary the source uses.
+
+Run `node tests/test-report-audit.cjs` for deterministic checks. Run `node record-index.cjs <data-directory> <cache-directory>` against an assembled station archive to rebuild the comparison.
