@@ -1,0 +1,37 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const {sources,reference,matchesIdentity,index,coverage,selectedRows,result}=vm.runInNewContext(
+  read('climate-check.js').replace('window.ClimateCheck={mount};','return {sources,reference,matchesIdentity,index,coverage,selectedRows,result};'));
+const airports=read('stations.txt').split(/\r?\n/).filter(s=>/^K/.test(s)).map(line=>line.split(/\s/)[0]);
+for(const id of airports)assert.ok(reference(id).ghcn,id);
+assert.equal(reference('KPSM').start,null);
+assert.equal(reference('KCON').start,1868);
+assert.equal(reference('KMDW').area,null);
+assert.equal(reference('KCON').area,'CONthr');
+assert.equal(matchesIdentity({sids:['KCON 5','USW00014745 6']},'KCON'),true);
+assert.equal(matchesIdentity({sids:['KCON 5','USW00004743 6']},'KCON'),false);
+assert.equal(matchesIdentity({sids:['PWMthr 9']},'CONthr'),false);
+const rows=[['1874-04-01','84','52','1.5','19'],['1901-04-01','80','42','T','9'],
+ ['1941-04-01','76','38','0','T'],['2026-04-01','76','44','M','M']];
+const area=index(selectedRows(rows,'PWMthr'));
+const day=k=>result(area,'2026-04-01',k);
+assert.equal(day('hi').comparison,'Tied');
+assert.equal(day('hi').count,1);
+assert.equal(day('hiLo').comparison,'Broken');
+assert.equal(day('lo').full,38);
+assert.equal(day('loHi').full,76);
+assert.equal(day('p').full,1.5);
+assert.equal(day('snow').full,9);
+assert.equal(day('snow').comparison,'No reading');
+assert.equal(result(index(rows),'2026-04-01','hi').full,84);
+assert.equal(result(index([['2024-02-29','32','15','T','0']]),'2024-02-29','p').record,false);
+const gap=coverage([['1970-11-23','50','34','T','M'],['2025-11-23','51','M','M','M'],['2026-11-23','68','35','0','M']]);
+assert.equal(gap[0][4],'1971–2024');
+assert.equal(gap[1][4],'1971–2025');
+assert.equal(gap[2][3],2);
+assert.equal(gap[3][3],0);
+assert.equal(result(index(rows),'1941-04-01','lo').count,2);
+console.log('PASS: station identities, NWS element-specific starts, archive gaps, traces and ties.');

@@ -255,6 +255,36 @@ dialog::backdrop { background: rgba(23,35,43,.45); }
 .phead .lede { margin-top: 10px; }
 .pnav { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13.5px; margin: 0 0 18px; }
 .pnav a { color: var(--blue); }
+.recordCheck { margin: 12px 0 18px; min-width:0; overflow-wrap:anywhere; }
+.recordCheck summary { cursor:pointer; font-weight:650; }
+.recordCheck summary small { display:block; margin-top:5px; font-weight:400; color:var(--muted); }
+.recordCheck .compareControls { display:flex; flex-wrap:wrap; gap:8px; align-items:end; margin:10px 0; }
+.recordCheck .compareControls label { display:grid; gap:4px; font-size:13px; }
+.recordCheck .compareControls :is(input,select,button) { font-size:16px; min-height:38px; max-width:100%; }
+.recordCheck :is(.standing,.ranges,.markerAudit,.detailsTable) { max-width:100%; overflow:auto; margin:8px 0 12px; }
+.recordCheck .markerAudit { max-height:18rem; }
+.recordCheck table { border-collapse:collapse; font-size:13px; line-height:1.45; width:100%; font-variant-numeric:tabular-nums; }
+.recordCheck :is(td,th) { padding:6px 8px; text-align:left; border-bottom:1px solid var(--rule); white-space:nowrap; }
+.recordCheck tr>:first-child { position:sticky; left:0; background:var(--surface); font-weight:600; }
+.recordCheck .standing td:not(:first-child) { white-space:normal; min-width:114px; overflow-wrap:normal; }
+.recordCheck .ranges :is(th,td):last-child { white-space:normal; overflow-wrap:normal; }
+.recordCheck .standing td:last-child {min-width:0}
+@media(max-width:540px){
+ .recordCheck :is(td,th) {padding:5px 4px; font-size:12px;}
+ .recordCheck .standing td:not(:first-child) { min-width:82px; }
+ .recordCheck .standing td:last-child {min-width:0}
+ .recordCheck .standing th { white-space:normal; overflow-wrap:normal; }
+ .recordCheck .compareControls {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:5px}
+ .recordCheck .compareControls :is(input,select) {min-width:0; width:100%; box-sizing:border-box;}
+ .recordCheck .compareControls button { padding:4px 6px; }
+}
+@media(max-width:392px){.recordCheck .compareControls {display:flex}}
+.recordCheck .breakdown { margin-bottom:12px; }
+.recordCheck, .fig[id^=fig-cli], #fig-monthSnow { scroll-margin-top:110px; }
+.plotLinks { margin:12px 0; }
+#dayActions:has(>a[hidden]+a[hidden]) { display:none; }
+#dayActions a[hidden] {display:none}
+
 .pagebody { margin-top: 10px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 18px; align-items: start; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 0 16px; }
@@ -690,7 +720,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./national-extremes.js?v=2"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
-<script src="./climate-check.js?v=2"></script>
+<script src="./climate-check.js?v=3"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -7614,6 +7644,7 @@ const Pages = (() => {
     const head = pageHead(`${dateText(d)} at ${esc(meta.id)}`,
       `${isNaN(rec.precipArr[d]) ? '' : ` Precipitation: ${em(C.fP(rec.precipArr[d], 2))}${D.type[d] > 0 ? ` (${['', 'rain', 'snow', 'mixed'][D.type[d]]})` : ''}.`}${g.cli && !isNaN(g.cli.snow[d]) ? ` Snowfall ${em(C.fP(g.cli.snow[d], 1))}, depth ${C.fP(g.cli.depth[d], 0)}.` : ''}`)
       + `<p class="pnav">${prev != null ? `<a href="${UI.dayHash(prev)}">◀ ${shortDate(prev)}</a>` : '<span></span>'}<a href="${UI.link(`h/${y}/${m + 1}`)}">${C.MONTHS[m]} ${y}</a><a href="${UI.link(`m/${m + 1}`)}">${C.MONTHS[m]} climate</a><a href="${UI.link(`region/${y}/${m + 1}/${dd}`)}">This day across the region</a>${next != null ? `<a href="${UI.dayHash(next)}">${shortDate(next)} ▶</a>` : '<span></span>'}</p>`
+      + `<nav id="dayActions" class="pnav" aria-label="Related analyses"><a id="returnChart" hidden></a><a id="similarDay" hidden>Find similar weather ↗</a></nav>`
       + `<div id="hdDailyRanks">${rankSummary(null)}</div>`
       + tiles([
         ['Average wind', C.fS(D.Wavg[d]), `peak gust ${C.fS(X2.gust[d], 0)}`], ['Dew point', C.fT(D.Tdavg[d]), isNaN(D.Tdavg[d]) ? '' : C.DEW_CATS[C.dewCat(D.Tdavg[d])].key],
@@ -7639,6 +7670,28 @@ const Pages = (() => {
       sec('hd-metar', 'Raw METARs', 'All reports, including specials', `<div id="metarBox">${prose('Loading every report for this day, with the original METAR text, from IEM.')}</div>`)];
     UI.page({ nav: `h/${y}`, head, secs, title: `${meta.id} ${dateText(d)}` });
     const rankBox = $('#hdDailyRanks');
+    const dayKey=OfficialCalendar.date(y,m,dd);
+    const query=new URLSearchParams(location.hash.split('?')[1]);
+    const origin=query.get('origin'),plot=query.get('plot');
+    const names={cliTemp:'temperature',cliP:'precipitation',cliS:'snowfall',cliDep:'departure',monthSnow:'snow detail'};
+    if(Object.hasOwn(names,plot)&&/^(graphs|h[ws]?\/\d{4}|h\/\d{4}\/(?:[1-9]|1[0-2]))$/.test(origin)){
+      const back=$('#returnChart'),q=new URLSearchParams({focus:plot});
+      if(query.has('gr'))q.set('gr',query.get('gr'));
+      back.href=UI.link(origin)+'?'+q;
+      back.textContent='← Back to '+names[plot]+' graph';back.hidden=false;
+    }
+    if(isPast){
+      window.ClimateCheck?.mount(rankBox,R,meta,[d],()=>Data.repoText(meta.id,'daily.csv'),[],{route:UI.link,date:dayKey,current:dayKey});
+      const similar=$('#similarDay');
+      if(y>=1991)fetch('./data/hourly.json').then(r=>r.json()).then(manifest=>{
+        if(!similar?.isConnected||!manifest.stations[meta.id]?.eventYears?.includes(y)||dayKey>manifest.eventThrough)return;
+        let hour=12;
+        for(let h=0;h<24;h++)if(Number.isFinite(g.T[d*24+h])&&(!Number.isFinite(g.T[d*24+hour])||g.T[d*24+h]>g.T[d*24+hour]))hour=h;
+        const p=new URLSearchParams({event:'custom',station:meta.id,date:dayKey,hour,profile:'general'});
+        similar.href='./events/analogs.html?'+p;similar.target='_blank';similar.rel='noopener';
+        similar.title='Compare conditions near the warmest observed hour. Adjust the time and variables in the finder.';similar.hidden=false;
+      }).catch(()=>{});
+    }
     if (isPast) OfficialCalendar.load(meta).then((official) => { if (rankBox?.isConnected) rankBox.innerHTML = rankSummary(official); });
     EventReplay.mount(document, meta);
     // raw METARs
@@ -7722,7 +7775,8 @@ const Pages = (() => {
       + table(['Event', 'Median date', 'Earliest', 'Latest', 'Years with it', 'Years without'], srows)
       + fig('firstLast', () => C2.firstLast(R), `Freeze and 90 °F dates by year in ${P}`, 'Each dot is one year’s date for that event, read on the left axis (earlier in the year at the bottom): the last spring freeze and first fall freeze (lows of 32 °F or below), and the first and last highs of 90 °F or more. Lines join consecutive years; a gap means that year had no such day or too little data, which can leave a dot on its own. Dashed lines mark the median dates. Click a dot to open that day; the Data button lists every first and last date by year.', { height: 360 })));
     secs.push(...Pages4.recordsExtra());
-    UI.page({ nav: 'records', head, secs, title: `${M_().id} records` });
+    UI.page({ nav: 'records', head:head+'<div id="recordProfile"></div>', secs, title: `${M_().id} records` });
+    window.ClimateCheck?.mount($('#recordProfile'),R,M_(),[lastDataDay(R)],()=>Data.repoText(M_().id,'daily.csv'),[],{route:UI.link,date:UI.state.contextDate||undefined});
     Pages4.recordsAfter();
     const s = $('#rpSel'); if (s) s.addEventListener('change', () => { ui.state.rpKey = s.value; redraw('returnPlot'); $('#rpTables').innerHTML = rpHtml(); });
   }
@@ -8378,7 +8432,9 @@ const Pages = (() => {
     const accYears = (st.years && st.years.length ? st.years : [st.year, st.year - 1, st.year - 2]).filter((y) => acc && acc.byYear.has(y));
     if (acc) UI.reg('cliAcc', () => C2.cliAccum(R, acc, accYears, accMode));
     const yChecks = acc ? [...acc.byYear.keys()].sort((a, b) => b - a).map((y) => `<label class="chk"><input type="checkbox" value="${y}" ${accYears.includes(y) ? 'checked' : ''}>${y}</label>`).join('') : '';
-    const body = ctl + statsHtml
+    const plots=[['cliTemp','Temperature'],['cliDep','Departure'],['cliP','Precipitation'],...(g.cli?[['cliS','Snowfall']]:[])];
+    const jumps=`<nav class="pnav plotLinks" aria-label="Jump to graph">${plots.map(([k,v])=>`<a href="#fig-${k}" data-scroll>${v}</a>`).join('')}<button type="button" class="linkbtn" id="reviewRecords">Check records</button></nav>`;
+    const body = ctl + jumps + statsHtml
       + UI.h.figure('cliTemp', `Daily temperatures, ${title}`, `Bars show the day’s high and low, using NOAA daily values when available. IEM daily values and then hourly estimates fill gaps. Diamonds mark station records set or tied (red high, blue low, orange warm low, teal cold high) to the nearest °F in ${g.y0}–${g.y1}. Gray indicates a missing normal. Tap a day to open it.`, { height: 380 })
       + '<section class="thresholds-section" aria-label="Temperature thresholds"><h2>Temperature thresholds</h2><div id="thresholdPlot" aria-live="polite">Loading threshold plot…</div></section>'
       + UI.h.figure('cliDep', `Departure from normal, ${title}`, 'Daily mean temperature minus the normal daily mean, with a 7-day running mean.', { height: 260 })
@@ -8393,7 +8449,10 @@ const Pages = (() => {
       $$('[data-ev]').forEach(a=>a.addEventListener('click',()=>{Pages3.state.evSel=+a.dataset.ev;}));
     }
     mountThresholds(R,meta,st,days);
-    window.ClimateCheck?.mount(document.querySelector('#fig-cliTemp'),R,meta,days,()=>Data.repoText(meta.id,'daily.csv'),recs);
+    const checker=window.ClimateCheck?.mount(document.querySelector('#fig-cliTemp'),R,meta,days,()=>Data.repoText(meta.id,'daily.csv'),recs,{route:UI.link});
+    const review=$('#reviewRecords');
+    review.hidden=!checker;
+    review.onclick=()=>{checker.open=true;checker.scrollIntoView({block:'start'})};
     const rer = () => UI.rerender();
     const goView = (v) => { if (v === 'last30') UI.go(UI.link('graphs')); else if (v === 'month') UI.go(UI.link(`h/${st.year}/${st.month + 1}`)); else UI.go(UI.link(basisRoute(st.mode, st.year))); };
     $$('[data-gv]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.gv === 'year' && st.view === 'last30') st.year = g.dayY[lastD]; goView(b.dataset.gv); }));
@@ -10872,7 +10931,14 @@ const UI = (() => {
         else if (Pages[r.page]) Pages[r.page]();
         else renderYear();
       }
-      if (!state.keepScroll) window.scrollTo({ top: 0 });
+      if (!state.keepScroll) {
+        const focus=hashQuery().get('focus');
+        const figure=['cliTemp','cliP','cliS','cliDep','monthSnow'].includes(focus)&&document.getElementById('fig-'+focus);
+        const comparison=hashQuery().has('check')&&document.querySelector('#recordCheck[open]');
+        if(comparison)comparison.scrollIntoView({block:'start'});
+        else if(figure)figure.scrollIntoView({block:'start'});
+        else window.scrollTo({ top: 0 });
+      }
       state.keepScroll = false;
     } catch (err) {
       if (state.route !== r || err.name === 'AbortError') return;
@@ -10965,7 +11031,15 @@ const UI = (() => {
         if (built.pointClick === 'nav') { const d = item && item.data && (item.data.row ? item.data.row.d : item.data.d); if (typeof d === 'number' && d >= 0) go(dayHash(d)); else if (built.axisNav && pt) { const p2 = chart.convertFromPixel({ gridIndex: 0 }, pt); if (p2) built.axisNav(p2); } return; }
         if (!pt) return; const p = chart.convertFromPixel({ gridIndex: 0 }, pt); if (!p) return;
         if (built.onClick) return built.onClick(p, item);
-        if (built.dayList) { const k = Math.round(p[0]); if (built.dayList[k] != null) go(dayHash(built.dayList[k])); }
+        if (built.dayList) { const k = Math.round(p[0]); if (built.dayList[k] != null) {
+          let target=dayHash(built.dayList[k]);
+          if(['cliTemp','cliDep','cliP','cliS','monthSnow'].includes(key)){
+            const origin=[state.route.page,...state.route.args].join('/'),q=new URLSearchParams({origin,plot:key});
+            const gr=hashQuery().get('gr');if(gr)q.set('gr',gr);
+            target+='?'+q;
+          }
+          go(target);
+        } }
         else if (built.hourList) { const d = built.hourList.d0 + Math.floor(p[0] / 24); if (d >= 0 && d < g.nDays) go(dayHash(d)); }
       };
     } else if (Detail.MAP[key] && built.pointClick) {
