@@ -1,4 +1,4 @@
-// Read the full ACIS series only on request. Never splice city data into the airport record.
+// Shared record index and on-demand audit. Area and airport histories stay independent.
 (() => {
   'use strict';
   // Published CLI periods checked 2026-12-24. A CLI start year alone is
@@ -73,11 +73,11 @@
   const metrics={hi:['High',1,1],lo:['Low',2,-1],hiLo:['Warmest low',2,1],
     loHi:['Coldest high',1,-1],p:['Precipitation',3,1],snow:['Snowfall',4,1]};
   const cache=new Map();
-  function series(sid){
+  function series(sid,timeout=45000){
     if(!cache.has(sid)){
       if(cache.size>=4)cache.delete(cache.keys().next().value);
       const q=new URLSearchParams({sid,sdate:'por',edate:'por',elems:'maxt,mint,pcpn,snow',meta:'name,sids,ll'});
-      const request=fetch('https://data.rcc-acis.org/StnData?'+q,{signal:AbortSignal.timeout(45000)})
+      const request=fetch('https://data.rcc-acis.org/StnData?'+q,{signal:AbortSignal.timeout(timeout)})
         .then(r=>{if(!r.ok)throw Error();return r.json()})
         .then(x=>{if(!x.data?.length)throw Error();return x})
         .catch(e=>{cache.delete(sid);throw e});
@@ -148,7 +148,7 @@
     box.querySelector('summary small').textContent=ref.brief;
     const note=box.querySelector('.sourceNote'),refs=box.querySelector('.references');
     const info=ref.start?'The NWS daily report lists '+ref.start+' as its general start year. ':'';
-    note.textContent=info+(ref.area?'The area series combines observing sites. ':'')+(starts[ref.area]?'Area comparisons use the separate start dates published by NWS Gray. ':'')+(exceptions[id]||'')+' Chart diamonds refer to the loaded station years only.';
+    note.textContent=info+(ref.area?'The area series combines observing sites. ':'')+(starts[ref.area]?'Area comparisons use the separate start dates published by NWS Gray. ':'')+(exceptions[id]||'')+(options.graph?' The audit checks loaded-period candidates, including marks filtered out by the graph reference.':' Ranks on this page use the loaded station years.');
     const link=(host,label,url,external=false)=>{
       const a=document.createElement('a');a.href=url;a.textContent=label;
       if(external){a.target='_blank';a.rel='noopener'}
@@ -192,7 +192,7 @@
       audited=external;audit.replaceChildren();
       if(!markers.length)return;
       const list=document.createElement('table'),summary=document.createElement('b');
-      row(list,['Check date','Record','Comparison','Chart',sid,'Standing extreme'],true);
+      row(list,['Check date','Record','Comparison','Loaded',sid,'Standing extreme'],true);
       let same=0,gaps=0;
       for(const r of markers){
         const key=date(r.d),k=r.kind,info=result(external,key,k),a=document.createElement('button');
@@ -206,7 +206,7 @@
         else{label='Matches';same++}
         row(list,[a,metrics[k][0],label,fmt(k,r.v),info.observed,info.best]);
       }
-      summary.textContent=`Chart markers · ${same} matched, ${markers.length-same-gaps} differed, ${gaps} incomplete. Select a date to inspect it.`;
+      summary.textContent=`Loaded-period candidates · ${same} matched, ${markers.length-same-gaps} differed, ${gaps} incomplete. Select a date to inspect it.`;
       audit.append(summary,list);
     }
     function showCoverage(x,sid){
@@ -224,10 +224,13 @@
     }
     function showStanding(key,calendar,sid){
       const t=document.createElement('table');
-      row(t,['Record','Station '+g.y0+'–'+g.y1,sid+' extreme','Years'],true);
+      const graph=options.graph;
+      row(t,['Record',...(graph?['Graph reference']:[]),'Station '+g.y0+'–'+g.y1,sid+' extreme','Years'],true);
       for(const k of Object.keys(metrics)){
         const a=result(local,key,k),b=calendar?result(calendar,key,k):null;
-        row(t,[metrics[k][0],a.best,b?.best||'—',b?b.total:'—']);
+        const src=graph?.selected[primary(k)],r=src?.records[k][key.slice(5)];
+        const value=r&&(scale(k)===1||r[0]>0)?fmt(k,r[0])+' ('+r[1].join(', ')+')':'—';
+        row(t,[metrics[k][0],...(graph?[value+(src?' · '+graph.names[src.code]:'')]:[]),a.best,b?.best||'—',b?b.total:'—']);
       }
       const explanation=document.createElement('small');
       explanation.textContent='Years count only readings for this calendar date in '+sid+'.';
@@ -280,5 +283,176 @@
     if(direct)box.open=true;
     return box;
   }
-  window.ClimateCheck={mount};
+  // Each series is independent. Each record stores the standing value, all
+  // matching years and the previous best before the earliest surviving tie.
+  const elements=['hi','lo','p','snow'];
+  const primary=k=>k==='hiLo'?'lo':k==='loHi'?'hi':k;
+  function summarize(code,rows,until){
+    const stats={},records={};
+    for(const k of elements)stats[k]={years:0,days:0};
+    for(const k in metrics)records[k]={};
+    let previous='';
+    for(const row of rows){
+      const date=row[0];
+      if(!/^\d{4}-\d\d-\d\d$/.test(date)||date>=until||date<=previous)continue;
+      previous=date;
+      const year=+date.slice(0,4),day=date.slice(5);
+      const high=number('hi',row[1]),low=number('lo',row[2]);
+      for(const k in metrics){
+        const [,col,sign]=metrics[k],source=primary(k);
+        const v=col===1?high:col===2?low:number(k,row[col]);
+        if(!Number.isFinite(v))continue;
+        if(col<3?(v< -90||v>140||high<low||high-low>70):(v<0||v>=(k==='p'?30:60)))continue;
+        const stat=stats[source];
+        if(source===k){
+          if(!stat.first)stat.first=date;
+          if(stat.last?.slice(0,4)!==date.slice(0,4))stat.years++;
+          stat.last=date;stat.days++;
+        }
+        const map=records[k],old=map[day];
+        if(!old||sign*v>sign*old[0])map[day]=[v,[year],old?.[0]??null,old?.[1].at(-1)??null];
+        else if(v===old[0]&&(col<3||v>0))old[1].push(year);
+      }
+    }
+    return {code,stats,records};
+  }
+  function csvSeries(code,csv,until){
+    const [head,...lines]=csv.trim().split(/\r?\n/).filter(l=>l&&l[0]!=='#');
+    if(!head)return null;
+    const keys=head.split(','),cols=(code==='iem'?['day','max_temp_f','min_temp_f','precip_in','snow_in']:['date','tmax','tmin','prcp','snow']).map(k=>keys.indexOf(k));
+    if(cols[0]<0)return null;
+    const rows=lines.map(l=>{const cells=l.split(',');return cols.map(i=>cells[i])});
+    return summarize(code,rows,until);
+  }
+  function acisSeries(id,sid,x,until){
+    if(!x?.data?.length||!matchesIdentity(x.meta,sid))throw Error('No matching ACIS history for '+sid);
+    const area=reference(id).area;
+    if(sid!==id&&sid!==area)throw Error('Unexpected climate area');
+    return summarize(sid===id?'acis':'area',selectedRows(x.data,sid),until);
+  }
+  const choices=['auto','airport','area','loaded'];
+  function modeFor(id,requested){
+    if(!choices.includes(requested))return 'auto';
+    return requested==='area'&&!reference(id).area?'auto':requested;
+  }
+  function selectSources(all,mode){
+    const order={auto:['area','acis','ghcn','iem','loaded'],airport:['acis','ghcn','iem'],area:['area'],loaded:['loaded']}[mode];
+    const selected={};
+    for(const k of elements){
+      for(const code of order){
+        const a=all[code]?.stats[k],b=selected[k]?.stats[k];
+        if(a?.days&&(!b||a.years>b.years||(a.years===b.years&&a.days>b.days)))selected[k]=all[code];
+      }
+    }
+    return selected;
+  }
+  const loadedBooks=new WeakMap();
+  function stationBook(R){
+    if(loadedBooks.has(R))return loadedBooks.get(R);
+    const g=R.grid,D=R.daily;
+    const rows=Array.from(g.dayY,(y,d)=>[OfficialCalendar.date(y,g.dayM[d],g.dayD[d]),D.Tmax[d],D.Tmin[d],(g.climateDaily?.precip||D.P)?.[d],g.cli?.snow?.[d]]);
+    const local=summarize('loaded',rows,'9999-12-31');
+    loadedBooks.set(R,local);
+    return local;
+  }
+  function chartRecords(R,days,selected){
+    const g=R.grid,D=R.daily,entries=[],unconfirmed=[];
+    const lookup=(k,d)=>selected[primary(k)]?.records[k][String(g.dayM[d]+1).padStart(2,'0')+'-'+String(g.dayD[d]).padStart(2,'0')];
+    for(const d of days){
+      const y=g.dayY[d],values=[null,D.Tmax[d],D.Tmin[d],(g.climateDaily?.precip||D.P)?.[d],g.cli?.snow?.[d]];
+      for(const [kind,[name,col]] of Object.entries(metrics)){
+        const r=lookup(kind,d);
+        const measured=number(kind,values[col]),sign=metrics[kind][2];
+        if(!r||!Number.isFinite(measured)||sign*measured<sign*r[0]||(col>=3&&measured<=0))continue;
+        const i=r[1].indexOf(y);
+        if(i<0||r[0]!==measured){
+          unconfirmed.push({d,kind,name,observed:fmt(kind,measured),record:fmt(kind,r[0]),year:r[1].at(-1),code:selected[primary(kind)].code});
+          continue;
+        }
+        const v=r[0],tie=i>0,prev=tie?{v,y:r[1][i-1]}:r[2]!=null?{v:r[2],y:r[3]}:null;
+        if(prev){
+          const at=prev.y>=g.y0&&prev.y<=g.y1?Data.dayIndex(g,prev.y,g.dayM[d],g.dayD[d]):-1;
+          prev.d=at>=0&&g.dayM[at]===g.dayM[d]&&g.dayD[at]===g.dayD[d]?at:-1;
+        }
+        entries.push({d,kind,v,tie,first:!prev,prev,label:'Record '+name.toLowerCase(),unit:col<3?'T':col===3?'P':'S',
+          margin:prev&&col<3?Math.abs(v-prev.v):NaN,code:selected[primary(kind)].code});
+      }
+    }
+    function extreme(d,k){
+      const r=lookup(k,d);
+      return {v:r?.[0]??NaN,y:r?.[1].at(-1)};
+    }
+    return {entries,extreme,unconfirmed};
+  }
+  const books=new Map();
+  async function loadBook(meta,R,loadDaily){
+    const id=meta.id;
+    if(books.has(id))return books.get(id);
+    if(books.size>=4)books.delete(books.keys().next().value);
+    const request=(async()=>{
+      const ref=reference(id);
+      try{
+        const r=await fetch('./data/'+encodeURIComponent(id)+'/records-v1.json.gz',{signal:AbortSignal.timeout(6000)});
+        if(!r.ok)throw Error();
+        const buf=await r.arrayBuffer(),gz=new Uint8Array(buf)[0]===31;
+        const packed=gz?await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).json():JSON.parse(new TextDecoder().decode(buf));
+        if(packed.version!==1||packed.id!==id||packed.area!==ref.area||packed.ghcn!==meta.ghcn)throw Error();
+        if(Object.keys(packed.sources).length){
+          // An upstream outage during the nightly build should not permanently
+          // hide a longer series that becomes available later.
+          if(packed.missing?.length&&id!=='K1P1'){
+            const retry=packed.missing.filter(s=>s===id||s===ref.area);
+            await Promise.allSettled(retry.map(async sid=>{
+              const src=acisSeries(id,sid,await series(sid,6000),OfficialCalendar.today(meta.tz));
+              packed.sources[src.code]=src;
+              packed.missing=packed.missing.filter(s=>s!==sid);
+            }));
+          }
+          return packed;
+        }
+      }catch{/* The local server and older deployments may lack a prepared index. */}
+      const until=OfficialCalendar.today(meta.tz),out={id,sources:{},missing:[]},g=R.grid;
+      const local=async()=>{
+        const csv=await loadDaily();
+        if(csv)out.sources.iem=csvSeries('iem',csv,until);
+      };
+      if(g.officialDaily?.size){
+        const rows=Array.from(g.officialDaily,([date,x])=>[date,x.tmax,x.tmin,x.prcp,x.snow]);
+        out.sources.ghcn=summarize('ghcn',rows,until);
+      }
+      await Promise.allSettled([local(),...[id,ref.area].filter(Boolean).map(async sid=>{
+        try{
+          const x=await series(sid,8000);
+          const src=acisSeries(id,sid,x,until);
+          out.sources[src.code]=src;
+        }catch{out.missing.push(sid)}
+      })]);
+      return out;
+    })();
+    books.set(id,request);
+    return request;
+  }
+  function graph(R,meta,days,book,requested){
+    const id=meta.id,ref=reference(id),mode=modeFor(id,requested);
+    const names={area:ref.area,acis:'ACIS '+id,ghcn:'NOAA '+id,iem:'IEM '+id,loaded:'Loaded station'};
+    const all={...book?.sources,loaded:stationBook(R)};
+    const selected=selectSources(all,mode);
+    const status=[];
+    if(mode!=='loaded'&&book?.missing?.length)status.push('Unavailable · '+book.missing.map(s=>s===id?'ACIS '+id:s).join(', '));
+    if(mode!=='loaded'&&book?.cached?.length)status.push('Saved data · '+book.cached.join(', '));
+    const groups=new Map();
+    for(const k of elements){
+      if(k==='snow'&&!R.grid.cli)continue;
+      const chosen=selected[k],stat=chosen?.stats[k];
+      const group=chosen?names[chosen.code]+' '+stat.first.slice(0,4)+'–'+stat.last.slice(0,4)+' ('+stat.years+' years)':'No coverage';
+      if(!groups.has(group))groups.set(group,[]);
+      groups.get(group).push(metrics[k][0]);
+    }
+    const summary=[...groups].map(([s,fields])=>fields.join(' / ')+' · '+s).join('  |  ');
+    return {...chartRecords(R,days,selected),selected,mode,names,summary,status:status.join(' · '),area:ref.area};
+  }
+
+  if(typeof module==='object'&&module.exports)module.exports={sources,reference,matchesIdentity,index,coverage,selectedRows,result,acisSeries,csvSeries,summarize,graph,modeFor,selectSources,chartRecords};
+  else window.ClimateCheck={mount,loadBook,graph,modeFor};
+
 })();

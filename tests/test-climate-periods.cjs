@@ -3,8 +3,7 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const {sources,reference,matchesIdentity,index,coverage,selectedRows,result}=vm.runInNewContext(
-  read('climate-check.js').replace('window.ClimateCheck={mount};','return {sources,reference,matchesIdentity,index,coverage,selectedRows,result};'));
+const {sources,reference,matchesIdentity,index,coverage,selectedRows,result}=require('../climate-check.js');
 const airports=read('stations.txt').split(/\r?\n/).filter(s=>/^K/.test(s)).map(line=>line.split(/\s/)[0]);
 for(const id of airports)assert.ok(reference(id).ghcn,id);
 assert.equal(reference('KPSM').start,null);

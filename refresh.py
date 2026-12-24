@@ -518,8 +518,15 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
 
     net = meta.get('net') or (f"{meta['state']}_ASOS" if meta.get('state') else None)
     if net:
-        extra('daily', 'daily.csv', 12, lambda: text(f'{IEM}/cgi-bin/request/daily.py?network={net}&stations={iem_id}&sts={years[0]}-01-01&ets={years[-1]}-12-31'
-                                                      '&var=max_temp_f,min_temp_f,precip_in,snow_in,snowd_in&format=csv', stop=stop))
+        # Keep long daily summaries even where hourly replay starts in 1991.
+        def full_daily():
+            data = text(f'{IEM}/cgi-bin/request/daily.py?network={net}&stations={iem_id}&sts=1900-01-01&ets={years[-1]}-12-31'
+                        '&var=max_temp_f,min_temp_f,precip_in,snow_in,snowd_in&format=csv', stop=stop)
+            if not data.startswith('station,day,') or len(data.strip().splitlines()) < 2:
+                raise ValueError('empty daily summaries')
+            files['fullDaily'] = True
+            return data
+        extra('daily', 'daily.csv', 12 if files.get('fullDaily') else 0, full_daily)
     ghcn, wban = (prev.get('ghcn'), prev.get('wban')) if prev.get('ghcn') else ghcn_for(icao, cache)
     if ghcn:
         extra('ghcnd', 'ghcnd.csv', 7 * 24, lambda: ghcn_trim(text(f'https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/{ghcn}.csv', timeout=600, pace_iem=False, tries=2)))
@@ -616,6 +623,8 @@ def main():
     subprocess.run(['node', os.path.join(root, 'hourly.cjs'), os.path.join(a.out, 'data')], check=True)
     import sys
     subprocess.run([sys.executable, os.path.join(root, 'seasons', 'build.py'), os.path.join(a.out, 'data')], check=True)
+    subprocess.run(['node', os.path.join(root, 'record-index.cjs'), os.path.join(a.out, 'data'),
+                    os.path.join(a.cache, 'record-series')], check=True)
     from storage import publish
     publish(a.out)
     log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in idx['stations'].items()))

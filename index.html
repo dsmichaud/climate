@@ -282,6 +282,11 @@ dialog::backdrop { background: rgba(23,35,43,.45); }
 .recordCheck .breakdown { margin-bottom:12px; }
 .recordCheck, .fig[id^=fig-cli], #fig-monthSnow { scroll-margin-top:110px; }
 .plotLinks { margin:12px 0; }
+#recordSources { font-size:13px; line-height:1.5; color:var(--muted); margin:8px 0; }
+#recordSources b { color:var(--ink); }
+#recordSources summary { color:var(--blue); cursor:pointer; }
+#recordSources p { margin:6px 0; max-width:82ch; }
+#gRecords {max-width:100%}
 #dayActions:has(>a[hidden]+a[hidden]) { display:none; }
 #dayActions a[hidden] {display:none}
 
@@ -720,7 +725,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./national-extremes.js?v=2"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
-<script src="./climate-check.js?v=3"></script>
+<script src="./climate-check.js?v=4"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -6199,7 +6204,7 @@ const Charts2 = (() => {
       line('Average high', t.hi.mean.map((v) => r1(C.cT(v), 0)), alpha(HI, 0.55), { lineStyle: { width: 2, color: alpha(HI, 0.55) } }), line('Average low', t.lo.mean.map((v) => r1(C.cT(v), 0)), alpha(LO, 0.55), { lineStyle: { width: 2, color: alpha(LO, 0.55) } }),
       line('Highest low', cv(rc.hiLo), alpha(LO, 0.5), { lineStyle: { width: 1, type: [3, 3], color: alpha(LO, 0.6) } }), line('Record low', cv(rc.lo), LO, { lineStyle: { width: 1, color: LO } })];
     se[0].markLine = todayLine();
-    const yr = (r) => (r.d >= 0 ? g.dayY[r.d] : '');
+    const yr = (r) => r.y ?? (r.d >= 0 ? g.dayY[r.d] : '');
     const option = base({ xAxis: dayAxis(), yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 11, formatter: `{value}${C.tU()}` } }), series: se,
       tooltip: Object.assign(tipBase(), { formatter: (ps) => { const i = dataIdx(ps); return tip.head(C.doyLong(i)) + tip.row(HI, 'Record high', `${C.fT(rc.hi[i].v)} (${yr(rc.hi[i])})`) + tip.row(alpha(HI, 0.5), 'Lowest high', `${C.fT(rc.loHi[i].v)} (${yr(rc.loHi[i])})`)
         + tip.row(alpha(LO, 0.5), 'Highest low', `${C.fT(rc.hiLo[i].v)} (${yr(rc.hiLo[i])})`) + tip.row(LO, 'Record low', `${C.fT(rc.lo[i].v)} (${yr(rc.lo[i])})`) + tip.note('Click for this date in every year'); } }) });
@@ -6468,11 +6473,12 @@ const Charts2 = (() => {
     return {series,notes:k=>(hits.get(k)||[]).map(h=>tip.row(colors[h.kind],h.description,'◆')).join(''),
       text:k=>(hits.get(k)||[]).map(h=>h.text).join(' · ')};
   }
-  function cliTemp(R, days, N, records=Analysis4.recordsSet(R,days)) {
+  function cliTemp(R, days, N, records=Analysis4.recordsSet(R,days),reference) {
     const g = R.grid, D = R.daily, rec = A2.records(R).daily, lab = dayLabels(g, days), cv = (v) => (isNaN(v) ? null : r1(C.cT(v), 0));
     const nh = days.map((d) => cv(N.hi[g.dayDoy[d]])), nl = days.map((d) => cv(N.lo[g.dayDoy[d]]));
     // The 365-day normals share February 28 with leap day. Record extremes must not.
     function standing(d, kind) {
+      if(reference)return reference.extreme(d,kind);
       if (g.dayM[d] !== 1 || g.dayD[d] !== 29) return rec[kind][g.dayDoy[d]];
       const high = kind === 'hi', series = high ? D.Tmax : D.Tmin;
       let best = {v:NaN, d:-1};
@@ -6505,7 +6511,7 @@ const Charts2 = (() => {
         return tip.head(dateLong(g,d)) + tip.row(depColor(dep[k]), 'Observed', `${C.fT(e.hi)} / ${C.fT(e.lo)}`)
           + tip.note(e.source)
           + tip.row('#6f9f5d', `Normal (${N.src})`, `${C.fT(N.hi[i])} / ${C.fT(N.lo[i])}`) + tip.note(`Daily mean ${isNaN(dep[k]) ? '–' : `${dep[k] >= 0 ? '+' : '−'}${Math.abs(C.cdT(dep[k])).toFixed(0)}°`} versus normal`)
-          + tip.row(alpha(HI, 0.75), 'Record high', `${C.fT(highs[k].v)} (${yr(highs[k])})`) + tip.row(alpha(LO, 0.75), 'Record low', `${C.fT(lows[k].v)} (${yr(lows[k])})`)
+          + tip.row(alpha(HI, 0.75), 'Record high', yr(highs[k])?`${C.fT(highs[k].v)} (${yr(highs[k])})`:'–') + tip.row(alpha(LO, 0.75), 'Record low', yr(lows[k])?`${C.fT(lows[k].v)} (${yr(lows[k])})`:'–')
           + marks.notes(k) + tip.note('Click the chart or tap here to open this day');
       } }) });
     return { option, table: { cols: ['Date', `High (${C.tU()})`, `Low (${C.tU()})`, 'Normal high', 'Normal low', 'Departure of mean', 'Record high', 'Record low', 'Daily source','Station records'],
@@ -7190,11 +7196,11 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Period', `Rain (${C.pU()})`, `Snow, liquid (${C.pU()})`, `Mixed (${C.pU()})`], rows: labels.map((l, i) => [l, r1(C.cP(blk[i][1]), 2), r1(C.cP(blk[i][2]), 2), r1(C.cP(blk[i][3]), 2)]) }, height: 290, summary: { sn, liq, ratio } };
   }
   /** Month page: daily snowfall (daily report), liquid in snow hours and snow depth. */
-  function monthSnow(R, y, m) {
+  function monthSnow(R, y, m, records) {
     const g = R.grid, cli = g.cli, sh = g.precipShift || 0, days = []; for (let d = Data.dayIndex(g, y, m, 1); d < Data.dayIndex(g, y, m + 1, 1); d++) if (d >= 0 && d < g.nDays) days.push(d);
     const liq = days.map((d) => { let s2 = 0; for (let k = 0; k < 24; k++) { const h = d * 24 + k, p = g.P[h + sh], t = g.ptype[h + sh]; if (p > 0 && (t === 2 || t === 3)) s2 += p; } return s2; });
     const lab = days.map((d) => String(g.dayD[d]));
-    const marks=Charts2.recordMarks(days,A4.recordsSet(R,days),['snow'],v=>r1(C.cP(v),1));
+    const marks=Charts2.recordMarks(days,records||A4.recordsSet(R,days),['snow'],v=>r1(C.cP(v),1));
     const option = base({ xAxis: { type: 'category', data: lab, axisLabel: { color: MUTED, fontSize: 10 }, axisLine: { lineStyle: { color: RULE } } }, grid: { left: 6, right: 6, top: 44, bottom: 6, containLabel: true },
       yAxis: [valAxis({ min: 0, axisLabel: { color: MUTED, fontSize: 10, formatter: `{value} ${C.pU()}` } }), valAxis({ min: 0, splitLine: { show: false }, axisLabel: { color: MUTED, fontSize: 10, formatter: `{value} ${C.pU()}` } })],
       series: [{ name: 'Snowfall (daily report)', type: 'bar', data: days.map((d) => (cli && cli.snow[d] > 0 ? r1(C.cP(cli.snow[d]), 1) : null)), itemStyle: { color: '#2e4a9e' }, barWidth: '60%' },
@@ -7524,7 +7530,7 @@ const Pages = (() => {
       + `<p class="pnav">${pm.getUTCFullYear() >= g.y0 ? `<a href="${UI.link(navL(pm))}">◀ ${C.MONTHS[pm.getUTCMonth()]} ${pm.getUTCFullYear()}</a>` : '<span></span>'}<a href="${UI.link(`h/${y}`)}">${y}</a><a href="${UI.link(`m/${m + 1}`)}">${mn} climate</a>${nm.getUTCFullYear() <= g.y1 ? `<a href="${UI.link(navL(nm))}">${C.MONTHS[nm.getUTCMonth()]} ${nm.getUTCFullYear()} ▶</a>` : '<span></span>'}</p>`
       + tiles([hot >= 0 && ['Highest', C.fT(D.Tmax[hot]), dayLink(hot, shortDate(hot))], cold >= 0 && ['Lowest', C.fT(D.Tmin[cold]), dayLink(cold, shortDate(cold))],
         gust >= 0 && ['Peak gust', C.fS(X2.gust[gust], 0), dayLink(gust, shortDate(gust))], ['Wet days', String(days.filter((d) => D.type[d] > 0).length), 'at least 0.04 in'],
-        ['Thunderstorm days', String(days.filter((d) => X2.thunderH[d] > 0).length), ''], ['Record highs set or tied', String(A4.recordsSet(R,days).filter(r=>r.kind==='hi').length), 'for the dates in this month']]);
+        ['Thunderstorm days', String(days.filter((d) => X2.thunderH[d] > 0).length), ''], ['Record highs set or tied', `<span id="graphHighCount"></span>`, 'selected record period']]);
     const rows = days.map((d) => {
       const i = g.dayDoy[d], toks = new Set(); for (let k = 0; k < 24; k++) { const w = g.wxs[d * 24 + k]; if (w) w.split(/\s+/).forEach((x) => x && toks.add(x.replace(/^[-+]/, ''))); }
       return [dayLink(d, `${C.MON[m]} ${g.dayD[d]}`), C.fT(D.Tmax[d]), C.fT(D.Tmin[d]), isNaN(D.Tmax[d]+D.Tmin[d]+N.hi[i]+N.lo[i]) ? '–' : `${sign(C.cdT((D.Tmax[d] + D.Tmin[d]) / 2 - (N.hi[i] + N.lo[i]) / 2), 0)}°`,
@@ -8407,7 +8413,9 @@ const Pages = (() => {
     const lastD = lastDataDay(R);
     const st = ui.state.gr || (ui.state.gr = UI.getState('gr') || { view: 'last30', mode: 'calendar', year: g.dayY[lastD], month: g.dayM[lastD], norm: UI.state.settings.norm, acc: 'precip', years: null });
     if (opts.view) { st.view = opts.view; if (opts.year != null) st.year = opts.year; if (opts.month != null) st.month = opts.month; if (opts.mode) st.mode = opts.mode; } else st.view = 'last30';
-    UI.setState('gr', { mode: st.mode, norm: st.norm, acc: st.acc, years: st.years });
+    st.recordMode=UI.state.route.recordMode||'auto';
+    st.recordStation=meta.id;
+    UI.setState('gr', { mode: st.mode, norm: st.norm, acc: st.acc, years: st.years, recordMode:st.recordMode });
     const N0 = st.norm === 'nws' && R._nws ? R._nws : stationNormals(R), Nsta = stationNormals(R);
     // days in view
     let days = [], title = '';
@@ -8421,7 +8429,28 @@ const Pages = (() => {
     const sTot = g.cli && days.filter(d=>Number.isFinite(g.cli.snow[d])).length>=.9*days.length && days.length ? days.reduce((a, d) => a + (isNaN(g.cli.snow[d]) ? 0 : g.cli.snow[d]), 0) : NaN, sNor = g.cli ? days.reduce((a, d) => a + (Nsta.snow[g.dayDoy[d]] || 0), 0) : NaN;
     const above = valid.filter((d) => (D.Tmax[d] + D.Tmin[d]) / 2 > (N0.hi[g.dayDoy[d]] + N0.lo[g.dayDoy[d]]) / 2).length;
     // records set or tied, with the record that stood before
-    const recs = A4.recordsSet(R, days);
+    const loadedRecords=A4.recordsSet(R,days);
+    const graph=window.ClimateCheck?.graph?.(R,meta,days,UI.state.route.recordBook,st.recordMode);
+    const recs=graph?.entries??loadedRecords;
+    const referenceText=graph?.summary||`Station · ${g.y0}–${g.y1}`;
+    const sourceName=k=>graph?.names[graph.selected[k]?.code]||'Station';
+    const recordMenu=graph?`<label class="tsel">Record period <select id="gRecords">
+      <option value="auto">Longest available</option>
+      <option value="airport">Full airport history</option>
+      ${graph.area?`<option value="area">NWS area · ${esc(graph.area)}</option>`:''}
+      <option value="loaded">Loaded · ${g.y0}–${g.y1}</option>
+    </select></label>`:'';
+    const flagged=graph?.unconfirmed||[];
+    const unmatched=flagged.length?`<details class="recordDifferences"><summary>${flagged.length} unconfirmed record comparison${flagged.length===1?'':'s'}</summary>
+      <p>These observations match or exceed a standing extreme, but the selected source has a different value or no reading on that date. They have no record diamond.</p>
+      ${table(['Day','Field','Observed','Standing record','Source'],flagged.map(r=>[dayLink(r.d,shortDate(r.d)),r.name,r.observed,r.record+' ('+r.year+')',esc(graph.names[r.code])]))}</details>`:'';
+    const referenceNote=`<div id="recordSources" aria-live="polite">
+      <div><b>Daily records</b> · ${esc(referenceText)}</div>
+      ${graph?.status?`<div>${esc(graph.status)}</div>`:''}
+      <details><summary>How are records selected?</summary>
+      <p>Longest available compares the number of years with readings for each measurement, then the number of days. Full airport history excludes area series. Loaded uses only the displayed station years. Area histories may include earlier observing sites. IEM airport identifiers can also span station moves.</p>
+      <p>Each measurement uses one history. Record lines use the selected series. Diamonds require both the date and the value to match a standing record there. Missing or conflicting observations do not earn a diamond. These comparisons leave station bars, normals, rankings and running totals unchanged.</p>
+      </details>${unmatched}</div>`;
     // ranks: the shared method (temperature departure and totals over the same span in every year)
     let spans;
     if (st.view === 'year') spans = A4.yearSpans(R, st.mode, st.year, lastD);
@@ -8433,24 +8462,25 @@ const Pages = (() => {
       + tiles([['Average high', C.fMeanT(hi), `normal ${C.fMeanT(nhi)}${dep(hi, nhi)}`], ['Average temperature', C.fMeanT((hi + lo) / 2), `normal ${C.fMeanT((nhi + nlo) / 2)}${dep((hi + lo) / 2, (nhi + nlo) / 2)}`],
         ['Average low', C.fMeanT(lo), `normal ${C.fMeanT(nlo)}${dep(lo, nlo)}`], ['Precipitation', C.fP(pTot, 2), `normal ${C.fP(pNor, 2)} (${pNor > 0 ? Math.round(pTot / pNor * 100) : '–'}%)`],
         g.cli && ['Snowfall', C.fP(sTot, 1), `normal ${C.fP(sNor, 1)}`], ['Days warmer than normal', `${above} of ${valid.length}`, `${valid.length - above} cooler`],
-        ['Daily records set or tied', `${recs.length}`, recs.length ? 'listed below' : `for the ${R.period[0]} to ${R.period[1]} record loaded`],
+        ['Daily records set or tied', `${recs.length}`, recs.length ? 'listed below' : 'selected record period'],
         ['Rank', rT ? A4.rankText(rT, 'warmest', 'coldest') : '–', rP ? A4.rankText(rP, 'wettest', 'driest') + ' comparable periods' : '']]) + '</div>'
       + A4.precipMethod(R, RKg, days)
       + (st.view === 'year' ? periodNote(R, Date.UTC(MODES[st.mode].m ? st.year - 1 : st.year, MODES[st.mode].m, 1), Date.UTC(MODES[st.mode].m ? st.year : st.year + 1, MODES[st.mode].m, 1) - 864e5, st.mode === 'calendar' ? 'year' : st.mode === 'water' ? 'water year' : 'snow season')
         : st.view === 'month' ? periodNote(R, Date.UTC(st.year, st.month, 1), Date.UTC(st.year, st.month + 1, 1) - 864e5, 'month') : '')
       + (recs.length ? `<h3 class="sub">Daily records set or tied</h3>${table(['Date', 'Record', 'Value', 'Previous record', 'Margin'], recs.map((r) => {
           const fv = (x) => (r.unit === 'T' ? C.fT(x) : r.unit === 'S' ? C.fP(x, 1) : C.fP(x, 2));
-          return [dayLink(r.d, shortDate(r.d)), r.label, fv(r.v), r.first ? 'none earlier in the record' : `${fv(r.prev.v)} in ${dayLink(r.prev.d, String(r.prev.y))}`, r.first ? '' : r.tie ? 'tied' : r.unit === 'T' ? `broken by ${r.margin}°` : 'broken'];
-        }))}<p class="pnote">Records are for the ${R.period[0]} to ${R.period[1]} record loaded; earlier history at the station is not included.</p>` : '');
+          return [dayLink(r.d, shortDate(r.d)), r.label, fv(r.v), r.first ? 'none earlier in the record' : `${fv(r.prev.v)} in ${r.prev.d>=0?dayLink(r.prev.d,String(r.prev.y)):String(r.prev.y)}`, r.first ? '' : r.tie ? 'tied' : r.unit === 'T' ? `broken by ${r.margin}°` : 'broken'];
+        }))}<p class="pnote">${esc(referenceText)}</p>` : '');
     const yrsAvail = []; for (let y = g.dayY[lastD] + (st.mode !== 'calendar' && st.view === 'year' && g.dayM[lastD] >= MODES[st.mode].m && MODES[st.mode].m ? 1 : 0); y >= g.y0 + (st.view === 'year' && st.mode !== 'calendar' ? 1 : 0); y--) yrsAvail.push(y);
     const ctl = `<div class="ctl gctl"><span class="seg">${[['last30', 'Last 30 days'], ['month', 'Monthly'], ['year', 'Yearly']].map(([v, t]) => `<button type="button" class="tbtn ${st.view === v ? 'on' : ''}" data-gv="${v}">${t}</button>`).join('')}</span>
       ${st.view !== 'last30' ? `<label class="tsel">Year <select id="gYear">${yrsAvail.map((y) => `<option value="${y}" ${y === st.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>` : ''}
       ${st.view === 'month' ? `<label class="tsel">Month <select id="gMonth">${C.MONTHS.map((mn, k) => `<option value="${k}" ${k === st.month ? 'selected' : ''}>${mn}</option>`).join('')}</select></label>` : ''}
       ${st.view === 'year' ? `<span class="seg">${Object.entries(MODES).map(([k, v]) => `<button type="button" class="tbtn ${st.mode === k ? 'on' : ''}" data-gm="${k}">${v.label}</button>`).join('')}</span>` : ''}
-      <label class="tsel">Normals <select id="gNorm"><option value="station" ${st.norm === 'station' ? 'selected' : ''}>This record’s averages</option><option value="nws" ${st.norm === 'nws' ? 'selected' : ''}>NWS 1991–2020 normals</option></select></label>
+      ${recordMenu}<label class="tsel">Normals <select id="gNorm"><option value="station" ${st.norm === 'station' ? 'selected' : ''}>This record’s averages</option><option value="nws" ${st.norm === 'nws' ? 'selected' : ''}>NWS 1991–2020 normals</option></select></label>
       <span class="muted" id="gNote">${st.norm === 'nws' && !R._nws ? 'Loading NWS normals' : ''}</span></div>`;
     const head = pageHead(`Climate graphs for ${esc(meta.id)}`, `Daily temperatures against the normal range and records, departures from normal, and running precipitation${g.cli ? ' and snowfall' : ''} totals against normal, in the style of the NWS climate graphs. Choose the last 30 days, a month or a year (calendar, water or snow season), and compare running totals across years.`);
-    UI.reg('cliTemp', () => C2.cliTemp(R, days, N0, recs));
+    UI.reg('cliTemp', () => C2.cliTemp(R, days, N0, recs, graph));
+    if(st.view==='month'&&g.cli)UI.reg('monthSnow',()=>Charts4.monthSnow(R,st.year,st.month,recs));
     UI.reg('cliDep', () => C2.cliDeparture(R, days, N0));
     UI.reg('cliP', () => C2.cliCumulative(R, days, rec.precipArr, N0.p, 'precip', undefined, recs));
     if (g.cli) UI.reg('cliS', () => C2.cliCumulative(R, days, g.cli.snow, Nsta.snow, 'snow', g.cli.depth, recs));
@@ -8464,12 +8494,12 @@ const Pages = (() => {
     const yChecks = acc ? [...acc.byYear.keys()].sort((a, b) => b - a).map((y) => `<label class="chk"><input type="checkbox" value="${y}" ${accYears.includes(y) ? 'checked' : ''}>${y}</label>`).join('') : '';
     const plots=[['cliTemp','Temperature'],['cliDep','Departure'],['cliP','Precipitation'],...(g.cli?[['cliS','Snowfall']]:[])];
     const jumps=`<nav class="pnav plotLinks" aria-label="Jump to graph">${plots.map(([k,v])=>`<a href="#fig-${k}" data-scroll>${v}</a>`).join('')}<button type="button" class="linkbtn" id="reviewRecords">Check records</button></nav>`;
-    const body = ctl + jumps + statsHtml
-      + UI.h.figure('cliTemp', `Daily temperatures, ${title}`, `Bars show the day’s high and low, using NOAA daily values when available. IEM daily values and then hourly estimates fill gaps. Diamonds mark station records set or tied (red high, blue low, orange warm low, teal cold high) to the nearest °F in ${g.y0}–${g.y1}. Gray indicates a missing normal. Tap a day to open it.`, { height: 380 })
+    const body = ctl + referenceNote + jumps + statsHtml
+      + UI.h.figure('cliTemp', `Daily temperatures, ${title}`, `Bars show the day’s high and low, using NOAA daily values when available. IEM daily values and then hourly estimates fill gaps. Diamonds mark records set or tied (red high, blue low, orange warm low, teal cold high) to the nearest °F. Highs · ${esc(sourceName("hi"))}. Lows · ${esc(sourceName("lo"))}. Gray indicates a missing normal. Tap a day to open it.`, { height: 380 })
       + '<section class="thresholds-section" aria-label="Temperature thresholds"><h2>Temperature thresholds</h2><div id="thresholdPlot" aria-live="polite">Loading threshold plot…</div></section>'
       + UI.h.figure('cliDep', `Departure from normal, ${title}`, 'Daily mean temperature minus the normal daily mean, with a 7-day running mean.', { height: 260 })
-      + UI.h.figure('cliP', `Precipitation, ${title}`, `Green diamonds mark daily precipitation records set or tied. Daily precipitation (bars, colored by type) and the running total (green) against the normal running total (dashed). Normals: ${N0.src}.`, { height: 300 })
-      + (g.cli ? UI.h.figure('cliS', `Snowfall, ${title}`, 'Purple diamonds mark daily snowfall records set or tied. Daily snowfall (bars), the running total against normal (dashed), and snow depth (gray), from the NWS daily climate report.', { height: 300 }) : '')
+      + UI.h.figure('cliP', `Precipitation, ${title}`, `Green diamonds mark daily precipitation records set or tied · ${esc(sourceName("p"))}. Daily precipitation (bars, colored by type) and the running total (green) against the normal running total (dashed). Normals: ${N0.src}.`, { height: 300 })
+      + (g.cli ? UI.h.figure('cliS', `Snowfall, ${title}`, `Purple diamonds mark daily snowfall records set or tied · ${esc(sourceName("snow"))}. Daily snowfall (bars), the running total against normal (dashed), and snow depth (gray), from the NWS daily climate report.`, { height: 300 }) : '')
       + `<h2 class="sub2">Compare years</h2>` + prose(`Running totals through the ${MODES[accMode].label.toLowerCase()} for the years you pick, against the average of complete years (dashed) and the highest and lowest running totals on record (gray band). ${st.view !== 'year' ? 'Switch to the yearly view to use water years or snow seasons.' : ''}`)
       + `<div class="ctl"><label class="tsel">Variable <select id="gAcc">${accVars.map(([k, t]) => `<option value="${k}" ${k === st.acc ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><div class="ctl accy">${yChecks}<button type="button" class="tbtn" id="gAccGo">Update</button></div>`
       + (acc ? UI.h.figure('cliAcc', `${acc.title}, ${MODES[accMode].label.toLowerCase()}`, `${acc.complete.length} complete years make up the normal and the range.`, { height: 380 }) : prose('No data for this variable.'));
@@ -8479,7 +8509,19 @@ const Pages = (() => {
       $$('[data-ev]').forEach(a=>a.addEventListener('click',()=>{Pages3.state.evSel=+a.dataset.ev;}));
     }
     mountThresholds(R,meta,st,days);
-    const checker=window.ClimateCheck?.mount(document.querySelector('#fig-cliTemp'),R,meta,days,()=>Data.repoText(meta.id,'daily.csv'),recs,{route:UI.link});
+    const highCount=$('#graphHighCount');
+    if(highCount)highCount.textContent=String(recs.filter(r=>r.kind==='hi').length);
+    const recordSelect=$('#gRecords');
+    if(recordSelect){
+      recordSelect.value=graph.mode;
+      recordSelect.onchange=()=>{
+        const h=location.hash.split('?')[0],query=new URLSearchParams(location.hash.split('?')[1]);
+        query.set('records',recordSelect.value);
+        history.replaceState(null,'',h+'?'+query);
+        UI.rerender();
+      };
+    }
+    const checker=window.ClimateCheck?.mount(document.querySelector('#fig-cliTemp'),R,meta,days,()=>Data.repoText(meta.id,'daily.csv'),loadedRecords,{route:UI.link,graph});
     const review=$('#reviewRecords');
     review.hidden=!checker;
     review.onclick=()=>{checker.open=true;checker.scrollIntoView({block:'start'})};
@@ -10940,6 +10982,17 @@ const UI = (() => {
       } else {
         const e = await ensureStation(r.id, r.y0, r.y1);
         if (state.route !== r) return;
+        const graphRoute=r.page==='graphs'||(r.page==='h'&&[1,2].includes(r.args.length))||['hw','hs'].includes(r.page);
+        if(graphRoute&&window.ClimateCheck?.loadBook){
+          const previous=Pages.state.gr;
+          const requested=hashQuery().get('records')||getState('gr')?.recordMode||(previous?.recordStation===r.id?previous.recordMode:'auto');
+          r.recordMode=ClimateCheck.modeFor(r.id,requested);
+          if(r.recordMode!=='loaded'){
+            try{r.recordBook=await ClimateCheck.loadBook(e.meta,e.R,()=>Data.repoText(r.id,'daily.csv'))}
+            catch{r.recordMode='loaded';toast('Record histories unavailable. Using loaded years.')}
+            if(state.route!==r)return;
+          }
+        }
         if (e.R.period[0] !== r.y0 || e.R.period[1] !== r.y1) {
           // only part of the requested period exists: show the years that do, everywhere
           const [pa, pb] = e.R.period, asked = r.y0; state.period = [pa, pb]; r.y0 = pa; r.y1 = pb; if (asked <= FULL_FROM) e.notified = true;
