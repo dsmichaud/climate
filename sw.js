@@ -1,9 +1,9 @@
 /* Station Climate offline support: the app shell, chart library and map library are cached so the app opens
    without a connection; station data are cached by the app itself (IndexedDB), and files prepared
    by the nightly GitHub step are kept here too. Map tiles, radar and live data always come from the network. */
-const VERSION = 'station-climate-pages-v17';
+const VERSION = 'station-climate-pages-v18';
 const DATA_CACHE = 'station-climate-pages-v1-data';
-const SHELL = ['./climate-check.js?v=1', './', './index.html', './observation-snapshots.js?v=1', './regional-extremes.js?v=3', './national-extremes.js?v=2', './station-weather.js?v=1', './station-place-search.js?v=1', './station-history.js?v=2', './station-time-compare.js?v=1', './record-finder.js?v=4', './record-finder.css?v=1', './event-replay.js?v=14', './replay-lanes.css?v=1', './nws-search.js?v=13', './nws-search.css?v=1', './live-stations.js?v=14', './station-symbols.js?v=1', './station-model.js?v=14', './station-symbols-license.txt', './thresholds.js?v=1', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-512.png'];
+const SHELL = ['./climate-check.js?v=2', './', './index.html', './observation-snapshots.js?v=1', './regional-extremes.js?v=3', './national-extremes.js?v=2', './station-weather.js?v=1', './station-place-search.js?v=1', './station-history.js?v=2', './station-time-compare.js?v=1', './record-finder.js?v=4', './record-finder.css?v=1', './event-replay.js?v=14', './replay-lanes.css?v=1', './nws-search.js?v=13', './nws-search.css?v=1', './live-stations.js?v=14', './station-symbols.js?v=1', './station-model.js?v=14', './station-symbols-license.txt', './thresholds.js?v=1', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith('station-climate-pages-') || k === 'sc-v3.0.0' || k === 'sc-v3.0.0-data') && k !== VERSION && k !== DATA_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

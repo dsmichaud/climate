@@ -25,7 +25,11 @@ function play(){
  if(timer){stop();return}
  if(+$('clock').value>=+$('clock').max)move(0);
  $('play').textContent='Ⅱ Pause';
- timer=setInterval(()=>{if(window.StormImages?.waiting)return;move(+$('clock').value+1);if(+$('clock').value>=+$('clock').max){stop();save()}},+$('speed').value)
+ timer=setInterval(()=>{
+  const i=+$('clock').value,end=+$('clock').max;
+  move(i>=end?0:Math.min(end,i+(window.StormImages?.stride(60)||1)));
+  if(+$('clock').value>=end&&!$('repeatPlay').checked)stop();
+ },+$('speed').value)
 }
 function move(i){$('clock').value=i;draw();if(!timer)save()}
 function save(){
@@ -180,7 +184,7 @@ function recap(){
  const summary=EventNarrative.summarize({id,series:rows,near,start,end,anchor,context:inMatch});
  EventNarrative.render($('recapBody'),summary,m=>{
   stop();$('field').value=m.key;move(Math.ceil((m.ts-base)/3600000));
-  $('stamp').scrollIntoView({block:'center'})
+  $('map').scrollIntoView({block:'center'})
  })
 }
 $('interval').onclick=()=>{inMatch=!inMatch;recap()};

@@ -562,10 +562,15 @@ def add_storm_reader(html):
     if any(marker not in html for marker in ('ReplayPlots.draw(', 'ReplayPlots.setup()', 'ReplayPlots.layout', 'id="plotStyle"')):
         raise ValueError('Check the station plot hooks in the 1993 replay template')
     # Reuse the decoded 1993 archive already embedded in the standalone viewer.
-    return (html.replace('<div class=split>', '<link rel="stylesheet" href="../stories/imagery.css?v=2"><link rel="stylesheet" href="../stories/briefing.css"><div id="stormImages"></div><div id="nwsPanel"></div><div class=split>', 1)
+    return (html.replace('<div class=split>', '<link rel="stylesheet" href="../stories/imagery.css?v=3"><link rel="stylesheet" href="../stories/briefing.css"><div id="stormImages"></div><div id="nwsPanel"></div><div class=split>', 1)
             .replace('function replay(){', 'function replay(){window.NwsReader?.tick(Date.UTC(1993,2,7,0,+document.getElementById("clock").value));', 1)
-            .replace('timer=setInterval(()=>{set(', 'timer=setInterval(()=>{if(window.StormImages?.waiting)return;set(', 1)
-            .replace('</html>', '<script src="../stories/imagery.js?v=2"></script><script src="../stories/briefing.js"></script><script>window.NwsReader?.start({id:"storm93"},stop,D.docs);replay()</script></html>'))
+            .replace('<div class="row spread"><h2 id=stamp></h2><div class=row>', '<div class="replayDock" role="group" aria-label="Replay controls"><div class="dockLine"><h2 id=stamp></h2><div id=transport>', 1)
+            .replace('id=next>+1 h</button></div></div>', 'id=next>+1 h</button><select id="speed" aria-label="Replay speed"><option value="1400">Slow</option><option value="600" selected>1×</option><option value="350">2×</option><option value="160">5×</option></select></div><label class="repeat"><input id="repeatPlay" type="checkbox"> Loop</label></div>', 1)
+            .replace('id=clock aria-label="Replay time">', 'id=clock aria-label="Replay time"></div>', 1)
+            .replace("set(+$('clock').value+30);if(+$('clock').value>=12959)stop()},600)",
+                     "let t=+$('clock').value;set(t>=12959?0:t+30*(window.StormImages?.stride(30)||1));if(+$('clock').value>=12959&&!$('repeatPlay').checked)stop()},+$('speed').value)",1)
+            .replace("$('play').onclick=()=>", "$('speed').onchange=()=>{if(timer){stop();$('play').click()}};$('play').onclick=()=>",1)
+            .replace('</html>', '<script src="../stories/imagery.js?v=3"></script><script src="../stories/briefing.js"></script><script>window.NwsReader?.start({id:"storm93"},stop,D.docs);replay()</script></html>'))
 
 
 def main():

@@ -7,18 +7,18 @@ function extract(a,b){
   assert.ok(start>0&&end>start);
   return html.slice(start,end);
 }
-const C={cT:x=>x,cdT:x=>x,tU:()=>'°F'};
+const C={cT:x=>x,cdT:x=>x,cP:x=>x,pU:()=>"in",tU:()=>'°F'};
 const Data={dayIndex:(g,y,m,d)=>g.dayY.findIndex((v,i)=>v===y&&g.dayD[i]===d&&g.dayM[i]===m)};
 const A2={records:r=>r.records};
-const {evidence,recordsSet,cliTemp}=vm.runInNewContext([
+const {evidence,recordsSet,cliTemp,cliCumulative}=vm.runInNewContext([
   extract('const DailyEvidence =','  return {combine,fallFreeze,snowfall,temperatures};'),
   'return {temperatures};})();',
   extract('  function recordsSet(R, days)','  return { query, ordinal'),
-  extract('  function cliTemp(R, days','  function cliDeparture'),
-  '({evidence:DailyEvidence,recordsSet,cliTemp})'
+  extract('  function recordMarks(days','  function cliAccum'),
+  '({evidence:DailyEvidence,recordsSet,cliTemp,cliCumulative})'
 ].join('\n'),{C,Data,A2,OfficialCalendar:{date:(y,m,d)=>y+'-11-'+String(d).padStart(2,'0')},
   band:()=>[],dayLabels:()=>[],alpha:()=>'',line:()=>({}),base:(x={})=>({legend:{},...x}),
-  tipBase:()=>({}),valAxis:x=>x,cliAxis:()=>({}),MUTED:'',HI:'',LO:'',ymd:()=>"",r1:Math.round});
+  tipBase:()=>({}),valAxis:x=>x,cliAxis:()=>({}),MUTED:'',HI:'',LO:'',ymd:()=>"",r1:(v,d=0)=>+v.toFixed(d)});
 // Same dates and Fahrenheit precision as the Pease chart, plus one partial day.
 const g={dayY:[1999,2001,2022,2026,2026,2026,2026,2026],dayM:Array(8).fill(10),
   dayD:[23,2,4,2,4,23,24,25],y0:1999,y1:2026,nDays:8,
@@ -40,8 +40,33 @@ for(const d of [3,4,5]){
 const R={grid:g,daily:D,records:{daily,precipArr:[]}},days=[3,4,5];
 const ranks=Array.from(recordsSet(R,days)).filter(r=>r.kind==='hi');
 assert.deepEqual(ranks.map(r=>[r.v,r.prev.y,r.tie]),[[73,2001,false],[78,2022,false],[68,1999,true]]);
-const chart=cliTemp(R,days,N);
+const chart=cliTemp(R,days,N,recordsSet(R,days));
 const diamonds=chart.option.series.find(s=>s.name==='Record high set or tied').data;
 assert.deepEqual(Array.from(diamonds,x=>[...x.value,x.set]),[[0,73,true],[1,78,true],[2,68,false]]);
-assert.ok(chart.table.rows.every(r=>Number.isInteger(r[5])&&r.at(-1)==='NOAA daily'));
+assert.ok(chart.table.rows.every(r=>Number.isInteger(r[5])&&r.at(-2)==='NOAA daily'));
 console.log('PASS: daily temperature precedence, partial day, whole-degree record ties, chart and departures.');
+// Positive amounts rank at observation precision. Traces and dry days do not qualify.
+R.records.precipArr=[0,.4,1.8699999,0,1.87,.0001,0,NaN];
+g.cli={snow:[0,6,0,25.599999,0,.001,0,NaN]};
+D.type=Array(8).fill(0);
+const all=Array.from(recordsSet(R,days));
+const wet=all.filter(r=>['p','snow'].includes(r.kind));
+assert.deepEqual(wet.map(r=>[r.kind,r.d,r.v,r.tie]),[['snow',3,25.6,false],['p',4,1.87,true]]);
+const colors=new Set();
+for(const [kind,amounts,k,v] of [['precip',R.records.precipArr,1,1.87],['snow',g.cli.snow,0,25.6]]){
+ const plot=cliCumulative(R,days,amounts,[],kind,undefined,all);
+ const mark=plot.option.series.find(s=>s.symbol==='diamond');
+ colors.add(mark.itemStyle.color);
+ assert.equal(mark.data.length,1);
+ assert.deepEqual([...mark.data[0].value],[k,v]);
+ assert.equal(mark.data[0].tie,kind==='precip');
+ assert.match(plot.table.rows[k].at(-1),/Record/);
+}
+for(const m of chart.option.series.filter(s=>s.symbol==='diamond')){
+ colors.add(m.itemStyle.color);
+ if(m.name.includes('warm low'))assert.equal(m.data[0].value[1],46);
+}
+assert.equal(colors.size,6);
+D.Tmax[3]=41;
+assert.ok(recordsSet(R,days).some(r=>r.d===3&&r.kind==='loHi'));
+console.log('PASS: six distinct record markers, ties, trace amounts and dry days.');
