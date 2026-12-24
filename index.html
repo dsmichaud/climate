@@ -5707,7 +5707,7 @@ const Charts = (() => {
 
   /* ---------- UTCI ---------- */
   const fU = (u) => C.fT(u * 1.8 + 32);
-  const uDisp = (u) => (isNaN(u) ? null : r1(C.units().temp === 'C' ? u : u * 1.8 + 32));
+  const uDisp = (u) => (isNaN(u) ? null : r1(C.units().temp === 'C' ? u : u * 1.8 + 32, 0));
   function utciHourly(R, mode = 'sun') {
     const hm = R.utci[mode].hm;
     const series = hourGrid(R, (i, k) => { const v = hm[i * 24 + k]; return isNaN(v) ? null : C.UTCI_CATS[C.utciCat(v)].color; },
@@ -6180,8 +6180,8 @@ const Charts2 = (() => {
   const RP = [1.25, 1.5, 2, 3, 5, 10, 20, 25, 50, 100, 200];
   function returnPlot(R, key) {
     const am = A2.annualMax(R, key), def = am.def, vals = am.rows.map((r) => r.v), rl = Stats.returnLevels(vals, RP, { lower: !!def.lower });
-    if (!rl) return { option: base({ title: { text: 'Not enough years for a fit (8 or more needed)', left: 'center', top: 'middle', textStyle: { color: MUTED, fontSize: 13, fontWeight: 400 } }, series: [] }), table: { cols: ['Season', 'Value'], rows: am.rows.map((r) => [r.y, r1(cvU(def.unit, r.v), 2)]) } };
-    const cv = (v) => r1(cvU(def.unit, v), 2), main = rl.gev || rl.gumbel;
+    if (!rl) return { option: base({ title: { text: 'Not enough years for a fit (8 or more needed)', left: 'center', top: 'middle', textStyle: { color: MUTED, fontSize: 13, fontWeight: 400 } }, series: [] }), table: { cols: ['Season', 'Value'], rows: am.rows.map((r) => [r.y, r1(cvU(def.unit, r.v), ['T','U'].includes(def.unit)?0:2)]) } };
+    const cv = (v) => r1(cvU(def.unit, v), ['T','U'].includes(def.unit)?0:2), main = rl.gev || rl.gumbel;
     const se = [
       { name: `90% band (${rl.gev ? 'GEV' : 'Gumbel'})`, type: 'custom', silent: true, z: 1, itemStyle: { color: alpha('#9c2a6e', 0.25) }, tooltip: { show: false },
         data: main.filter((x) => isFinite(x.lo) && isFinite(x.hi)).flatMap((x) => [[x.T, cv(x.lo)], [x.T, cv(x.hi)]]),
@@ -6400,7 +6400,7 @@ const Charts2 = (() => {
     const years = new Set(); const all = entries.map((e) => { const s = A2.series(e.R, key, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); s.rows.forEach((r) => years.add(r.y)); return s; });
     const ys = [...years].sort((a, b) => a - b), def = all[0].def;
     const se = entries.map((e, k) => { const m = new Map(all[k].rows.map((r) => [r.y, r.v])); const col = STATION_COLORS[k % STATION_COLORS.length];
-      return line(e.id, ys.map((y) => { const v = m.get(y); return v == null || isNaN(v) ? null : r1(cvU(def.unit, v), 2); }), col, { symbol: 'circle', symbolSize: 5, connectNulls: false }); });
+      return line(e.id, ys.map((y) => { const v = m.get(y); return v == null || isNaN(v) ? null : r1(cvU(def.unit, v), ['T','U'].includes(def.unit)?0:2); }), col, { symbol: 'circle', symbolSize: 5, connectNulls: false }); });
     const option = base({ xAxis: { type: 'category', data: ys.map(String), axisLabel: { color: MUTED, fontSize: 10 }, axisLine: { lineStyle: { color: RULE } } }, yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 10, formatter: (v) => `${r1(v, 1)}` } }), series: se,
       tooltip: Object.assign(tipBase(), { formatter: (ps) => tip.head(String(ys[dataIdx(ps)])) + ps.map((p) => tip.row(p.color, p.seriesName, p.value == null ? '–' : `${p.value} ${unitLabel(def.unit)}`)).join('') }) });
     return { option, table: { cols: ['Year', ...se.map((s) => s.name)], rows: ys.map((y, k) => [String(y), ...se.map((s) => s.data[k])]) } };
@@ -6484,7 +6484,7 @@ const Charts2 = (() => {
   }
   /** Accumulation through a season for several years, with the normal and the record envelope. */
   function cliAccum(R, acc, years, mode) {
-    const lab = acc.order.map((i) => C.DOY_LABELS[i]), u = acc.unit, cv = (v) => (v == null || isNaN(v) ? null : r1(cvU(u, v), 2));
+    const lab = acc.order.map((i) => C.DOY_LABELS[i]), u = acc.unit, cv = (v) => (v == null || isNaN(v) ? null : r1(cvU(u, v), ['T','U'].includes(u)?0:2));
     const se = [
       { name: '_mn', type: 'line', stack: 'env', stackStrategy: 'all', data: acc.min.map(cv), symbol: 'none', lineStyle: { opacity: 0 }, silent: true },
       { name: 'Range of complete years', type: 'line', stack: 'env', stackStrategy: 'all', data: acc.max.map((v, k) => (v == null || isNaN(v) || isNaN(acc.min[k]) ? null : r1(cvU(u, v) - cvU(u, acc.min[k]), 2))), symbol: 'none', lineStyle: { opacity: 0 }, areaStyle: { color: alpha('#93a0aa', 0.22) }, silent: true },
@@ -6503,7 +6503,7 @@ const Charts2 = (() => {
   }
   /** Bars of one column of the monthly table by year, sorted by year, with the mean. */
   function tableColumn(rows, label, unit, colorFn) {
-    const ys = rows.map((r) => String(r.y)), vs = rows.map((r) => (r.v == null || isNaN(r.v) ? null : r1(cvU(unit, r.v), 2))), valid = vs.filter((v) => v != null), mean = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : NaN;
+    const ys = rows.map((r) => String(r.y)), vs = rows.map((r) => (r.v == null || isNaN(r.v) ? null : r1(cvU(unit, r.v), ['T','U'].includes(unit)?0:2))), valid = vs.filter((v) => v != null), mean = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : NaN;
     const option = base({ xAxis: { type: 'category', data: ys, axisLabel: { color: MUTED, fontSize: 10 }, axisLine: { lineStyle: { color: RULE } } }, yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 10 } }), legend: { show: false }, toolbox: { show: false },
       series: [{ name: label, type: 'bar', data: vs.map((v, k) => (v == null ? null : { value: v, itemStyle: { color: colorFn ? colorFn(rows[k].v) : '#2f6db3' } })), barWidth: '60%',
         markLine: isNaN(mean) ? undefined : { symbol: 'none', silent: true, data: [{ yAxis: r1(mean, 2) }], lineStyle: { color: MUTED, type: [5, 3] }, label: { formatter: 'mean', color: MUTED, fontSize: 10 } } }],
@@ -6777,7 +6777,7 @@ const Charts3 = (() => {
         tooltip: { trigger: 'item', formatter: (qq) => { const d = cell.get(qq.value[1] * N + qq.value[0]); return d == null ? '' : tip.head(`${C.MONTHS[g.dayM[d]]} ${g.dayD[d]}, ${g.dayY[d]}`) + tip.row(cols[qq.dataIndex], def.label, fmt(vals[d])) + tip.note('Click the chart or tap here to open this day'); } } }],
       tooltip: Object.assign(tipBase(), { trigger: 'item' }) });
     const days = []; for (let d = 0; d < g.nDays; d++) days.push(d);
-    return { option, table: { cols: ['Date', def.label], rows: days.filter((d) => !isNaN(vals[d])).map((d) => [Analysis2.ymd(g, d), r1(def.div ? C.cdT(vals[d]) : Charts2.cvU(def.unit === 'dT' ? 'T' : def.unit, vals[d]), 2)]) },
+    return { option, table: { cols: ['Date', def.label], rows: days.filter((d) => !isNaN(vals[d])).map((d) => [Analysis2.ymd(g, d), r1(def.div ? C.cdT(vals[d]) : Charts2.cvU(def.unit === 'dT' ? 'T' : def.unit, vals[d]), ['T','U','dT'].includes(def.unit)?0:2)]) },
       onClick: (p) => { const d = cell.get(Math.round(p[1]) * N + Math.round(p[0])); if (d != null) UI.go(UI.dayHash(d)); }, height: Math.max(220, years.length * 24 + 40), legendRange: [lo, hi, fmt] };
   }
   function fingerprint(R, y) {
@@ -6793,7 +6793,7 @@ const Charts3 = (() => {
       series: [{ type: 'custom', data, progressive: 0, renderItem: (p, api) => { const i = api.value(0), k = api.value(1), a = api.coord([i, k]), b = api.coord([i, k + 1]), w = api.size([1, 0])[0]; return { type: 'rect', shape: { x: a[0] - w / 2, y: Math.min(a[1], b[1]), width: w + 0.6, height: Math.abs(b[1] - a[1]) + 0.6 }, style: { fill: cols[p.dataIndex] } }; },
         tooltip: { trigger: 'item', formatter: (q) => { const d = cell.get(q.value[0]), k = q.value[1], v = val(d, k); return tip.head(`${C.MONTHS[g.dayM[d]]} ${g.dayD[d]}, ${y}, ${C.fClock(k)}`) + tip.row(cols[q.dataIndex], 'Temperature', C.fT(g.T[d * 24 + k])) + tip.note(`${v >= 0 ? '+' : '−'}${Math.abs(C.cdT(v)).toFixed(0)}° versus the average for this hour and date`); } } }],
       tooltip: Object.assign(tipBase(), { trigger: 'item' }) });
-    return { option, table: { cols: ['Date', ...hourLabels.map((h) => `${h} anomaly`)], rows: [...cell.entries()].map(([i, d]) => [Analysis2.ymd(g, d), ...hourLabels.map((_, k) => r1(C.cdT(val(d, k)), 1))]) },
+    return { option, table: { cols: ['Date', ...hourLabels.map((h) => `${h} anomaly`)], rows: [...cell.entries()].map(([i, d]) => [Analysis2.ymd(g, d), ...hourLabels.map((_, k) => r1(C.cdT(val(d, k)), 0))]) },
       onClick: (p) => { const d = cell.get(Math.round(p[0])); if (d != null) UI.go(UI.dayHash(d)); }, height: 340, range: mx };
   }
 
@@ -6977,7 +6977,7 @@ const Charts4 = (() => {
   /* ---------- ENSO ---------- */
   const PH = { nina: ['La Niña', '#3a6fb8'], neutral: ['Neutral', '#93a0aa'], nino: ['El Niño', '#c8423b'] };
   function ensoChart(E, metric) {
-    const fmt = { tdep: (v) => `${sgn(C.cdT(v))}°`, pPct: (v) => `${Math.round(v * 100)}%`, snowPct: (v) => `${Math.round(v * 100)}%`, windDep: (v) => `${sgn(C.cS(v))} ${C.sU()}` }[metric];
+    const fmt = { tdep: (v) => `${sgn(C.cdT(v), 0)}°`, pPct: (v) => `${Math.round(v * 100)}%`, snowPct: (v) => `${Math.round(v * 100)}%`, windDep: (v) => `${sgn(C.cS(v))} ${C.sU()}` }[metric];
     const conv = { tdep: (v) => C.cdT(v), pPct: (v) => v * 100, snowPct: (v) => v * 100, windDep: (v) => C.cS(v) }[metric];
     const se = ['nina', 'neutral', 'nino'].map((ph) => ({ name: PH[ph][0], type: 'bar', itemStyle: { color: PH[ph][1] }, data: E.map((s2) => { const c2 = s2.comp.find((x) => x.ph === ph); return c2 && c2.n && !isNaN(c2[metric]) ? r1(conv(c2[metric]), 2) : null; }) }));
     const base0 = metric === 'pPct' || metric === 'snowPct' ? 100 : 0;
@@ -6998,7 +6998,7 @@ const Charts4 = (() => {
   /* ---------- trend-aware return levels and Atlas 14 ---------- */
   const RPS = [2, 3, 5, 10, 20, 25, 50, 100, 200];
   function gevTrendChart(gt, def) {
-    const cv = (v) => r1(Charts2.cvU(def.unit, v), 1), ul = Charts2.unitLabel(def.unit);
+    const cv = (v) => r1(Charts2.cvU(def.unit, v), ['T','U'].includes(def.unit)?0:1), ul = Charts2.unitLabel(def.unit);
     const option = base({ xAxis: valAxis({ type: 'log', min: 2, max: 200, name: 'Return period (years)', nameLocation: 'middle', nameGap: 26, nameTextStyle: { color: MUTED, fontSize: 11 }, axisLabel: { color: MUTED, fontSize: 10 } }),
       yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 10, formatter: `{value} ${ul}` } }), grid: { left: 6, right: 16, top: 40, bottom: 30, containLabel: true },
       series: [line(`Climate of ${gt.y0}`, RPS.map((T) => [T, cv(gt.at(gt.y0, T))]), '#3a6fb8', { smooth: true }), line(`Climate of ${gt.y1}`, RPS.map((T) => [T, cv(gt.at(gt.y1, T))]), '#c8423b', { smooth: true }),
@@ -7038,7 +7038,7 @@ const Charts4 = (() => {
     const option = base({ legend: { show: false }, toolbox: { show: false }, grid: { left: 6, right: 6, top: 6, bottom: 22, containLabel: false },
       xAxis: catAxis(ys.map((r) => String(r.y)), { axisLabel: { color: MUTED, fontSize: 10, interval: (i) => ys[i].y % 20 === 0 } }), yAxis: { type: 'value', show: false, min: 0, max: 1 },
       series: [{ type: 'bar', barWidth: '100%', data: ys.map((r) => ({ value: 1, itemStyle: { color: Charts3.seqColor('temp', 0.5 + (r.t - m) / (5 * s2)) } })) }],
-      tooltip: Object.assign(tipBase(), { trigger: 'item', formatter: (q) => { const r = ys[q.dataIndex]; return tip.head(String(r.y)) + tip.row(q.color, 'Mean temperature', C.fT(r.t, 1)) + tip.note(`${sgn(C.cdT(r.t - m))}° from the record’s average`); } }) });
+      tooltip: Object.assign(tipBase(), { trigger: 'item', formatter: (q) => { const r = ys[q.dataIndex]; return tip.head(String(r.y)) + tip.row(q.color, 'Mean temperature', C.fT(r.t, 1)) + tip.note(`${sgn(C.cdT(r.t - m), 0)}° from the record’s average`); } }) });
     return { option, table: { cols: ['Year', 'Mean temperature'], rows: ys.map((r) => [r.y, r1(C.cT(r.t), 0)]) }, height: 150 };
   }
 
@@ -8432,7 +8432,7 @@ const Pages = (() => {
     const unitL = C2.unitLabel(v.unit === 'raw' ? '' : v.unit) || '';
     // precision: observations and extremes as measured (whole degrees and inches of depth, tenths of snowfall, hundredths of precipitation); averages one place more, never past two
     const baseDec = { tavg: 1, tmax: 1, tmin: 1, dew: 1, hiMax: 0, loMin: 0, precip: 2, snow: 1, depth: 0, hdd: 0, cdd: 0, gdd: 0, wind: 1, gust: 0, rho: 3 }[v.key];
-    const decOf = (avg) => { if (v.agg === 'count') return avg ? 1 : 0; let dd = baseDec == null ? 1 : baseDec; if (v.unit === 'P' && C.pU() === 'mm') dd = Math.max(0, dd - 1); return avg ? Math.min(Math.max(dd, 0) + 1, Math.max(2, dd)) : dd; };
+    const decOf = (avg) => { if (v.agg === 'count') return avg ? 1 : 0; if(v.unit==='T'||v.unit==='U')return 0; let dd = baseDec == null ? 1 : baseDec; if (v.unit === 'P' && C.pU() === 'mm') dd = Math.max(0, dd - 1); return avg ? Math.min(Math.max(dd, 0) + 1, Math.max(2, dd)) : dd; };
     const fmtD = (x, avg) => (isNaN(x) ? 'M' : v.unit === 'raw' ? (+x).toFixed(v.dec || 2) : v.agg === 'count' ? (+x).toFixed(decOf(avg)) : (v.unit === 'P' ? C2.cvU('P', x) : C2.cvU(v.unit, x)).toFixed(decOf(avg)));
     const fmt = (x) => fmtD(x, false);
     // column statistics and colors (percentile within each column)
@@ -8463,7 +8463,7 @@ const Pages = (() => {
     UI.reg('tbCol', () => (st.z ? C2.tableColumn(T.years.map((y, i) => ({ y, v: zOf(sc, T.cells[i][sc].v) })), `Standardized anomaly (z), ${cols[sc]}`, 'raw', (z) => zColor(z) || '#c7cfd5')
       : C2.tableColumn(T.years.map((y, i) => ({ y, v: T.cells[i][sc].v })), `${v.label}${v.agg === 'count' && !v.fixed ? ` ${fmtThr(v, thr)}` : ''}, ${cols[sc]}`, v.unit === 'days' ? 'raw' : v.unit, null)));
     const head = pageHead(`Monthly tables for ${esc(meta.id)}`, 'Every month of every year for one variable, in the style of the NWS NOWData monthly summaries. Cells are shaded by where they fall among all years for that month; select a column heading to rank the years, or a value to open that month.');
-    const thrInput = v.agg === 'count' && !v.fixed ? `<label class="tsel">Threshold <input id="tbThr" type="number" step="any" class="yr-in" value="${+C2.cvU(v.unit, thr).toFixed(2)}"> ${unitL}</label>` : '';
+    const thrInput = v.agg === 'count' && !v.fixed ? `<label class="tsel">Threshold <input id="tbThr" type="number" step="any" class="yr-in" value="${+C2.cvU(v.unit, thr).toFixed(v.unit==='T'?0:2)}"> ${unitL}</label>` : '';
     const body = `<div class="ctl"><label class="tsel">Variable <select id="tbVar">${vars.map((x) => `<option value="${x.key}" ${x.key === v.key ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>${thrInput}
       <button type="button" class="tbtn" id="tbGo">Show</button><span class="seg"><button type="button" class="tbtn ${st.z ? '' : 'on'}" data-z="0">Values</button><button type="button" class="tbtn ${st.z ? 'on' : ''}" data-z="1">Standardized anomalies (z)</button></span><button type="button" class="tbtn" id="tbCsv">CSV</button></div>`
       + (st.z ? prose('Each cell shows how many standard deviations the value sits above (+) or below (−) the mean of its own column: an April against all Aprils, a year against all years. Shading saturates at ±2.5; hover or tap a cell for the value itself. The Mean and Std. dev. rows give the column statistics used.') : '')
@@ -9194,10 +9194,10 @@ const Pages4 = (() => {
     const R = R_(), g = R.grid, D = R.daily, lastD = lastDataDay(R), y = g.dayY[lastD], rec = A2.records(R), t = R.temp, cards = [];
     const RK = A4.periodRanks(R, A4.yearSpans(R, 'calendar', y, lastD), y), me = RK.me, N0 = Pages.stationNormals(R);
     const yDays = A4.yearSpans(R, 'calendar', y, lastD).find((x) => x.key === y), pn = yDays ? yDays.days.reduce((a2, d) => a2 + (N0.p[g.dayDoy[d]] || 0), 0) : NaN;
-    if (!isNaN(me.tdep)) cards.push([`${y} so far`, `${sgn(C.cdT(me.tdep))}°`, `vs. normal · ${Number.isFinite(me.p) && pn > 0 ? Math.round(me.p / pn * 100) + '% normal precip.' : 'precip. unavailable'}`, UI.link(`h/${y}`)]);
+    if (!isNaN(me.tdep)) cards.push([`${y} so far`, `${sgn(C.cdT(me.tdep), 0)}°`, `vs. normal · ${Number.isFinite(me.p) && pn > 0 ? Math.round(me.p / pn * 100) + '% normal precip.' : 'precip. unavailable'}`, UI.link(`h/${y}`)]);
     const stat = (days) => { const st2 = A4.periodStat(R, days); return { t: st2.tdep, p: st2.p, pn: days.reduce((a2, d) => a2 + (N0.p[g.dayDoy[d]] || 0), 0) }; };
     const d30 = []; for (let d = Math.max(0, lastD - 29); d <= lastD; d++) d30.push(d); const s30 = stat(d30);
-    if (!isNaN(s30.t)) cards.push(['Last 30 days', `${sgn(C.cdT(s30.t))}°`, `precipitation ${C.fP(s30.p, 2)}, ${s30.pn > 0 ? Math.round(s30.p / s30.pn * 100) : '–'}% of normal`, UI.link('graphs')]);
+    if (!isNaN(s30.t)) cards.push(['Last 30 days', `${sgn(C.cdT(s30.t), 0)}°`, `precipitation ${C.fP(s30.p, 2)}, ${s30.pn > 0 ? Math.round(s30.p / s30.pn * 100) : '–'}% of normal`, UI.link('graphs')]);
     if (g.cli) { const sy = g.dayM[lastD] >= 6 ? y : y - 1, a = Data.dayIndex(g, sy, 6, 1); let s2 = 0, n = 0; for (let d = Math.max(0, a); d <= lastD; d++) { if (!isNaN(g.cli.snow[d])) s2 += g.cli.snow[d]; n += Pages.stationNormals(R).snow[g.dayDoy[d]] || 0; } if (n > 0.5 || s2 > 0) { const len=lastD-Math.max(0,a)+1, valid=g.cli.snow.subarray(Math.max(0,a),lastD+1).filter(Number.isFinite).length; if(valid>=.9*len) cards.push([`${sy}–${String(sy + 1).slice(2)} snowfall`, C.fP(s2, 1), `${n > 0 ? Math.round(s2 / n * 100) : '–'}% of normal to date`, UI.link(`hs/${sy + 1}`)]); } }
     const recs = []; for (let d = Data.dayIndex(g, y, 0, 1); d <= lastD; d++) { if (d < 0) continue; const i = g.dayDoy[d]; if (Math.round(D.Tmax[d]) === rec.daily.hi[i].v || Math.round(D.Tmin[d]) === rec.daily.lo[i].v || (rec.precipArr[d] > 0 && rec.precipArr[d] >= rec.daily.p[i].v)) recs.push(d); }
     cards.push([`Daily records in ${y}`, String(recs.length), recs.length ? `latest ${shortDate(g, recs[recs.length - 1])}` : 'none set or tied yet', UI.link(`h/${y}`)]);
@@ -9229,7 +9229,7 @@ const Pages4 = (() => {
     else {
       const P = A2.records(R).precipArr, cli = g.cli;
       const row = (x) => [dayLink(x, shortDate(g, x)), C.fT(D.Tmax[x]), C.fT(D.Tmin[x]), C.fT(D.Tdavg[x]), C.fS(D.Wavg[x]), isNaN(D.cloud[x]) ? '–' : C.fPct(D.cloud[x]), C.fP(P[x], 2), ...(cli ? [C.fP(cli.snow[x], 1)] : [])];
-      const nxt = an.next.map((n2) => `${n2.k === 1 ? 'the next day' : `${n2.k} days later`}: high ${C.fT(n2.hi)} (${sgn(C.cdT(n2.hiDep))}° versus normal), low ${C.fT(n2.lo)}, ${Math.round(n2.wet * 100)}% had precipitation`);
+      const nxt = an.next.map((n2) => `${n2.k === 1 ? 'the next day' : `${n2.k} days later`}: high ${C.fT(n2.hi)} (${sgn(C.cdT(n2.hiDep), 0)}° versus normal), low ${C.fT(n2.lo)}, ${Math.round(n2.wet * 100)}% had precipitation`);
       UI.reg('anProf', () => C4.analogProfiles(R, an));
       body += tiles([['Chosen day', shortDate(g, d), `${C.fT(D.Tmax[d])} / ${C.fT(D.Tmin[d])}`], ['Closest analog', shortDate(g, an.top[0].d), `similarity ${an.top[0].dist.toFixed(2)} (0 is identical)`], ['What came next', `${C.fT(an.next[0].hi)} high`, `next day, average of the ${an.top.length} analogs`]])
         + prose(`Across the ${an.top.length} closest of ${an.pool.toLocaleString()} candidate days, ${nxt.join('; ')}.`)
@@ -9796,7 +9796,7 @@ const Pages4 = (() => {
       UI.reg('ensoT', () => C4.ensoChart(E, 'tdep')); UI.reg('ensoP', () => C4.ensoChart(E, 'pPct')); UI.reg('ensoSc', () => C4.ensoScatter(w));
       if (R.grid.cli) UI.reg('ensoS', () => C4.ensoChart(E, 'snowPct'));
       b.innerHTML = prose(`El Niño and La Niña are warm and cool phases of the tropical Pacific that shift storm tracks worldwide. Seasons are classed by NOAA’s Oceanic Niño Index (ONI) for the same three months: El Niño at +0.5 °C or more, La Niña at −0.5 °C or less.`,
-        `In winter (December to February), La Niña seasons averaged ${sgn(C.cdT(c('nina').tdep))}° versus normal with ${Math.round(c('nina').pPct * 100)}% of normal precipitation (${c('nina').n} seasons); El Niño seasons ${sgn(C.cdT(c('nino').tdep))}° and ${Math.round(c('nino').pPct * 100)}% (${c('nino').n} seasons). The correlation between winter ONI and temperature is ${isNaN(w.rT) ? '–' : w.rT.toFixed(2)}.`,
+        `In winter (December to February), La Niña seasons averaged ${sgn(C.cdT(c('nina').tdep), 0)}° versus normal with ${Math.round(c('nina').pPct * 100)}% of normal precipitation (${c('nina').n} seasons); El Niño seasons ${sgn(C.cdT(c('nino').tdep), 0)}° and ${Math.round(c('nino').pPct * 100)}% (${c('nino').n} seasons). The correlation between winter ONI and temperature is ${isNaN(w.rT) ? '–' : w.rT.toFixed(2)}.`,
         '<p class="caveat">With 20 to 30 years there are only 6 to 10 seasons of each phase, so differences of a degree or so can be chance. Longer loads help.</p>')
         + fig('ensoT', () => C4.ensoChart(E, 'tdep'), 'Temperature departure by phase', 'Average departure from normal of seasons in each phase.', { height: 290 })
         + fig('ensoP', () => C4.ensoChart(E, 'pPct'), 'Precipitation by phase', 'Share of normal precipitation (100% is normal).', { height: 290 })
@@ -9812,7 +9812,7 @@ const Pages4 = (() => {
     let html = `<div class="ctl"><label class="tsel">Extreme <select id="rxVar">${vars.map((v) => `<option value="${v.key}" ${v.key === def.key ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label></div>`;
     if (!gt) html += prose('Not enough years for a trend-aware fit (15 or more are needed).');
     else {
-      const ul = C2.unitLabel(def.unit), cv = (v) => C2.cvU(def.unit, v).toFixed(1);
+      const ul = C2.unitLabel(def.unit), cv = (v) => C2.cvU(def.unit, v).toFixed(['T','U'].includes(def.unit)?0:1);
       UI.reg('gevT', () => C4.gevTrendChart(gt, def));
       html += prose(`A standard return-period fit assumes the climate stood still. This fit lets the typical annual extreme drift over time (a generalized extreme value distribution whose location changes linearly with the year, by maximum likelihood) and tests whether that drift is real.`,
         `For ${em(def.label.toLowerCase())}, the fitted drift is ${sgn(C2.cvU(def.unit, gt.trendPerDecade), 2)} ${ul} per decade (${pTxt(gt.p)}${gt.p < 0.05 ? ', a significant change' : ', not distinguishable from no change'}). The 50-year event is ${cv(gt.at(gt.y0, 50))} ${ul} in the climate of ${gt.y0} and ${cv(gt.at(gt.y1, 50))} ${ul} in the climate of ${gt.y1}, against ${cv(gt.stat(50))} ${ul} with no trend.`)
@@ -10502,7 +10502,7 @@ const UI = (() => {
   }
   /** Identity and tools shown at the top of every station page. */
   function stationHead(active) {
-    const m = state.meta, [a, b] = state.R.period, fav = isFav(m.id);
+    const m = state.meta, [a, b] = state.R.period, fav = isFav(m.id), pinned=savedViews().some(v=>v.href===location.hash);
     return `<div class="shead"><div class="shead-id"><a href="${link('now')}" class="snav-code">${C.esc(m.id)}</a><span class="snav-name">${C.esc(m.name || '')}</span></div>
       <div class="shead-tools">
         <details class="conf per"><summary title="Change the archive years used for statistics">Data years: ${a}–${b}</summary><div class="conf-p">
@@ -10510,6 +10510,7 @@ const UI = (() => {
             <button class="primary" type="submit">Apply</button><button type="button" class="tbtn" id="perFull">Whole record</button></form>
           <p>The whole record is loaded by default. A shorter period loads faster; records, trends, history and events then cover only those years.</p></div></details>
         <button type="button" class="starbtn" data-star="${C.esc(m.id)}" aria-pressed="${fav}" title="${fav ? 'Remove from My stations' : 'Keep this station on the home screen'}">${fav ? '★ Saved' : '☆ Save'}</button>
+        <button type="button" class="linkbtn" data-pin-view aria-pressed="${pinned}" title="Save this station page and its data years on Home in this browser">${pinned?'Unpin view':'Pin view'}</button>
         ${Pages4.badge(active)}<button type="button" class="linkbtn" data-cite title="Copy the data sources and methods behind this page">Cite</button></div></div>`;
   }
   const TAB_ICONS = { now: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
@@ -11030,6 +11031,26 @@ const UI = (() => {
 
   /* ---------- My stations, recents, and the optional service on this PC ---------- */
   const listOf = (k) => { try { const a = JSON.parse(store.get(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  // A view stores a local station route only. Keep favorites and downloads independent.
+  const savedViews=()=>listOf('sc-views').filter(v=>typeof v?.href==='string'&&
+    /^#\/[a-z0-9]{3,4}\/\d{4}-\d{4}\//i.test(v.href)&&typeof v.label==='string'&&typeof v.period==='string');
+  function changeView(href,save){
+    const views=savedViews().filter(v=>v.href!==href);
+    if(save){
+      const period=state.R.period.join('–');
+      views.unshift({href,label:document.title||state.meta.id,period});
+    }
+    const json=JSON.stringify(views);
+    store.set('sc-views',json);
+    if(store.get('sc-views')!==json){toast('Unable to save views in this browser');return}
+    const btn=$('[data-pin-view]');
+    if(btn&&location.hash===href){
+      btn.setAttribute('aria-pressed',String(save));
+      btn.textContent=save?'Unpin view':'Pin view';
+    }
+    if(!$('#welcome').hidden)drawHome(repoSeen);
+    toast(save?'Pinned to Home in this browser':'View removed from Home');
+  }
   const favs = () => listOf('sc-favs').map((x) => (typeof x === 'string' ? x : x && x.id)).filter(Boolean);
   const setFavs = (a) => store.set('sc-favs', JSON.stringify([...new Set(a)].slice(0, 60)));
   const isFav = (id) => favs().includes(id);
@@ -11078,6 +11099,10 @@ const UI = (() => {
     const f = favs(), rec = recents().filter((id) => !f.includes(id)), ready = Object.keys(rs).filter((id) => rs[id]?.years?.length && !f.includes(id) && !rec.includes(id));
     const liveIds=f.length?f:['KPSM','KCON','KDAW','KBOS'];
     let h=`<h2>${f.length?'My stations':'Stations to try'}</h2><div class="scards live-grid">${liveIds.map(id=>liveCard(id,!!f.length)).join('')}</div>${f.length?'':'<p class="pnote">A few examples to get started, not the station list. Search the U.S. and Canadian IEM station catalog above. Open a station and choose Save to make this grid yours.</p>'}`;
+    const views=savedViews();
+    if(views.length)h=`<h2>Pinned views</h2><div class="scards">${views.map(v=>`<div class="scard">
+      <a href="${C.esc(v.href)}"><span>${C.esc(v.label)}</span><small>${C.esc(v.period)}</small></a>
+      <button type="button" class="scard-x" data-remove-view="${C.esc(v.href)}" aria-label="Unpin ${C.esc(v.label)}">×</button></div>`).join('')}</div>`+h;
     if (rec.length) h += `<h2>Recently opened</h2><div class="scards">${rec.map((id) => card(id)).join('')}</div>`;
     if (ready.length) h += `<h2>Ready in the archive</h2><p class="pnote">These stations already have prepared hourly files. Other stations load their own IEM history when opened.</p><div class="scards">${ready.map((id) => card(id)).join('')}</div>`;
     if (Svc.present) h += `<p class="pnote">The Station Climate service is running on this PC. It downloads the whole record of every station in My stations, keeps it on disk and refreshes it each day, so those stations open at once.</p>`;
@@ -11219,6 +11244,10 @@ const UI = (() => {
     });
     document.addEventListener('click', (e) => {
       if (e.target.closest('#perFull')) { const r = state.route, yN = new Date().getFullYear(); if (r && state.meta) go(r.kind === 'compare' ? compareLink(r.ids, r.month, [FULL_FROM, yN]) : link([r.page, ...r.args].join('/'), state.meta.id, [FULL_FROM, yN])); return; }
+      const pin=e.target.closest('[data-pin-view]');
+      if(pin){changeView(location.hash,!savedViews().some(v=>v.href===location.hash));return}
+      const remove=e.target.closest('[data-remove-view]');
+      if(remove){changeView(remove.dataset.removeView,false);return}
       const star = e.target.closest('[data-star]'); if (star) { toggleFav(star.dataset.star); return; }
       const un = e.target.closest('[data-unfav]'); if (un) { e.preventDefault(); toggleFav(un.dataset.unfav); return; }
       const sheet = $('#navSheet');

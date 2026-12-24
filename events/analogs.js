@@ -148,7 +148,7 @@ function draw(){
  }else{
   for(let t=0;t<=4;t++){
    const v=lo+(hi-lo)*t/4;
-   g.fillText(String(+v.toFixed(hi-lo<5?2:1)),left-4,y(v)+4);
+   g.fillText(String(+v.toFixed(fields[k][1]==='°F'?0:hi-lo<5?2:1)),left-4,y(v)+4);
    g.fillStyle='#dbe6e9';g.fillRect(left,y(v),right-left,1);g.fillStyle='#466572'
   }
   ;[a,b].forEach((seq,m)=>{
