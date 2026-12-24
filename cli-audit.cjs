@@ -102,20 +102,35 @@ function audit(book,rows,calendar,byDate,hourly,status){
   }
   return {id:book.id,version:1,year,area:book.area,refs,compare,hasCLI,status,days};
 }
+// A transient connection failure must not remove a year's worth of checks.
+async function retrieve(request,id,year,calendar,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+  for(let attempt=0;;attempt++){
+    try{
+      const r=await request('https://mesonet.agron.iastate.edu/json/cli.py?station='+id+'&year='+year,{signal:AbortSignal.timeout(25000)});
+      if(!r.ok)throw Error('IEM '+r.status);
+      const {results}=await r.json();
+      if(!Array.isArray(results))throw Error('Missing results');
+      const byDate=reports(id,calendar,results);
+      if(!byDate.size&&sources[id]?.[1])throw Error('No expected CLI reports');
+      return {byDate,results};
+    }catch(e){
+      if(attempt>=3)throw e;
+      await wait(2000*2**attempt);
+    }
+  }
+}
 async function build({book,rows,dir,cache,meta,request}){
   const id=book.id,year=Number(book.until.slice(0,4))-1,calendar=clock(year,meta.tz);
   const file=path.join(cache,'cli-'+id+'-'+year+'.json.gz');
   let byDate,status='current';
   const cached=()=>reports(id,calendar,JSON.parse(z.gunzipSync(fs.readFileSync(file))));
-  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<day)byDate=cached();
-  else try{
-    const r=await request('https://mesonet.agron.iastate.edu/json/cli.py?station='+id+'&year='+year,{signal:AbortSignal.timeout(25000)});
-    if(!r.ok)throw Error('IEM '+r.status);
-    const {results}=await r.json();
-    if(!Array.isArray(results))throw Error('Missing results');
-    byDate=reports(id,calendar,results);
-    if(!byDate.size&&sources[id]?.[1])throw Error('No expected CLI reports');
-    fs.writeFileSync(file,z.gzipSync(JSON.stringify(results)));
+  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<day){
+    try{byDate=cached()}catch(e){console.warn(id,'Invalid CLI cache',e.message)}
+  }
+  if(!byDate)try{
+    const fresh=await retrieve(request,id,year,calendar);
+    byDate=fresh.byDate;
+    fs.writeFileSync(file,z.gzipSync(JSON.stringify(fresh.results)));
   }catch(e){
     console.warn(id,'CLI',e.message);
     try{byDate=cached();status='cached'}catch{byDate=new Map();status='offline'}
@@ -128,4 +143,4 @@ async function build({book,rows,dir,cache,meta,request}){
   fs.writeFileSync(path.join(dir,'report-audit.json.gz'),z.gzipSync(JSON.stringify(result)));
   console.log(id,'CLI',year,status,byDate.size,'hourly checks',Object.keys(hourly).length);
 }
-module.exports={build,audit,record,clock,boundaries,reports};
+module.exports={retrieve,build,audit,record,clock,boundaries,reports};

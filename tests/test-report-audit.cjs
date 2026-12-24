@@ -39,3 +39,19 @@ assert.equal(b.hasCLI,false);
 assert.ok(rows(b,'iem').every(x=>x.gap));
 assert.equal(rows(b,'hours')[0].left,'97°F');
 console.log('Annual comparisons, tie years, traces, gaps, identity, corrections and day boundaries passed.');
+(async()=>{
+  const {retrieve}=require('../cli-audit.cjs');
+  const waits=[];
+  let tries=0;
+  const retrieved=await retrieve(async()=>{
+    tries++;
+    if(tries===1)throw Error('fetch failed');
+    if(tries===2)return {ok:false,status:503};
+    return {ok:true,json:async()=>({results:[r]})};
+  },'KCON',2025,cal,ms=>waits.push(ms));
+  assert.deepEqual(waits,[2000,4000]);
+  assert.equal(retrieved.byDate.size,1);
+  let failures=0;
+  await assert.rejects(retrieve(async()=>{failures++;throw Error('offline')},'KCON',2025,cal,()=>{}),/offline/);
+  assert.equal(failures,4);
+})().catch(e=>{console.error(e);process.exitCode=1});

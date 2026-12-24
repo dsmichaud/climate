@@ -65,17 +65,17 @@ Of 4,745 station days across the 13 stations returning reports, 4,723 passed the
 | KDEN | 365 | 1,095 | 2 | 0 |
 | KGSP | 365 | 1,205 | 0 | 2 |
 | KMDW | 365 | 1,095 | 535 | 15 |
-| KMHT | 363 | 1,089 | 0 | 0 |
+| KMHT | 363 | 1,089 | 512 | 40 |
 | KMIA | 362 | 1,086 | 0 | 0 |
 | KMLB | 362 | 1,086 | 547 | 32 |
 | KPHX | 365 | 1,094 | 0 | 0 |
 | KPWM | 365 | 1,290 | 14 | 4 |
-| **Total** | **4,723** | **15,446** | **1,157** | **57** |
+| **Total** | **4,723** | **15,446** | **1,669** | **97** |
 
-The longest available history per field matched 14,232 of 15,446 published records by value and at least one cited year. Results describe this build and can change with archive revisions. Agreement does not certify official records.
+The longest available history per field matched 13,680 of 15,446 published records by value and at least one cited year. Results describe this build and can change with archive revisions. Agreement does not certify official records.
 
 - Concord matched on every high, low and precipitation record. All nine differences were snowfall. For example, the [January 4 bulletin](https://mesonet.agron.iastate.edu/api/1/nwstext/202501050902-KGYX-CDUS41-CLICON) gives 17.5 inches in 2003. CONthr gives 13.0 inches in 2018.
-- The longer IEM temperature files drove most discrepancies at Melbourne and Midway. Selecting MLBthr in the annual check reduced Melbourne's 579 differences to zero. The ACIS airport comparison reduced Midway's 550 to 278. Its historic 3SW observations still need separate review. Neither alternative changes the graph.
+- The longer IEM temperature files drove most discrepancies at Manchester, Melbourne and Midway. Manchester has 74 years with highs in IEM and 72 in MHTthr, although the area observations start earlier. Selecting MHTthr in the annual check eliminated all 552 differences there. Selecting MLBthr reduced Melbourne's 579 differences to zero. The ACIS airport comparison reduced Midway's 550 to 278. Its historic 3SW observations still need separate review. These audit options leave the graph settings unchanged.
 - K1P1, KBVY, KDAW, KLEB, KPSM and KSFM returned no matching CLI series. Pease had 43 differences in daily highs and 99 in lows between NOAA and IEM across 365 days. These are readings, independent of record years. Plymouth lacked NOAA daily temperatures and uses IEM for the hourly diagnostic.
 
 ### How to reproduce
