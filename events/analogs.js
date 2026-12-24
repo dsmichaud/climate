@@ -97,7 +97,7 @@ function pick(i){
   const row=node('tr',''),cell=node('td',''),button=node('button',fields[k][0]);
   button.onclick=()=>{$('metric').value=k;update()};button.dataset.key=k;cell.append(button);
   const {mae,pairs}=match.fields[k];
-  row.append(cell,node('td',k==='wx'?(100*mae).toFixed(1)+'%':(+mae.toFixed(2))+' '+fields[k][1]),node('td',pairs+' / '+(2*q.radius+1)));
+  row.append(cell,node('td',k==='wx'?(100*mae).toFixed(1)+'%':(+mae.toFixed(fields[k][1]==='°F'?0:2))+' '+fields[k][1]),node('td',pairs+' / '+(2*q.radius+1)));
   $('comparison').append(row)
  }
  $('cursor').min=-q.radius;$('cursor').max=q.radius;$('cursor').value=0;
@@ -112,7 +112,7 @@ function update(){
   const v=series[k].filter(x=>x!=null);
   if(k==='wx')return v.filter(x=>x!==0).length+' hours with a listed code';
   if(k==='D')return v.length+' non-calm direction readings';
-  return (+Math.min(...v).toFixed(2))+' to '+(+Math.max(...v).toFixed(2))+' '+fields[k][1]
+  return (+Math.min(...v).toFixed(fields[k][1]==='°F'?0:2))+' to '+(+Math.max(...v).toFixed(fields[k][1]==='°F'?0:2))+' '+fields[k][1]
  };
  $('details').textContent='Reference · '+describe(data.reference)+'  /  Match · '+describe(match.series);
  draw();link()
@@ -126,7 +126,7 @@ function draw(){
  const colors=['#097b77','#ba5819'];
  $('offset').textContent=!j?'Center hour':Math.abs(j)+' h '+(j<0?'before':'after')+' center';
  for(const [id,center,series,name] of [['ref',q.center,a,'Reference'],['other',match.at,b,'Match']]){
-  const v=series[R+j],text=v===null?'Missing':k==='wx'?codes(v):(+v.toFixed(2))+' '+fields[k][1];
+  const v=series[R+j],text=v===null?'Missing':k==='wx'?codes(v):(+v.toFixed(fields[k][1]==='°F'?0:2))+' '+fields[k][1];
   $(id).replaceChildren(node('b',name),node('div',stamp(center+j)),node('b',text))
  }
  const left=k==='wx'?94:48,right=w-10,x=i=>left+i/(2*R)*(right-left);

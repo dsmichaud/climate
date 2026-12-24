@@ -679,10 +679,10 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 </style>
 <link rel="stylesheet" href="./replay-lanes.css?v=1">
 <link rel="stylesheet" href="./nws-search.css?v=1">
-<script src="./event-replay.js?v=13"></script>
+<script src="./event-replay.js?v=14"></script>
 <script src="./nws-search.js?v=13"></script>
 <link rel="stylesheet" href="./record-finder.css?v=1">
-<script src="./record-finder.js?v=3"></script>
+<script src="./record-finder.js?v=4"></script>
 <script src="./station-weather.js?v=1"></script>
 <script src="./live-stations.js?v=14"></script>
 <script src="./observation-snapshots.js?v=1"></script>
@@ -690,6 +690,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./national-extremes.js?v=2"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
+<script src="./climate-check.js?v=1"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -1038,7 +1039,7 @@ const Core = (() => {
   const sU = () => U.speed;
   const pU = () => U.precip;
   const r = (v, d = 0) => (v == null || isNaN(v) ? NaN : +(+v).toFixed(d));
-  const fT = (f, d = 0) => (isNaN(f) ? '–' : `${Math.round(cT(f) * 10 ** d) / 10 ** d}${tU()}`);
+  const fT = (f, d = 0) => (isNaN(f) ? '–' : `${Math.round(cT(f))}${tU()}`);
   const fS = (mph, d = 1) => (isNaN(mph) ? '–' : `${cS(mph).toFixed(sU() === 'mph' ? 0 : d)} ${sU()}`);
   const fP = (inch, d) => {
     if (isNaN(inch)) return '–';
@@ -1737,7 +1738,7 @@ const Data = (() => {
     try { cli = await loadDaily(g, meta, signal); } catch (e) { if (e.name === 'AbortError') throw e; cli = { ok: false, reason: 'The daily climate-report request failed.' }; }
     g.iemDaily = cli.rows ? cli : null;
     g.officialDaily = await officialReq;
-    onProgress && onProgress({ msg: 'Daily records checked independently for precipitation, snowfall and snow depth',
+    onProgress && onProgress({ msg: 'Daily temperature, precipitation, snowfall and snow depth checked',
       done: years.length + 1, total: years.length + 1, year: 0 });
     meta.kind = 'metar';
     meta.sourceLabel = 'ASOS/AWOS METAR archive, Iowa Environmental Mesonet';
@@ -2522,7 +2523,35 @@ const DailyEvidence = (() => {
     }
     return {happened,value,beforeGap,expected,covered};
   }
-  return {combine,fallFreeze,snowfall};
+  // Resolve each completed daily extreme once, before normals, ranks and plots.
+  // Hourly means and hourly records retain their original sample requirements.
+  function temperatures(g,D,meta,asOf=OfficialCalendar.today(meta.tz)){
+    const keys=Array.from(g.dayY,(y,d)=>OfficialCalendar.date(y,g.dayM[d],g.dayD[d]));
+    const rows=keys.map(k=>g.officialDaily?.get(k));
+    const resolve=(field,hourly,sign)=>{
+      const result=new Float64Array(g.nDays).fill(NaN), source=new Uint8Array(g.nDays);
+      const candidates=d=>[rows[d]?.[field],g.iemDaily?.[field]?.[d],hourly[d]];
+      const plausible=v=>finite(v)&&v>=-90&&v<=140;
+      const ref=keys.map((_,d)=>candidates(d).find(plausible));
+      for(let d=0;d<g.nDays;d++){
+        if(keys[d]>=asOf)continue;
+        const values=candidates(d);
+        const k=values.findIndex(v=>plausible(v)&&
+          !([ref[d-1],ref[d+1]].every(n=>finite(n)&&(v-n)*sign>=40)));
+        if(k>=0){result[d]=values[k];source[d]=k+1}
+      }
+      return [result,source];
+    };
+    [D.Tmax,D.highSource]=resolve('tmax',D.Tmax,1);
+    [D.Tmin,D.lowSource]=resolve('tmin',D.Tmin,-1);
+    for(let d=0;d<g.nDays;d++){
+      if(D.Tmax[d]<D.Tmin[d]||D.Tmax[d]-D.Tmin[d]>70){
+        D.Tmax[d]=D.Tmin[d]=NaN;
+        D.highSource[d]=D.lowSource[d]=0;
+      }
+    }
+  }
+  return {combine,fallFreeze,snowfall,temperatures};
 })();
 
 /* ---------------------------------------------------------------------------
@@ -2873,6 +2902,7 @@ const Analysis = (() => {
   }
   function finalizeDaily(g, meta){
     g._daily=daily(g,g._sun.solarTable);
+    DailyEvidence.temperatures(g,g._daily,meta);
     const c=g.climateDaily=DailyEvidence.combine(g,g._daily,meta);
     const hasSnow=c.nSnow>0;
     g.has.snow=hasSnow;
@@ -2972,8 +3002,11 @@ const Analysis = (() => {
     if (g.has.T) {
       const bH = newBuckets(), bL = newBuckets(), bFH = newBuckets(), bFL = newBuckets(), allHi = [];
       for (let d = 0; d < g.nDays; d++) {
-        if (isNaN(D.Tmax[d])) continue; const i = g.dayDoy[d];
-        bH[i].push(D.Tmax[d]); bL[i].push(D.Tmin[d]); bFH[i].push(D.FLmax[d]); bFL[i].push(D.FLmin[d]); allHi.push(D.Tmax[d]);
+        const i = g.dayDoy[d];
+        if(Number.isFinite(D.Tmax[d])){bH[i].push(D.Tmax[d]);allHi.push(D.Tmax[d])}
+        if(Number.isFinite(D.Tmin[d]))bL[i].push(D.Tmin[d]);
+        if(Number.isFinite(D.FLmax[d]))bFH[i].push(D.FLmax[d]);
+        if(Number.isFinite(D.FLmin[d]))bFL[i].push(D.FLmin[d]);
       }
       const hi = C.doyStats(bH, 7, 7), lo = C.doyStats(bL, 7, 7), fhi = C.doyStats(bFH, 7, 7), flo = C.doyStats(bFL, 7, 7);
       const all = C.summarize(allHi);
@@ -3642,7 +3675,9 @@ const Analysis2 = (() => {
       const upd = (rec, v, d, max) => { if (isNaN(v)) return; if (isNaN(rec.v) || (max ? v > rec.v : v < rec.v)) { rec.v = v; rec.d = d; } };
       for (let d = 0; d < g.nDays; d++) {
         const i = g.dayDoy[d];
-        upd(daily.hi[i], D.Tmax[d], d, true); upd(daily.lo[i], D.Tmin[d], d, false); upd(daily.hiLo[i], D.Tmin[d], d, true); upd(daily.loHi[i], D.Tmax[d], d, false);
+        if (!(g.dayM[d]===1 && g.dayD[d]===29)) {
+          upd(daily.hi[i], Math.round(D.Tmax[d]), d, true); upd(daily.lo[i], Math.round(D.Tmin[d]), d, false); upd(daily.hiLo[i], Math.round(D.Tmin[d]), d, true); upd(daily.loHi[i], Math.round(D.Tmax[d]), d, false);
+        }
         upd(daily.p[i], precipArr[d], d, true); if (cli) upd(daily.snow[i], cli.snow[d], d, true); upd(daily.gust[i], X.gust[d], d, true);
       }
       const top = (arr, max, n = 10, filter) => {
@@ -3879,7 +3914,7 @@ const Analysis2 = (() => {
       for (let h = 1; h < g.nH - 1; h++) {
         const t0 = g.T[h - 1], t1 = g.T[h], t2 = g.T[h + 1];
         if (!isNaN(t0) && !isNaN(t1) && !isNaN(t2) && Math.abs(t1 - t0) > 15 && Math.abs(t1 - t2) > 15 && Math.sign(t1 - t0) === Math.sign(t1 - t2)) add(h, 'Temperature spike', `${t0.toFixed(0)}, ${t1.toFixed(0)}, ${t2.toFixed(0)} °F in three hours`);
-        if (!isNaN(t1) && t1 === t0) { runT++; if (runT === 12) add(h - 11, 'Temperature unchanged for 12+ hours', `${t1.toFixed(1)} °F`); } else runT = 0;
+        if (!isNaN(t1) && t1 === t0) { runT++; if (runT === 12) add(h - 11, 'Temperature unchanged for 12+ hours', `${t1.toFixed(0)} °F`); } else runT = 0;
         const w0 = g.W[h - 1], w1 = g.W[h];
         if (w1 > 0 && w1 === w0) { runW++; if (runW === 8) add(h - 7, 'Wind speed unchanged for 8+ hours', `${w1.toFixed(1)} mph`); } else runW = 0;
         if (w1 === 0) { runZ++; if (runZ === 36) add(h - 35, 'Calm for 36+ hours in a row', 'possible stuck or iced anemometer'); } else if (!isNaN(w1)) runZ = 0;
@@ -4694,9 +4729,9 @@ const Analysis4 = (() => {
   /** Daily records set or tied on the given days, with the record that stood before and the margin (temperatures only). */
   function recordsSet(R, days) {
     const g = R.grid, D = R.daily, rc = A2.records(R), rec = rc.daily, P = rc.precipArr, cli = g.cli, out = [];
-    const kinds = [['hi', 'Record high', (d) => D.Tmax[d], true, 'T'], ['lo', 'Record low', (d) => D.Tmin[d], false, 'T'], ['hiLo', 'Record warm low', (d) => D.Tmin[d], true, 'T'],
-      ['loHi', 'Record cold high', (d) => D.Tmax[d], false, 'T'], ['p', 'Record precipitation', (d) => P[d], true, 'P'], ...(cli ? [['snow', 'Record snowfall', (d) => cli.snow[d], true, 'S']] : [])];
-    const roundT = (v) => Math.round(C.cT(v));
+    const kinds = [['hi', 'Record high', (d) => Math.round(D.Tmax[d]), true, 'T'], ['lo', 'Record low', (d) => Math.round(D.Tmin[d]), false, 'T'], ['hiLo', 'Record warm low', (d) => Math.round(D.Tmin[d]), true, 'T'],
+      ['loHi', 'Record cold high', (d) => Math.round(D.Tmax[d]), false, 'T'], ['p', 'Record precipitation', (d) => P[d], true, 'P'], ...(cli ? [['snow', 'Record snowfall', (d) => cli.snow[d], true, 'S']] : [])];
+    const roundT = (v) => Math.round(v);
     days.forEach((d) => {
       if (g.dayM[d] === 1 && g.dayD[d] === 29) return;
       const i = g.dayDoy[d];
@@ -4728,7 +4763,7 @@ const Detail = (() => {
   let memo = new Map(), memoR = null;
   const ymd = (g, d) => `${g.dayY[d]}-${String(g.dayM[d] + 1).padStart(2, '0')}-${String(g.dayD[d]).padStart(2, '0')}`;
   const hhmm = (k) => (k == null || isNaN(k) ? '' : C.fClock(k));
-  const T1 = (v) => (v == null || !isFinite(v) ? NaN : +C.cT(v).toFixed(1));
+  const T1 = (v) => (v == null || !isFinite(v) ? NaN : +C.cT(v).toFixed(0));
   const S1 = (v) => (v == null || !isFinite(v) ? NaN : +C.cS(v).toFixed(C.sU() === 'mph' ? 0 : 1));
   const P2 = (v) => (v == null || !isFinite(v) ? NaN : +C.cP(v).toFixed(C.pU() === 'mm' ? 1 : 2));
   const R1 = (v, d = 1) => (v == null || !isFinite(v) ? NaN : +(+v).toFixed(d));
@@ -5265,13 +5300,13 @@ const Charts = (() => {
     });
     const unitOf = (n) => (n.includes('precip') ? ` (${C.pU()})` : n.includes('temperature') ? ` (${C.tU()})` : n.includes('score') ? '' : ' (%)');
     const table = { cols: ['Date', ...rows.map((r) => r[0] + unitOf(r[0]))],
-      rows: X.map((i) => [C.DOY_LABELS[i], ...rows.map(([n, a]) => (n.includes('temperature') ? r1(C.cT(a[i])) : n.includes('precip') ? r1(a[i], 2) : n.includes('score') ? r1(a[i]) : r1(a[i] * 100)))]) };
+      rows: X.map((i) => [C.DOY_LABELS[i], ...rows.map(([n, a]) => (n.includes('temperature') ? r1(C.cT(a[i]), 0) : n.includes('precip') ? r1(a[i], 2) : n.includes('score') ? r1(a[i]) : r1(a[i] * 100)))]) };
     return { option, table, dayClick: true, height: top + 26 };
   }
 
   /* ---------- temperature ---------- */
   function tempHiLo(R) {
-    const t = R.temp, cv = (a) => a.map((v) => r1(C.cT(v)));
+    const t = R.temp, cv = (a) => a.map((v) => r1(C.cT(v), 0));
     const s = [
       ...band('h90', cv(t.hi.p10), cv(t.hi.p90), HI, 'High, 10th to 90th percentile', 0.12),
       ...band('h75', cv(t.hi.p25), cv(t.hi.p75), HI, 'High, 25th to 75th percentile', 0.18),
@@ -5295,7 +5330,7 @@ const Charts = (() => {
     });
     const u = C.tU();
     const table = { cols: ['Date', `High mean (${u})`, 'High p10', 'High p25', 'High p75', 'High p90', `Low mean (${u})`, 'Low p10', 'Low p25', 'Low p75', 'Low p90', 'Perceived high', 'Perceived low', 'Days sampled'],
-      rows: X.map((i) => [C.DOY_LABELS[i], ...[t.hi.mean, t.hi.p10, t.hi.p25, t.hi.p75, t.hi.p90, t.lo.mean, t.lo.p10, t.lo.p25, t.lo.p75, t.lo.p90, t.fhi.mean, t.flo.mean].map((a) => r1(C.cT(a[i]))), t.hi.n[i]]) };
+      rows: X.map((i) => [C.DOY_LABELS[i], ...[t.hi.mean, t.hi.p10, t.hi.p25, t.hi.p75, t.hi.p90, t.lo.mean, t.lo.p10, t.lo.p25, t.lo.p75, t.lo.p90, t.fhi.mean, t.flo.mean].map((a) => r1(C.cT(a[i]), 0)), t.hi.n[i]]) };
     return { option, table, dayClick: true };
   }
 
@@ -5335,7 +5370,7 @@ const Charts = (() => {
     const option = base({ legend: { show: false }, xAxis: dayAxis(), yAxis: hourAxis(), series, grid: { left: 6, right: 18, top: 28, bottom: 6, containLabel: true },
       tooltip: Object.assign(base().tooltip, { trigger: 'item' }) });
     const table = { cols: ['Date', ...Array.from({ length: 24 }, (_, k) => `${String(k).padStart(2, '0')}:00 (${C.tU()})`)],
-      rows: X.map((i) => [C.DOY_LABELS[i], ...Array.from({ length: 24 }, (_, k) => r1(C.cT(hm[i * 24 + k])))]) };
+      rows: X.map((i) => [C.DOY_LABELS[i], ...Array.from({ length: 24 }, (_, k) => r1(C.cT(hm[i * 24 + k]), 0))]) };
     return { option, table, dayClick: true, cell: true };
   }
 
@@ -5612,7 +5647,7 @@ const Charts = (() => {
     return { option, table: { cols: ['Date', 'Tourism score', 'Beach/pool score'], rows: X.map((i) => [C.DOY_LABELS[i], r1(sc.tour[i], 2), r1(sc.beach[i], 2)]) }, dayClick: true };
   }
   function gdd(R) {
-    const g = R.gdd.s, cv = (a) => a.map((v) => r1(C.cdT(v), 1)), col = '#5f8f2f', u = `°${C.units().temp}-days`;
+    const g = R.gdd.s, cv = (a) => a.map((v) => r1(C.cdT(v), 0)), col = '#5f8f2f', u = `°${C.units().temp}-days`;
     const s = [...band('g90', cv(g.p10), cv(g.p90), col, '10th to 90th percentile', 0.12), ...band('g75', cv(g.p25), cv(g.p75), col, '25th to 75th percentile', 0.2),
       line('Growing degree days', cv(g.mean), col, { z: 5 })];
     s[4].markLine = todayLine();
@@ -5753,12 +5788,12 @@ const Charts = (() => {
   function slrScatter(R) {
     const so = R.snowObs, g = R.grid;
     const ev = so.events.filter((e) => !isNaN(e.slr) && !isNaN(e.tSnow) && e.slr < 60);
-    const pt = (e) => ({ value: [r1(C.cT(e.tSnow), 1), r1(e.slr, 2)], d: e.d, e });
+    const pt = (e) => ({ value: [r1(C.cT(e.tSnow), 0), r1(e.slr, 2)], d: e.d, e });
     const rel = ev.filter((e) => e.reliable), oth = ev.filter((e) => !e.reliable);
     // median ratio in 3 °F bins of temperature (reliable days)
     const bins = {}; rel.forEach((e) => { const k = Math.floor(e.tSnow / 3) * 3; (bins[k] = bins[k] || []).push(e.slr); });
     const med = Object.keys(bins).map(Number).sort((a, b) => a - b).filter((k) => bins[k].length >= 3)
-      .map((k) => [r1(C.cT(k + 1.5), 1), r1(C.quantileSorted(Float64Array.from(bins[k]).sort(), 0.5), 2)]);
+      .map((k) => [r1(C.cT(k + 1.5), 0), r1(C.quantileSorted(Float64Array.from(bins[k]).sort(), 0.5), 2)]);
     const date = (e) => `${C.MONTHS[g.dayM[e.d]]} ${g.dayD[e.d]}, ${g.dayY[e.d]}`;
     const option = base({
       toolbox: { show: false }, legend: Object.assign(base().legend, { data: ['Snow-only days', 'Days with rain too, or under 1 in', 'Median by temperature'] }),
@@ -5778,7 +5813,7 @@ const Charts = (() => {
       } })
     });
     const table = { cols: ['Date', `Snowfall (${C.pU()})`, `Liquid (${C.pU()})`, 'Ratio', `Temp while snowing (${C.tU()})`, 'Hours with rain', 'Snow-only day'],
-      rows: ev.map((e) => [`${g.dayY[e.d]}-${String(g.dayM[e.d] + 1).padStart(2, '0')}-${String(g.dayD[e.d]).padStart(2, '0')}`, r1(C.cP(e.snow), 2), r1(C.cP(e.liq), 2), r1(e.slr, 1), r1(C.cT(e.tSnow), 1), e.rainH, e.reliable ? 'yes' : 'no']) };
+      rows: ev.map((e) => [`${g.dayY[e.d]}-${String(g.dayM[e.d] + 1).padStart(2, '0')}-${String(g.dayD[e.d]).padStart(2, '0')}`, r1(C.cP(e.snow), 2), r1(C.cP(e.liq), 2), r1(e.slr, 1), r1(C.cT(e.tSnow), 0), e.rainH, e.reliable ? 'yes' : 'no']) };
     return { option, table, pointClick: true, height: 360 };
   }
 
@@ -5930,15 +5965,15 @@ const Charts2 = (() => {
   function yearDays(g, y) { if (Array.isArray(y)) return y; const out = []; for (let d = 0; d < g.nDays; d++) if (g.dayY[d] === y) out.push(d); return out; }
   function histYearTemp(R, y) {
     const g = R.grid, D = R.daily, t = R.temp, rec = A2.records(R), days = yearDays(g, y), labels = days.map((d) => `${C.MON[g.dayM[d]]} ${g.dayD[d]}`);
-    const at = (arr, d) => r1(C.cT(arr[g.dayDoy[d]]), 1);
-    const range = days.map((d, i) => [i, isNaN(D.Tmin[d]) ? null : r1(C.cT(D.Tmin[d]), 1), isNaN(D.Tmax[d]) ? null : r1(C.cT(D.Tmax[d]), 1)]);
+    const at = (arr, d) => r1(C.cT(arr[g.dayDoy[d]]), 0);
+    const range = days.map((d, i) => [i, isNaN(D.Tmin[d]) ? null : r1(C.cT(D.Tmin[d]), 0), isNaN(D.Tmax[d]) ? null : r1(C.cT(D.Tmax[d]), 0)]);
     const s = [
       ...band('h90', days.map((d) => at(t.hi.p10, d)), days.map((d) => at(t.hi.p90, d)), HI, 'Usual range of highs', 0.1),
       ...band('l90', days.map((d) => at(t.lo.p10, d)), days.map((d) => at(t.lo.p90, d)), LO, 'Usual range of lows', 0.1),
       line('Average high', days.map((d) => at(t.hi.mean, d)), alpha(HI, 0.6), { lineStyle: { width: 1, color: alpha(HI, 0.6) } }),
       line('Average low', days.map((d) => at(t.lo.mean, d)), alpha(LO, 0.6), { lineStyle: { width: 1, color: alpha(LO, 0.6) } }),
-      line('Record high', days.map((d) => { const r = rec.daily.hi[g.dayDoy[d]]; return r1(C.cT(r.v), 1); }), alpha(HI, 0.5), { lineStyle: { width: 1, type: [2, 3], color: alpha(HI, 0.5) } }),
-      line('Record low', days.map((d) => { const r = rec.daily.lo[g.dayDoy[d]]; return r1(C.cT(r.v), 1); }), alpha(LO, 0.5), { lineStyle: { width: 1, type: [2, 3], color: alpha(LO, 0.5) } }),
+      line('Record high', days.map((d) => { const r = rec.daily.hi[g.dayDoy[d]]; return r1(C.cT(r.v), 0); }), alpha(HI, 0.5), { lineStyle: { width: 1, type: [2, 3], color: alpha(HI, 0.5) } }),
+      line('Record low', days.map((d) => { const r = rec.daily.lo[g.dayDoy[d]]; return r1(C.cT(r.v), 0); }), alpha(LO, 0.5), { lineStyle: { width: 1, type: [2, 3], color: alpha(LO, 0.5) } }),
       { name: `Observed in ${y}`, type: 'custom', data: range, z: 6, itemStyle: { color: '#46525b' },
         renderItem: (p, api) => { if (api.value(1) == null || api.value(2) == null) return; const a = api.coord([api.value(0), api.value(1)]), b = api.coord([api.value(0), api.value(2)]), w = Math.max(1.2, api.size([1, 0])[0] * 0.7);
           return { type: 'rect', shape: { x: a[0] - w / 2, y: b[1], width: w, height: Math.max(1, a[1] - b[1]) }, style: { fill: '#46525b' } }; } }];
@@ -5951,7 +5986,7 @@ const Charts2 = (() => {
           + tip.note(`Average ${C.fT(t.hi.mean[i])} / ${C.fT(t.lo.mean[i])}; records ${C.fT(rec.daily.hi[i].v)} (${g.dayY[rec.daily.hi[i].d]}) / ${C.fT(rec.daily.lo[i].v)} (${g.dayY[rec.daily.lo[i].d]})`) + tip.note('Click the chart or tap here to open this day');
       } }) });
     return { option, table: { cols: ['Date', `High (${C.tU()})`, `Low (${C.tU()})`, 'Avg high', 'Avg low', 'Record high', 'Record low'],
-      rows: days.map((d) => { const i = g.dayDoy[d]; return [ymd(g, d), r1(C.cT(D.Tmax[d]), 1), r1(C.cT(D.Tmin[d]), 1), r1(C.cT(t.hi.mean[i]), 1), r1(C.cT(t.lo.mean[i]), 1), r1(C.cT(rec.daily.hi[i].v), 1), r1(C.cT(rec.daily.lo[i].v), 1)]; }) },
+      rows: days.map((d) => { const i = g.dayDoy[d]; return [ymd(g, d), r1(C.cT(D.Tmax[d]), 0), r1(C.cT(D.Tmin[d]), 0), r1(C.cT(t.hi.mean[i]), 0), r1(C.cT(t.lo.mean[i]), 0), r1(C.cT(rec.daily.hi[i].v), 0), r1(C.cT(rec.daily.lo[i].v), 0)]; }) },
       dayList: days, height: 380 };
   }
   function yearAxis(g, days) {
@@ -5997,14 +6032,14 @@ const Charts2 = (() => {
     return R._dewc || (R._dewc = (() => { const g = R.grid, b = Array.from({ length: N }, () => []); for (let d = 0; d < g.nDays; d++) if (!isNaN(R.daily.Tdavg[d]) && (!R.inClim || R.inClim(d))) b[g.dayDoy[d]].push(R.daily.Tdavg[d]); return C.doyStats(b, 7, 7); })());
   }
   function histYearHumid(R, y) {
-    const g = R.grid, D = R.daily, dc = dewClimo(R), days = yearDays(g, y), at = (a, d) => r1(C.cT(a[g.dayDoy[d]]), 1);
+    const g = R.grid, D = R.daily, dc = dewClimo(R), days = yearDays(g, y), at = (a, d) => r1(C.cT(a[g.dayDoy[d]]), 0);
     const s = [...band('d90', days.map((d) => at(dc.p10, d)), days.map((d) => at(dc.p90, d)), '#2b8378', 'Usual range (10th to 90th)', 0.12),
       line('Average', days.map((d) => at(dc.mean, d)), alpha('#2b8378', 0.6), { lineStyle: { width: 1, color: alpha('#2b8378', 0.6) } }),
-      line(`Daily mean dew point in ${y}`, days.map((d) => r1(C.cT(D.Tdavg[d]), 1)), '#1c5360', { z: 5 })];
-    s[3].markArea = { silent: true, data: [[{ yAxis: r1(C.cT(65), 1), itemStyle: { color: alpha('#4fae8e', 0.08) } }, { yAxis: r1(C.cT(120), 1) }]] };
+      line(`Daily mean dew point in ${y}`, days.map((d) => r1(C.cT(D.Tdavg[d]), 0)), '#1c5360', { z: 5 })];
+    s[3].markArea = { silent: true, data: [[{ yAxis: r1(C.cT(65), 0), itemStyle: { color: alpha('#4fae8e', 0.08) } }, { yAxis: r1(C.cT(120), 0) }]] };
     const option = base({ xAxis: yearAxis(g, days), yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 11, formatter: `{value}${C.tU()}` } }), series: s,
       tooltip: Object.assign(tipBase(), { formatter: (ps) => { const d = days[dataIdx(ps)], v = D.Tdavg[d]; return tip.head(dateLong(g, d)) + tip.row('#1c5360', 'Mean dew point', C.fT(v)) + (isNaN(v) ? '' : tip.note(C.DEW_CATS[C.dewCat(v)].key)) + tip.note(`Usual ${C.fT(dc.mean[g.dayDoy[d]])}`) + tip.note('Click the chart or tap here to open this day'); } }) });
-    return { option, table: { cols: ['Date', `Mean dew point (${C.tU()})`, 'Usual mean', 'p10', 'p90'], rows: days.map((d) => [ymd(g, d), r1(C.cT(D.Tdavg[d]), 1), at(dc.mean, d), at(dc.p10, d), at(dc.p90, d)]) }, dayList: days };
+    return { option, table: { cols: ['Date', `Mean dew point (${C.tU()})`, 'Usual mean', 'p10', 'p90'], rows: days.map((d) => [ymd(g, d), r1(C.cT(D.Tdavg[d]), 0), at(dc.mean, d), at(dc.p10, d), at(dc.p90, d)]) }, dayList: days };
   }
   function histYearClouds(R, y) {
     const g = R.grid, days = yearDays(g, y), cnt = days.map((d) => { const c = [0, 0, 0, 0, 0]; for (let k = 0; k < 24; k++) { const v = g.C[d * 24 + k]; if (!isNaN(v)) c[v]++; } return c; });
@@ -6018,13 +6053,13 @@ const Charts2 = (() => {
   const hourAxisX = (n, d0, g) => ({ type: 'value', min: 0, max: n, interval: 24 * (n > 24 * 20 ? 2 : 1), axisLine: { lineStyle: { color: RULE } }, axisTick: { show: false },
     axisLabel: { color: MUTED, fontSize: 10, formatter: (v) => (v < n ? String(g.dayD[d0 + Math.floor(v / 24)]) : '') }, splitLine: { show: true, lineStyle: { color: GRIDLINE } } });
   function histMonthTemp(R, y, m) {
-    const g = R.grid, t = R.temp, { d0, d1, n } = monthHours(g, y, m), pts = (arr) => { const o = []; for (let h = d0 * 24; h < d1 * 24; h++) o.push([h - d0 * 24, isNaN(arr[h]) ? null : r1(C.cT(arr[h]), 1)]); return o; };
-    const clim = (a) => { const o = []; for (let d = d0; d < d1; d++) { const v = r1(C.cT(a[g.dayDoy[d]]), 1); o.push([(d - d0) * 24, v], [(d - d0) * 24 + 24, v]); } return o; };
+    const g = R.grid, t = R.temp, { d0, d1, n } = monthHours(g, y, m), pts = (arr) => { const o = []; for (let h = d0 * 24; h < d1 * 24; h++) o.push([h - d0 * 24, isNaN(arr[h]) ? null : r1(C.cT(arr[h]), 0)]); return o; };
+    const clim = (a) => { const o = []; for (let d = d0; d < d1; d++) { const v = r1(C.cT(a[g.dayDoy[d]]), 0); o.push([(d - d0) * 24, v], [(d - d0) * 24 + 24, v]); } return o; };
     const se = [line('Temperature', pts(g.T), '#c8423b', { lineStyle: { width: 1.4, color: '#c8423b' }, connectNulls: false, z: 5, markArea: nightArea(R, d0 * 24, d1 * 24) }), line('Dew point', pts(g.Td), '#2b8378', { lineStyle: { width: 1, color: '#2b8378' } }),
       line('Average high', clim(t.hi.mean), alpha(HI, 0.45), { lineStyle: { width: 1, type: [4, 3], color: alpha(HI, 0.6) } }), line('Average low', clim(t.lo.mean), alpha(LO, 0.45), { lineStyle: { width: 1, type: [4, 3], color: alpha(LO, 0.6) } })];
     const option = base({ xAxis: hourAxisX(n, d0, g), yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 11, formatter: `{value}${C.tU()}` } }), series: se,
       tooltip: Object.assign(tipBase(), { formatter: (ps) => { const x = ps[0].value[0], d = d0 + Math.floor(x / 24), h = d0 * 24 + x; return tip.head(`${dateLong(g, d)}, ${C.fClock(x % 24)}`) + tip.row('#c8423b', 'Temperature', C.fT(g.T[h])) + tip.row('#2b8378', 'Dew point', C.fT(g.Td[h])) + tip.note(`Average high ${C.fT(t.hi.mean[g.dayDoy[d]])}, low ${C.fT(t.lo.mean[g.dayDoy[d]])}`) + tip.note('Click the chart or tap here to open this day'); } }) });
-    const rows = []; for (let h = d0 * 24; h < d1 * 24; h++) { const d = (h / 24) | 0; rows.push([`${ymd(g, d)} ${String(h % 24).padStart(2, '0')}:00`, r1(C.cT(g.T[h]), 1), r1(C.cT(g.Td[h]), 1)]); }
+    const rows = []; for (let h = d0 * 24; h < d1 * 24; h++) { const d = (h / 24) | 0; rows.push([`${ymd(g, d)} ${String(h % 24).padStart(2, '0')}:00`, r1(C.cT(g.T[h]), 0), r1(C.cT(g.Td[h]), 0)]); }
     return { option, table: { cols: ['Time', `Temperature (${C.tU()})`, `Dew point (${C.tU()})`], rows }, hourList: { d0 }, height: 360 };
   }
   function histMonthSky(R, y, m) {
@@ -6060,16 +6095,16 @@ const Charts2 = (() => {
   }
   /* day history */
   function histDayTemp(R, d) {
-    const g = R.grid, t = R.temp, i = g.dayDoy[d], hrs = Array.from({ length: 24 }, (_, k) => k), at = (a) => hrs.map((k) => (isNaN(a[d * 24 + k]) ? null : r1(C.cT(a[d * 24 + k]), 1)));
+    const g = R.grid, t = R.temp, i = g.dayDoy[d], hrs = Array.from({ length: 24 }, (_, k) => k), at = (a) => hrs.map((k) => (isNaN(a[d * 24 + k]) ? null : r1(C.cT(a[d * 24 + k]), 0)));
     const hm = R.hourlyTemp;
     const se = [line('Temperature', at(g.T), '#c8423b', { symbol: 'circle', symbolSize: 4, z: 5, markArea: nightArea(R, d * 24, d * 24 + 23, hourLabels) }), line('Dew point', at(g.Td), '#2b8378', { symbol: 'circle', symbolSize: 3 }),
       line('Feels like', at(g.FL), alpha('#c8423b', 0.5), { lineStyle: { width: 1, type: [3, 3], color: alpha('#c8423b', 0.6) } }),
-      line('Average for this hour', hrs.map((k) => r1(C.cT(hm[i * 24 + k]), 1)), MUTED, { lineStyle: { width: 1, type: [5, 3], color: MUTED } })];
-    se[0].markLine = { symbol: 'none', silent: true, data: [{ yAxis: r1(C.cT(t.hi.mean[i]), 1), label: { formatter: 'avg high', color: HI, fontSize: 10, position: 'insideEndTop' }, lineStyle: { color: alpha(HI, 0.5), type: [2, 3] } },
-      { yAxis: r1(C.cT(t.lo.mean[i]), 1), label: { formatter: 'avg low', color: LO, fontSize: 10, position: 'insideEndBottom' }, lineStyle: { color: alpha(LO, 0.5), type: [2, 3] } }] };
+      line('Average for this hour', hrs.map((k) => r1(C.cT(hm[i * 24 + k]), 0)), MUTED, { lineStyle: { width: 1, type: [5, 3], color: MUTED } })];
+    se[0].markLine = { symbol: 'none', silent: true, data: [{ yAxis: r1(C.cT(t.hi.mean[i]), 0), label: { formatter: 'avg high', color: HI, fontSize: 10, position: 'insideEndTop' }, lineStyle: { color: alpha(HI, 0.5), type: [2, 3] } },
+      { yAxis: r1(C.cT(t.lo.mean[i]), 0), label: { formatter: 'avg low', color: LO, fontSize: 10, position: 'insideEndBottom' }, lineStyle: { color: alpha(LO, 0.5), type: [2, 3] } }] };
     const option = base({ xAxis: { type: 'category', data: hourLabels, boundaryGap: false, axisLabel: { color: MUTED, fontSize: 10 }, axisLine: { lineStyle: { color: RULE } } }, yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 11, formatter: `{value}${C.tU()}` } }), series: se,
       tooltip: Object.assign(tipBase(), { formatter: (ps) => { const k = dataIdx(ps), h = d * 24 + k; return tip.head(C.fClock(k)) + tip.row('#c8423b', 'Temperature', C.fT(g.T[h])) + tip.row('#2b8378', 'Dew point', C.fT(g.Td[h])) + tip.row(alpha('#c8423b', 0.5), 'Feels like', C.fT(g.FL[h])) + tip.row(MUTED, 'Average for this hour', C.fT(hm[i * 24 + k])); } }) });
-    return { option, table: { cols: ['Hour', `Temp (${C.tU()})`, `Dew point (${C.tU()})`, `Feels like (${C.tU()})`, 'Average'], rows: hrs.map((k) => [hourLabels[k], ...at(g.T).slice(k, k + 1), ...at(g.Td).slice(k, k + 1), ...at(g.FL).slice(k, k + 1), r1(C.cT(hm[i * 24 + k]), 1)]) }, height: 300 };
+    return { option, table: { cols: ['Hour', `Temp (${C.tU()})`, `Dew point (${C.tU()})`, `Feels like (${C.tU()})`, 'Average'], rows: hrs.map((k) => [hourLabels[k], ...at(g.T).slice(k, k + 1), ...at(g.Td).slice(k, k + 1), ...at(g.FL).slice(k, k + 1), r1(C.cT(hm[i * 24 + k]), 0)]) }, height: 300 };
   }
   function histDayWind(R, d, oneMin) {
     const g = R.grid, hrs = Array.from({ length: 24 }, (_, k) => k), w = hrs.map((k) => g.W[d * 24 + k]);
@@ -6128,9 +6163,9 @@ const Charts2 = (() => {
 
   /* ======================= records ======================= */
   function recordsDaily(R) {
-    const rc = A2.records(R).daily, t = R.temp, g = R.grid, cv = (arr) => arr.map((r) => r1(C.cT(r.v), 1));
+    const rc = A2.records(R).daily, t = R.temp, g = R.grid, cv = (arr) => arr.map((r) => r1(C.cT(r.v), 0));
     const se = [line('Record high', cv(rc.hi), HI, { lineStyle: { width: 1, color: HI } }), line('Lowest high', cv(rc.loHi), alpha(HI, 0.5), { lineStyle: { width: 1, type: [3, 3], color: alpha(HI, 0.6) } }),
-      line('Average high', t.hi.mean.map((v) => r1(C.cT(v), 1)), alpha(HI, 0.55), { lineStyle: { width: 2, color: alpha(HI, 0.55) } }), line('Average low', t.lo.mean.map((v) => r1(C.cT(v), 1)), alpha(LO, 0.55), { lineStyle: { width: 2, color: alpha(LO, 0.55) } }),
+      line('Average high', t.hi.mean.map((v) => r1(C.cT(v), 0)), alpha(HI, 0.55), { lineStyle: { width: 2, color: alpha(HI, 0.55) } }), line('Average low', t.lo.mean.map((v) => r1(C.cT(v), 0)), alpha(LO, 0.55), { lineStyle: { width: 2, color: alpha(LO, 0.55) } }),
       line('Highest low', cv(rc.hiLo), alpha(LO, 0.5), { lineStyle: { width: 1, type: [3, 3], color: alpha(LO, 0.6) } }), line('Record low', cv(rc.lo), LO, { lineStyle: { width: 1, color: LO } })];
     se[0].markLine = todayLine();
     const yr = (r) => (r.d >= 0 ? g.dayY[r.d] : '');
@@ -6209,21 +6244,21 @@ const Charts2 = (() => {
       xAxis: { type: 'category', data: rows.map((r) => String(r.y)), axisLabel: { color: MUTED, fontSize: 10, interval: rows.length > 30 ? 4 : rows.length > 15 ? 1 : 0 }, axisLine: { show: false }, axisTick: { show: false } },
       yAxis: { type: 'value', show: false, min: 0, max: 1 },
       series: [{ type: 'bar', data: an.map((a) => ({ value: 1, itemStyle: { color: col(a) } })), barWidth: '100%', barCategoryGap: 0 }],
-      tooltip: Object.assign(tipBase(), { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps) => { const k = dataIdx(ps); return tip.head(String(rows[k].y)) + tip.row(col(an[k]), 'Average temperature', C.fT(rows[k].v, 1)) + tip.note(isNaN(an[k]) ? 'incomplete year' : `${an[k] >= 0 ? '+' : ''}${r1(C.cdT(an[k]), 1)}° versus the ${rows.length}-year mean`); } }) });
-    return { option, table: { cols: ['Year', `Average (${C.tU()})`, 'Anomaly'], rows: rows.map((r, k) => [String(r.y), r1(C.cT(r.v), 2), r1(C.cdT(an[k]), 2)]) }, height: 120 };
+      tooltip: Object.assign(tipBase(), { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps) => { const k = dataIdx(ps); return tip.head(String(rows[k].y)) + tip.row(col(an[k]), 'Average temperature', C.fT(rows[k].v, 1)) + tip.note(isNaN(an[k]) ? 'incomplete year' : `${an[k] >= 0 ? '+' : ''}${r1(C.cdT(an[k]), 0)}° versus the ${rows.length}-year mean`); } }) });
+    return { option, table: { cols: ['Year', `Average (${C.tU()})`, 'Anomaly'], rows: rows.map((r, k) => [String(r.y), r1(C.cT(r.v), 0), r1(C.cdT(an[k]), 0)]) }, height: 120 };
   }
   function periodCompare(R, yA, yB, yC, yD, which) {
     const a = A2.periodClimo(R, yA, yB), b = A2.periodClimo(R, yC, yD), la = `${yA} to ${yB}`, lb = `${yC} to ${yD}`;
     let se, fmt, title;
     if (which === 'temp') {
-      const cv = (arr) => arr.map((v) => r1(C.cT(v), 1)); fmt = (v) => `${v}${C.tU()}`;
+      const cv = (arr) => arr.map((v) => r1(C.cT(v), 0)); fmt = (v) => `${v}${C.tU()}`;
       se = [line(`High, ${la}`, cv(a.hi), alpha(HI, 0.55), { lineStyle: { width: 2, color: alpha(HI, 0.55) } }), line(`High, ${lb}`, cv(b.hi), HI), line(`Low, ${la}`, cv(a.lo), alpha(LO, 0.55), { lineStyle: { width: 2, color: alpha(LO, 0.55) } }), line(`Low, ${lb}`, cv(b.lo), LO)];
     } else if (which === 'wet') {
       fmt = (v) => `${v}%`; se = [line(la, a.wet.map((v) => r1(v * 100, 1)), alpha('#2f6db3', 0.5), { lineStyle: { width: 2, color: alpha('#2f6db3', 0.5) } }), line(lb, b.wet.map((v) => r1(v * 100, 1)), '#1f3f66')];
     } else if (which === 'wind') {
       fmt = (v) => `${v} ${C.sU()}`; se = [line(la, a.wind.map((v) => r1(C.cS(v), C.sU() === 'mph' ? 0 : 2)), alpha(GRAYLINE, 0.5), { lineStyle: { width: 2, color: alpha(GRAYLINE, 0.5) } }), line(lb, b.wind.map((v) => r1(C.cS(v), C.sU() === 'mph' ? 0 : 2)), '#17232b')];
     } else {
-      fmt = (v) => `${v}${C.tU()}`; se = [line(la, a.dew.map((v) => r1(C.cT(v), 1)), alpha('#2b8378', 0.5), { lineStyle: { width: 2, color: alpha('#2b8378', 0.5) } }), line(lb, b.dew.map((v) => r1(C.cT(v), 1)), '#1c5360')];
+      fmt = (v) => `${v}${C.tU()}`; se = [line(la, a.dew.map((v) => r1(C.cT(v), 0)), alpha('#2b8378', 0.5), { lineStyle: { width: 2, color: alpha('#2b8378', 0.5) } }), line(lb, b.dew.map((v) => r1(C.cT(v), 0)), '#1c5360')];
     }
     void title;
     se[0].markLine = todayLine();
@@ -6232,12 +6267,12 @@ const Charts2 = (() => {
     return { option, table: { cols: ['Date', ...se.map((s) => s.name)], rows: X.map((i) => [C.DOY_LABELS[i], ...se.map((s) => s.data[i])]) }, dayClick: true };
   }
   function normalsCompare(R, nrm) {
-    const t = R.temp, cv = (a) => a.map((v) => r1(C.cT(v), 1));
+    const t = R.temp, cv = (a) => a.map((v) => r1(C.cT(v), 0));
     const se = [line('Station average high', cv(t.hi.mean), HI), line('NWS normal high', cv(nrm.hi), alpha(HI, 0.5), { lineStyle: { width: 1.5, type: [5, 3], color: HI } }),
       line('Station average low', cv(t.lo.mean), LO), line('NWS normal low', cv(nrm.lo), alpha(LO, 0.5), { lineStyle: { width: 1.5, type: [5, 3], color: LO } })];
     const option = base({ xAxis: dayAxis(), yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 11, formatter: `{value}${C.tU()}` } }), series: se,
       tooltip: Object.assign(tipBase(), { formatter: (ps) => { const i = dataIdx(ps); return tip.head(C.doyLong(i)) + tip.row(HI, 'Station high', C.fT(t.hi.mean[i], 1)) + tip.row(alpha(HI, 0.5), 'NWS normal high', C.fT(nrm.hi[i], 1)) + tip.row(LO, 'Station low', C.fT(t.lo.mean[i], 1)) + tip.row(alpha(LO, 0.5), 'NWS normal low', C.fT(nrm.lo[i], 1)); } }) });
-    return { option, table: { cols: ['Date', 'Station high', 'NWS normal high', 'Station low', 'NWS normal low'], rows: X.map((i) => [C.DOY_LABELS[i], r1(C.cT(t.hi.mean[i]), 1), r1(C.cT(nrm.hi[i]), 1), r1(C.cT(t.lo.mean[i]), 1), r1(C.cT(nrm.lo[i]), 1)]) }, dayClick: true };
+    return { option, table: { cols: ['Date', 'Station high', 'NWS normal high', 'Station low', 'NWS normal low'], rows: X.map((i) => [C.DOY_LABELS[i], r1(C.cT(t.hi.mean[i]), 0), r1(C.cT(nrm.hi[i]), 0), r1(C.cT(t.lo.mean[i]), 0), r1(C.cT(nrm.lo[i]), 0)]) }, dayClick: true };
   }
 
   /* ======================= data quality ======================= */
@@ -6383,22 +6418,21 @@ const Charts2 = (() => {
   }
   const depColor = (dep) => (isNaN(dep) ? '#93a0aa' : dep >= 0 ? mix('#e9b7a6', '#b3261e', Math.min(1, dep / 18)) : mix('#b5cce6', '#1f4c95', Math.min(1, -dep / 18)));
   /** Observed daily high/low bars over the normal range, with records and record markers (set or tied). */
-  function cliTemp(R, days, N, official = null) {
-    const g = R.grid, D = R.daily, rec = A2.records(R).daily, lab = dayLabels(g, days), cv = (v) => (isNaN(v) ? null : r1(C.cT(v), 1));
+  function cliTemp(R, days, N) {
+    const g = R.grid, D = R.daily, rec = A2.records(R).daily, lab = dayLabels(g, days), cv = (v) => (isNaN(v) ? null : r1(C.cT(v), 0));
     const nh = days.map((d) => cv(N.hi[g.dayDoy[d]])), nl = days.map((d) => cv(N.lo[g.dayDoy[d]]));
     const rh = days.map((d) => cv(rec.hi[g.dayDoy[d]].v)), rl = days.map((d) => cv(rec.lo[g.dayDoy[d]].v));
-    const extrema = (d)=>{
-      const ref = official?.get(ymd(g,d)), high=Number.isFinite(ref?.tmax), low=Number.isFinite(ref?.tmin);
-      const hi=high?ref.tmax:D.Tmax[d], lo=low?ref.tmin:D.Tmin[d];
-      if (Number.isFinite(hi)&&Number.isFinite(lo)&&lo>hi) return {hi:D.Tmax[d],lo:D.Tmin[d],high:false,low:false};
-      return {hi,lo,high,low};
-    };
+    const sources=['Missing','NOAA daily','IEM daily','Hourly archive'];
+    const extrema=d=>({hi:D.Tmax[d],lo:D.Tmin[d],
+      source:D.highSource[d]===D.lowSource[d]?sources[D.highSource[d]]:sources[D.highSource[d]]+' high / '+sources[D.lowSource[d]]+' low'});
     const dep = days.map((d) => (D.Tmax[d] + D.Tmin[d]) / 2 - (N.hi[g.dayDoy[d]] + N.lo[g.dayDoy[d]]) / 2);
     const recHi = [], recLo = [];
+    const matches=(d,high)=>!(g.dayM[d]===1&&g.dayD[d]===29)&&
+      Math.round(high?D.Tmax[d]:D.Tmin[d])===(high?rec.hi:rec.lo)[g.dayDoy[d]].v;
     days.forEach((d, k) => {
       const i = g.dayDoy[d];
-      if (!extrema(d).high || extrema(d).hi===D.Tmax[d]) if (D.Tmax[d] >= rec.hi[i].v) recHi.push({ value: [k, cv(D.Tmax[d])], set: rec.hi[i].d === d });
-      if (!extrema(d).low || extrema(d).lo===D.Tmin[d]) if (D.Tmin[d] <= rec.lo[i].v) recLo.push({ value: [k, cv(D.Tmin[d])], set: rec.lo[i].d === d });
+      if(matches(d,true)) recHi.push({ value:[k,cv(D.Tmax[d])], set:rec.hi[i].d===d });
+      if(matches(d,false)) recLo.push({ value:[k,cv(D.Tmin[d])], set:rec.lo[i].d===d });
     });
     const se = [...band('nb', nl, nh, '#6f9f5d', `Normal range (${N.src})`, 0.32),
       line('Record high', rh, alpha(HI, 0.75), { lineStyle: { width: 1, type: [2, 2], color: alpha(HI, 0.75) } }),
@@ -6414,22 +6448,22 @@ const Charts2 = (() => {
         const k = dataIdx(ps), d = days[k], i = g.dayDoy[d], yr = (r) => (r.d >= 0 ? g.dayY[r.d] : '');
         const e=extrema(d);
         return tip.head(dateLong(g,d)) + tip.row(depColor(dep[k]), 'Observed', `${C.fT(e.hi)} / ${C.fT(e.lo)}`)
-          + (e.high||e.low ? tip.note('NOAA daily ' + (e.high&&e.low?'high and low':e.high?'high':'low')) : '')
-          + tip.row('#6f9f5d', `Normal (${N.src})`, `${C.fT(N.hi[i])} / ${C.fT(N.lo[i])}`) + tip.note(`Daily mean ${isNaN(dep[k]) ? '–' : `${dep[k] >= 0 ? '+' : '−'}${Math.abs(C.cdT(dep[k])).toFixed(1)}°`} versus normal`)
+          + tip.note(e.source)
+          + tip.row('#6f9f5d', `Normal (${N.src})`, `${C.fT(N.hi[i])} / ${C.fT(N.lo[i])}`) + tip.note(`Daily mean ${isNaN(dep[k]) ? '–' : `${dep[k] >= 0 ? '+' : '−'}${Math.abs(C.cdT(dep[k])).toFixed(0)}°`} versus normal`)
           + tip.row(alpha(HI, 0.75), 'Record high', `${C.fT(rec.hi[i].v)} (${yr(rec.hi[i])})`) + tip.row(alpha(LO, 0.75), 'Record low', `${C.fT(rec.lo[i].v)} (${yr(rec.lo[i])})`)
-          + ((!e.high||e.hi===D.Tmax[d])&&D.Tmax[d]>=rec.hi[i].v ? tip.note(rec.hi[i].d===d?'Record high set':'Record high tied'):'') + ((!e.low||e.lo===D.Tmin[d])&&D.Tmin[d]<=rec.lo[i].v ? tip.note(rec.lo[i].d===d?'Record low set':'Record low tied'):'') + tip.note('Click the chart or tap here to open this day');
+          + (matches(d,true) ? tip.note(rec.hi[i].d===d?'Record high set':'Record high tied'):'') + (matches(d,false) ? tip.note(rec.lo[i].d===d?'Record low set':'Record low tied'):'') + tip.note('Click the chart or tap here to open this day');
       } }) });
     return { option, table: { cols: ['Date', `High (${C.tU()})`, `Low (${C.tU()})`, 'Normal high', 'Normal low', 'Departure of mean', 'Record high', 'Record low', 'Daily source'],
-      rows: days.map((d,k)=>{const e=extrema(d);return [ymd(g,d),cv(e.hi),cv(e.lo),nh[k],nl[k],isNaN(dep[k])?null:r1(C.cdT(dep[k]),1),rh[k],rl[k],e.high&&e.low?'NOAA daily':e.high?'NOAA high':e.low?'NOAA low':Number.isFinite(e.hi)||Number.isFinite(e.lo)?'Hourly archive':''];}) }, dayList: days, height: 380 };
+      rows: days.map((d,k)=>{const e=extrema(d);return [ymd(g,d),cv(e.hi),cv(e.lo),nh[k],nl[k],isNaN(dep[k])?null:r1(C.cdT(dep[k]),0),rh[k],rl[k],e.source];}) }, dayList: days, height: 380 };
   }
   function cliDeparture(R, days, N) {
     const g = R.grid, D = R.daily, dep = days.map((d) => (D.Tmax[d] + D.Tmin[d]) / 2 - (N.hi[g.dayDoy[d]] + N.lo[g.dayDoy[d]]) / 2);
     const run = dep.map((_, k) => { const w = dep.slice(Math.max(0, k - 6), k + 1).filter((v) => !isNaN(v)); return w.length >= 4 ? w.reduce((a, b) => a + b, 0) / w.length : NaN; });
     const option = base({ xAxis: cliAxis(g, days), yAxis: valAxis({ axisLabel: { color: MUTED, fontSize: 11, formatter: (v) => `${v > 0 ? '+' : ''}${v}°` } }),
-      series: [{ name: 'Daily mean departure', type: 'bar', data: dep.map((v) => (isNaN(v) ? null : { value: r1(C.cdT(v), 1), itemStyle: { color: v >= 0 ? '#d8643c' : '#4f86c6' } })), barWidth: '70%' },
-        line('7-day running mean', run.map((v) => (isNaN(v) ? null : r1(C.cdT(v), 2))), '#17232b', { lineStyle: { width: 1.6, color: '#17232b' }, connectNulls: false })],
-      tooltip: Object.assign(tipBase(), { formatter: (ps) => { const k = dataIdx(ps); return tip.head(dateLong(g, days[k])) + tip.row(dep[k] >= 0 ? '#d8643c' : '#4f86c6', 'Departure of the daily mean', isNaN(dep[k]) ? '–' : `${dep[k] >= 0 ? '+' : '−'}${Math.abs(C.cdT(dep[k])).toFixed(1)}°`) + tip.row('#17232b', '7-day mean departure', isNaN(run[k]) ? '–' : `${run[k] >= 0 ? '+' : '−'}${Math.abs(C.cdT(run[k])).toFixed(1)}°`) + tip.note('Click the chart or tap here to open this day'); } }) });
-    return { option, table: { cols: ['Date', 'Departure', '7-day mean'], rows: days.map((d, k) => [ymd(g, d), isNaN(dep[k]) ? null : r1(C.cdT(dep[k]), 1), isNaN(run[k]) ? null : r1(C.cdT(run[k]), 2)]) }, dayList: days, height: 260 };
+      series: [{ name: 'Daily mean departure', type: 'bar', data: dep.map((v) => (isNaN(v) ? null : { value: r1(C.cdT(v), 0), itemStyle: { color: v >= 0 ? '#d8643c' : '#4f86c6' } })), barWidth: '70%' },
+        line('7-day running mean', run.map((v) => (isNaN(v) ? null : r1(C.cdT(v), 0))), '#17232b', { lineStyle: { width: 1.6, color: '#17232b' }, connectNulls: false })],
+      tooltip: Object.assign(tipBase(), { formatter: (ps) => { const k = dataIdx(ps); return tip.head(dateLong(g, days[k])) + tip.row(dep[k] >= 0 ? '#d8643c' : '#4f86c6', 'Departure of the daily mean', isNaN(dep[k]) ? '–' : `${dep[k] >= 0 ? '+' : '−'}${Math.abs(C.cdT(dep[k])).toFixed(0)}°`) + tip.row('#17232b', '7-day mean departure', isNaN(run[k]) ? '–' : `${run[k] >= 0 ? '+' : '−'}${Math.abs(C.cdT(run[k])).toFixed(0)}°`) + tip.note('Click the chart or tap here to open this day'); } }) });
+    return { option, table: { cols: ['Date', 'Departure', '7-day mean'], rows: days.map((d, k) => [ymd(g, d), isNaN(dep[k]) ? null : r1(C.cdT(dep[k]), 0), isNaN(run[k]) ? null : r1(C.cdT(run[k]), 0)]) }, dayList: days, height: 260 };
   }
   /** Daily amounts with the running total against the normal running total. kind: 'precip' | 'snow'. */
   function cliCumulative(R, days, daily, normal, kind, depth) {
@@ -6525,7 +6559,7 @@ const Charts3 = (() => {
       if(half){if(at===len)at-=3;children.push(mk(...pt(at),...pt(at+1,3.5)));}
       return {type:'group',children};
     };
-    const temp = (v) => Number.isFinite(v) ? r1(C.cT(v), 1) : null, fc = '#7c1f57', cl = '#275c99';
+    const temp = (v) => Number.isFinite(v) ? r1(C.cT(v), 0) : null, fc = '#7c1f57', cl = '#275c99';
     const recordT = '#6c8193', recordTd = '#5d92a1';
     const compact = typeof matchMedia === 'function' && matchMedia('(max-width: 620px), (pointer: coarse)').matches;
     const isPct = mode === 'pct', obsColor = '#17695b', rank = (n) => Number.isFinite(n) ? Math.round(n) : null;
@@ -6690,7 +6724,7 @@ const Charts3 = (() => {
     const g = R.grid, sh = g.precipShift || 0, xs = [], T = [], Td = [], W = [], G = [], P = [], S = [], V = [], DIR = [];
     for (let h = h0; h <= h1; h++) {
       const x = h - h0; xs.push(x);
-      T.push([x, isNaN(g.T[h]) ? null : r1(C.cT(g.T[h]), 1)]); Td.push([x, isNaN(g.Td[h]) ? null : r1(C.cT(g.Td[h]), 1)]);
+      T.push([x, isNaN(g.T[h]) ? null : r1(C.cT(g.T[h]), 0)]); Td.push([x, isNaN(g.Td[h]) ? null : r1(C.cT(g.Td[h]), 0)]);
       W.push([x, isNaN(g.W[h]) ? null : r1(C.cS(g.W[h]), C.sU() === 'mph' ? 0 : 1)]); const gg = A3.gustAt(g, h); if (!isNaN(gg)) G.push([x, r1(C.cS(gg), C.sU() === 'mph' ? 0 : 0)]);
       const sp = A3.slpAt(g, h); S.push([x, isNaN(sp) ? null : r1(sp, 1)]); V.push([x, isNaN(g.V[h]) ? null : Math.min(10, g.V[h])]);
       const p = g.P[h + sh]; if (p > 0.0002) P.push({ value: [x + 0.5, r1(C.cP(p), 3)], itemStyle: { color: { 1: '#3c78c3', 2: '#9fc3e0', 3: '#6e5fb0' }[g.ptype[h + sh]] || '#3c78c3' } });
@@ -6719,7 +6753,7 @@ const Charts3 = (() => {
           + tip.row('#2f6db3', 'Wind', `${C.fS(g.W[h])}${isNaN(g.D[h]) ? '' : ` from ${C.compass16(g.D[h])}`}`) + tip.row('#c8423b', 'Gust', C.fS(gg, 0)) + tip.row('#4a3f85', 'Sea-level pressure', isNaN(sp) ? '–' : `${sp.toFixed(1)} mb`)
           + tip.row('#3c78c3', 'Precipitation', C.fP(g.P[h + sh], 2)) + tip.row('#93a0aa', 'Visibility', C.fVis(g.V[h])) + (g.wxs[h] ? tip.note(g.wxs[h]) : '') + tip.note('Click the chart or tap here to open this day');
       } }) });
-    const rows = []; for (let h = h0; h <= h1; h++) { const d = (h / 24) | 0; rows.push([`${Analysis2.ymd(g, d)} ${String(h % 24).padStart(2, '0')}:00`, r1(C.cT(g.T[h]), 1), r1(C.cT(g.Td[h]), 1), r1(C.cS(g.W[h]), C.sU() === 'mph' ? 0 : 1), isNaN(g.D[h]) ? '' : g.D[h], r1(C.cS(A3.gustAt(g, h)), C.sU() === 'mph' ? 0 : 0), r1(A3.slpAt(g, h), 1), r1(C.cP(g.P[h + sh]), 2), isNaN(g.V[h]) ? null : C.fVis(g.V[h], false), g.wxs[h] || '']); }
+    const rows = []; for (let h = h0; h <= h1; h++) { const d = (h / 24) | 0; rows.push([`${Analysis2.ymd(g, d)} ${String(h % 24).padStart(2, '0')}:00`, r1(C.cT(g.T[h]), 0), r1(C.cT(g.Td[h]), 0), r1(C.cS(g.W[h]), C.sU() === 'mph' ? 0 : 1), isNaN(g.D[h]) ? '' : g.D[h], r1(C.cS(A3.gustAt(g, h)), C.sU() === 'mph' ? 0 : 0), r1(A3.slpAt(g, h), 1), r1(C.cP(g.P[h + sh]), 2), isNaN(g.V[h]) ? null : C.fVis(g.V[h], false), g.wxs[h] || '']); }
     return { option, table: { cols: ['Time', `Temp (${C.tU()})`, `Dew point (${C.tU()})`, `Wind (${C.sU()})`, 'Direction (°)', `Gust (${C.sU()})`, 'SLP (mb)', `Precip (${C.pU()})`, 'Visibility (mi)', 'Weather'], rows }, onClick: (p) => { const h = h0 + Math.round(p[0]); if (h >= 0 && h < g.nH) UI.go(UI.dayHash((h / 24) | 0)); }, height: 480 };
   }
 
@@ -6736,7 +6770,7 @@ const Charts3 = (() => {
     const color = (x) => (isNaN(x) || !isFinite(x) ? null : def.div || def.unit === 'T' || def.unit === 'U' ? seqColor('temp', (x - lo) / (hi - lo)) : seqColor(def.seq || 'wind', x <= 0 ? 0 : 0.08 + 0.92 * (x - 0) / (hi - 0)));
     const cell = new Map(), data = [], cols = [];
     for (let d = 0; d < g.nDays; d++) { if (g.dayM[d] === 1 && g.dayD[d] === 29) continue; const yi = g.dayY[d] - g.y0, i = g.dayDoy[d]; const c = color(vals[d]); cell.set(yi * N + i, d); if (c) { data.push([i, yi]); cols.push(c); } }
-    const fmt = (x) => (def.div ? `${x >= 0 ? '+' : '−'}${Math.abs(C.cdT(x)).toFixed(1)}°` : Charts2.fmtU(def.unit === 'dT' ? 'T' : def.unit, x, def.unit === 'P' ? 2 : 0));
+    const fmt = (x) => (def.div ? `${x >= 0 ? '+' : '−'}${Math.abs(C.cdT(x)).toFixed(0)}°` : Charts2.fmtU(def.unit === 'dT' ? 'T' : def.unit, x, def.unit === 'P' ? 2 : 0));
     const option = base({ legend: { show: false }, toolbox: { show: false }, grid: { left: 6, right: 12, top: 10, bottom: 6, containLabel: true },
       xAxis: Object.assign(H.dayAxis(), {}), yAxis: { type: 'category', data: years.map(String), inverse: true, axisLabel: { color: MUTED, fontSize: 10 }, axisLine: { show: false }, axisTick: { show: false } },
       series: [{ type: 'custom', data, progressive: 0, renderItem: (p, api) => { const a = api.coord([api.value(0), api.value(1)]), w = api.size([1, 1]); return { type: 'rect', shape: { x: a[0] - w[0] / 2, y: a[1] - w[1] / 2, width: w[0] + 0.4, height: w[1] - 1 }, style: { fill: cols[p.dataIndex] } }; },
@@ -6757,7 +6791,7 @@ const Charts3 = (() => {
     }
     const option = base({ legend: { show: false }, toolbox: { show: false }, xAxis: H.dayAxis(), yAxis: H.hourAxis(), grid: { left: 6, right: 18, top: 16, bottom: 6, containLabel: true },
       series: [{ type: 'custom', data, progressive: 0, renderItem: (p, api) => { const i = api.value(0), k = api.value(1), a = api.coord([i, k]), b = api.coord([i, k + 1]), w = api.size([1, 0])[0]; return { type: 'rect', shape: { x: a[0] - w / 2, y: Math.min(a[1], b[1]), width: w + 0.6, height: Math.abs(b[1] - a[1]) + 0.6 }, style: { fill: cols[p.dataIndex] } }; },
-        tooltip: { trigger: 'item', formatter: (q) => { const d = cell.get(q.value[0]), k = q.value[1], v = val(d, k); return tip.head(`${C.MONTHS[g.dayM[d]]} ${g.dayD[d]}, ${y}, ${C.fClock(k)}`) + tip.row(cols[q.dataIndex], 'Temperature', C.fT(g.T[d * 24 + k])) + tip.note(`${v >= 0 ? '+' : '−'}${Math.abs(C.cdT(v)).toFixed(1)}° versus the average for this hour and date`); } } }],
+        tooltip: { trigger: 'item', formatter: (q) => { const d = cell.get(q.value[0]), k = q.value[1], v = val(d, k); return tip.head(`${C.MONTHS[g.dayM[d]]} ${g.dayD[d]}, ${y}, ${C.fClock(k)}`) + tip.row(cols[q.dataIndex], 'Temperature', C.fT(g.T[d * 24 + k])) + tip.note(`${v >= 0 ? '+' : '−'}${Math.abs(C.cdT(v)).toFixed(0)}° versus the average for this hour and date`); } } }],
       tooltip: Object.assign(tipBase(), { trigger: 'item' }) });
     return { option, table: { cols: ['Date', ...hourLabels.map((h) => `${h} anomaly`)], rows: [...cell.entries()].map(([i, d]) => [Analysis2.ymd(g, d), ...hourLabels.map((_, k) => r1(C.cdT(val(d, k)), 1))]) },
       onClick: (p) => { const d = cell.get(Math.round(p[0])); if (d != null) UI.go(UI.dayHash(d)); }, height: 340, range: mx };
@@ -6888,7 +6922,7 @@ const Charts4 = (() => {
   function analogProfiles(R, an) {
     const g = R.grid, pick = [an.d, ...an.top.slice(0, 6).map((t) => t.d)], xs = Array.from({ length: 48 }, (_, k) => (k < 24 ? `−${24 - k}h` : C.fClock(k - 24).replace(':00', '')));
     const se = pick.map((d, j) => line(j === 0 ? `${C.MON[g.dayM[d]]} ${g.dayD[d]}, ${g.dayY[d]} (chosen day)` : `${C.MON[g.dayM[d]]} ${g.dayD[d]}, ${g.dayY[d]}`,
-      Array.from({ length: 48 }, (_, k) => { const h = (d - 1) * 24 + k; return h >= 0 && h < g.nH && !isNaN(g.T[h]) ? r1(C.cT(g.T[h]), 1) : null; }),
+      Array.from({ length: 48 }, (_, k) => { const h = (d - 1) * 24 + k; return h >= 0 && h < g.nH && !isNaN(g.T[h]) ? r1(C.cT(g.T[h]), 0) : null; }),
       j === 0 ? INK : alpha(['#2f6db3', '#c8423b', '#3b8f63', '#9c2a6e', '#d98a2b', '#46525b'][(j - 1) % 6], 0.8), { lineStyle: { width: j === 0 ? 3 : 1.4 }, z: j === 0 ? 6 : 3, connectNulls: false }));
     const option = base({ xAxis: catAxis(xs, { axisLabel: { color: MUTED, fontSize: 10, interval: 5 } }), yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 10, formatter: `{value}${C.tU()}` } }), series: se,
       tooltip: Object.assign(tipBase(), { formatter: (ps) => tip.head(xs[dataIdx(ps)]) + ps.map((p) => tip.row(p.color, p.seriesName, p.value == null ? '–' : `${p.value}${C.tU()}`)).join('') }) });
@@ -6899,12 +6933,12 @@ const Charts4 = (() => {
   function shiftChart(sh, kind) {
     const rows = sh.rows, xs = rows.map((r) => r.y), keys = kind === 'hi' ? ['hi95', 'hi50', 'hi05'] : ['lo95', 'lo50', 'lo05'], cols = kind === 'hi' ? ['#a3242b', '#d8643c', '#f0a048'] : ['#86b3e2', '#3a6fb8', '#1d2b6e'];
     const names = { hi95: 'Hot days (95th percentile high)', hi50: 'Median high', hi05: 'Cool days (5th percentile high)', lo95: 'Warm nights (95th percentile low)', lo50: 'Median low', lo05: 'Cold nights (5th percentile low)' };
-    const se = []; keys.forEach((k, j) => { se.push(line(names[k], rows.map((r) => (isNaN(r[k]) ? null : r1(C.cT(r[k]), 1))), cols[j], { symbol: 'circle', symbolSize: 4, connectNulls: false }));
+    const se = []; keys.forEach((k, j) => { se.push(line(names[k], rows.map((r) => (isNaN(r[k]) ? null : r1(C.cT(r[k]), 0))), cols[j], { symbol: 'circle', symbolSize: 4, connectNulls: false }));
       se.push(line(`${names[k]} trend`, trendLine(xs, sh.trends[k].sen, C.cT), alpha(cols[j], 0.7), { lineStyle: { width: 1.2, type: [5, 3], color: alpha(cols[j], 0.8) }, symbol: 'none', tooltip: { show: false } })); });
     const option = base({ xAxis: catAxis(xs.map(String)), yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 10, formatter: `{value}${C.tU()}` } }), series: se,
       legend: Object.assign(base().legend, { data: keys.map((k) => names[k]) }),
       tooltip: Object.assign(tipBase(), { formatter: (ps) => tip.head(String(xs[dataIdx(ps)])) + ps.filter((p) => !/trend/.test(p.seriesName)).map((p) => tip.row(p.color, p.seriesName, p.value == null ? '–' : `${p.value}${C.tU()}`)).join('') }) });
-    return { option, table: { cols: ['Year', ...keys.map((k) => names[k])], rows: rows.map((r) => [r.y, ...keys.map((k) => r1(C.cT(r[k]), 1))]) }, height: 320 };
+    return { option, table: { cols: ['Year', ...keys.map((k) => names[k])], rows: rows.map((r) => [r.y, ...keys.map((k) => r1(C.cT(r[k]), 0))]) }, height: 320 };
   }
   function yearBars(rows, key, label, unit, color, sen, fmt) {
     const xs = rows.map((r) => r.y);
@@ -6953,12 +6987,12 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Season', ...se.map((x) => x.name)], rows: E.map((s2, i) => [s2.label, ...se.map((x) => x.data[i])]) }, height: 290 };
   }
   function ensoScatter(Es) {
-    const pts = Es.rows.map((r) => ({ value: [r1(r.oni, 2), r1(C.cdT(r.tdep), 2)], itemStyle: { color: PH[r.phase][1] }, y: r.y }));
+    const pts = Es.rows.map((r) => ({ value: [r1(r.oni, 2), r1(C.cdT(r.tdep), 0)], itemStyle: { color: PH[r.phase][1] }, y: r.y }));
     const option = base({ xAxis: valAxis({ name: 'Oceanic Niño Index (°C)', nameLocation: 'middle', nameGap: 26, nameTextStyle: { color: MUTED, fontSize: 11 }, axisLabel: { color: MUTED, fontSize: 10 } }), legend: { show: false },
       yAxis: valAxis({ axisLabel: { color: MUTED, fontSize: 10, formatter: (v) => `${v > 0 ? '+' : ''}${v}°` } }), grid: { left: 6, right: 16, top: 16, bottom: 30, containLabel: true },
       series: [{ type: 'scatter', data: pts, symbolSize: 8 }],
       tooltip: Object.assign(tipBase(), { trigger: 'item', formatter: (q) => tip.head(`${Es.label}, ${q.data.y}`) + tip.row(q.color, 'Oceanic Niño Index', `${q.value[0]} °C`) + tip.row(q.color, 'Temperature departure', `${q.value[1] > 0 ? '+' : ''}${q.value[1]}°`) }) });
-    return { option, table: { cols: ['Season', 'ONI (°C)', 'Temperature departure', 'Phase'], rows: Es.rows.map((r) => [r.y, r1(r.oni, 2), r1(C.cdT(r.tdep), 2), PH[r.phase][0]]) }, height: 300 };
+    return { option, table: { cols: ['Season', 'ONI (°C)', 'Temperature departure', 'Phase'], rows: Es.rows.map((r) => [r.y, r1(r.oni, 2), r1(C.cdT(r.tdep), 0), PH[r.phase][0]]) }, height: 300 };
   }
 
   /* ---------- trend-aware return levels and Atlas 14 ---------- */
@@ -7005,7 +7039,7 @@ const Charts4 = (() => {
       xAxis: catAxis(ys.map((r) => String(r.y)), { axisLabel: { color: MUTED, fontSize: 10, interval: (i) => ys[i].y % 20 === 0 } }), yAxis: { type: 'value', show: false, min: 0, max: 1 },
       series: [{ type: 'bar', barWidth: '100%', data: ys.map((r) => ({ value: 1, itemStyle: { color: Charts3.seqColor('temp', 0.5 + (r.t - m) / (5 * s2)) } })) }],
       tooltip: Object.assign(tipBase(), { trigger: 'item', formatter: (q) => { const r = ys[q.dataIndex]; return tip.head(String(r.y)) + tip.row(q.color, 'Mean temperature', C.fT(r.t, 1)) + tip.note(`${sgn(C.cdT(r.t - m))}° from the record’s average`); } }) });
-    return { option, table: { cols: ['Year', 'Mean temperature'], rows: ys.map((r) => [r.y, r1(C.cT(r.t), 2)]) }, height: 150 };
+    return { option, table: { cols: ['Year', 'Mean temperature'], rows: ys.map((r) => [r.y, r1(C.cT(r.t), 0)]) }, height: 150 };
   }
 
   /* ---------- ERA5 comparison ---------- */
@@ -7061,7 +7095,7 @@ const Charts4 = (() => {
     const nH = nDays * 24, V = TRACE_VARS[key] || TRACE_VARS.G;
     const lab = Array.from({ length: nH }, (_, h) => { const dt = new Date((d0n + Math.floor(h / 24)) * 864e5); return `${C.MON[dt.getUTCMonth()]} ${dt.getUTCDate()}, ${C.fClock(h % 24)}`; });
     const val = (o, h) => {
-      if (key === 'T') return isNaN(o.T[h]) ? null : r1(C.cT(o.T[h]), 1);
+      if (key === 'T') return isNaN(o.T[h]) ? null : r1(C.cT(o.T[h]), 0);
       if (key === 'SLP') return isNaN(o.SLP[h]) ? null : r1(o.SLP[h], 1);
       const g = isNaN(o.G[h]) ? o.W[h] : Math.max(o.G[h], isNaN(o.W[h]) ? 0 : o.W[h]); return isNaN(g) ? null : r1(C.cS(g), C.sU() === 'mph' ? 0 : 0);
     };
@@ -7373,7 +7407,7 @@ const Pages = (() => {
     const partial = days.length < allDays.length ? ' so far' : '';
     const startMs = Date.UTC(sm ? y - 1 : y, sm, 1), endMs = Date.UTC(sm ? y : y + 1, sm, 1) - 864e5;
     const head = pageHead(`${basis === 'calendar' ? y : label[0].toUpperCase() + label.slice(1)} weather history at ${esc(M_().id)}`,
-      `${isNaN(me.tdep) ? '' : `The average temperature in ${label}${partial} was ${em(C.fT(tAbs, 1))}, ${em(`${sign(C.cdT(me.tdep))}°`)} versus normal (${A4.rankText(RK.t, 'warmest', 'coldest')}${partial ? ' over the same dates' : ''}). `}${isNaN(me.p) ? '' : `Precipitation totaled ${em(C.fP(me.p))}, ${em(C.fPct(me.p / pNor))} of normal (${A4.rankText(RK.p, 'wettest', 'driest')} comparable ${basis === 'calendar' ? 'years' : 'periods'}).${me.pn < me.n ? ' Estimated total.' : ''}`}${g.cli && !isNaN(me.snow) ? ` Snowfall was ${em(C.fP(me.snow, 1))}${sNor > 0 ? ` (${C.fPct(me.snow / sNor)} of normal)` : ''}.` : ''}`)
+      `${isNaN(me.tdep) ? '' : `The average temperature in ${label}${partial} was ${em(C.fT(tAbs, 1))}, ${em(`${sign(C.cdT(me.tdep), 0)}°`)} versus normal (${A4.rankText(RK.t, 'warmest', 'coldest')}${partial ? ' over the same dates' : ''}). `}${isNaN(me.p) ? '' : `Precipitation totaled ${em(C.fP(me.p))}, ${em(C.fPct(me.p / pNor))} of normal (${A4.rankText(RK.p, 'wettest', 'driest')} comparable ${basis === 'calendar' ? 'years' : 'periods'}).${me.pn < me.n ? ' Estimated total.' : ''}`}${g.cli && !isNaN(me.snow) ? ` Snowfall was ${em(C.fP(me.snow, 1))}${sNor > 0 ? ` (${C.fPct(me.snow / sNor)} of normal)` : ''}.` : ''}`)
       + A4.precipMethod(R, RK, days)
       + periodNote(R, startMs, endMs, basis === 'calendar' ? 'year' : basis === 'water' ? 'water year' : 'snow season')
       + `<p class="pnav">${y > g.y0 ? `<a href="${UI.link(basisRoute(basis, y - 1))}">◀ ${MODES[basis].name(y - 1)}</a>` : '<span></span>'}<a href="${UI.link('records')}">Records</a>${y < g.y1 + (sm ? 1 : 0) ? `<a href="${UI.link(basisRoute(basis, y + 1))}">${MODES[basis].name(y + 1)} ▶</a>` : '<span></span>'}</p>`
@@ -7383,8 +7417,8 @@ const Pages = (() => {
         ['Thunderstorm days', String(cnt((d) => X2.thunderH[d] > 0)), 'from the weather codes']]);
     // Monthly summary: primary numbers and anomalies occupy independent, aligned tracks.
     const tempNote = (v, baseline) => {
-      const d = +C.cdT(v - baseline).toFixed(1);
-      return `${C.cT(v).toFixed(1)}${Number.isFinite(d) ? `||${d > 0 ? 'warm' : d < 0 ? 'cool' : 'even'}|${d === 0 ? '0.0' : sign(d)}°` : ''}`;
+      const d = +C.cdT(v - baseline).toFixed(0);
+      return `${C.cT(v).toFixed(0)}${Number.isFinite(d) ? `||${d > 0 ? 'warm' : d < 0 ? 'cool' : 'even'}|${d === 0 ? '0' : sign(d,0)}°` : ''}`;
     };
     const precipNote = (v, baseline) => {
       const ratio = baseline > 0 ? Math.round(100 * v / baseline) : NaN;
@@ -7424,14 +7458,14 @@ const Pages = (() => {
     const hot = ext(D.Tmax, true), cold = ext(D.Tmin, false), gust = ext(X2.gust, true);
     const snowTot = g.cli && days.filter(d=>Number.isFinite(g.cli.snow[d])).length>=.9*days.length && days.length ? days.reduce((s, d) => s + (isNaN(g.cli.snow[d]) ? 0 : g.cli.snow[d]), 0) : NaN;
     const head = pageHead(`${mn} ${y} weather history at ${esc(M_().id)}`,
-      `${isNaN(hiM) ? '' : `Highs averaged ${em(C.fT(hiM, 1))} (${sign(C.cdT(hiM - t.mHi[m]))}° versus average) and lows ${em(C.fT(loM, 1))} (${sign(C.cdT(loM - t.mLo[m]))}°). `}Precipitation totaled ${em(C.fP(pTot, 2))}, ${C.fPct(pTot / R.mPrecip[m])} of the ${mn} average.${g.cli ? ` Snowfall: ${em(C.fP(snowTot, 1))}.` : ''}`)
+      `${isNaN(hiM) ? '' : `Highs averaged ${em(C.fT(hiM, 1))} (${sign(C.cdT(hiM - t.mHi[m]), 0)}° versus average) and lows ${em(C.fT(loM, 1))} (${sign(C.cdT(loM - t.mLo[m]), 0)}°). `}Precipitation totaled ${em(C.fP(pTot, 2))}, ${C.fPct(pTot / R.mPrecip[m])} of the ${mn} average.${g.cli ? ` Snowfall: ${em(C.fP(snowTot, 1))}.` : ''}`)
       + `<p class="pnav">${pm.getUTCFullYear() >= g.y0 ? `<a href="${UI.link(navL(pm))}">◀ ${C.MONTHS[pm.getUTCMonth()]} ${pm.getUTCFullYear()}</a>` : '<span></span>'}<a href="${UI.link(`h/${y}`)}">${y}</a><a href="${UI.link(`m/${m + 1}`)}">${mn} climate</a>${nm.getUTCFullYear() <= g.y1 ? `<a href="${UI.link(navL(nm))}">${C.MONTHS[nm.getUTCMonth()]} ${nm.getUTCFullYear()} ▶</a>` : '<span></span>'}</p>`
       + tiles([hot >= 0 && ['Highest', C.fT(D.Tmax[hot]), dayLink(hot, shortDate(hot))], cold >= 0 && ['Lowest', C.fT(D.Tmin[cold]), dayLink(cold, shortDate(cold))],
         gust >= 0 && ['Peak gust', C.fS(X2.gust[gust], 0), dayLink(gust, shortDate(gust))], ['Wet days', String(days.filter((d) => D.type[d] > 0).length), 'at least 0.04 in'],
-        ['Thunderstorm days', String(days.filter((d) => X2.thunderH[d] > 0).length), ''], ['Record highs set', String(days.filter((d) => rec.daily.hi[g.dayDoy[d]].d === d).length), 'for the dates in this month']]);
+        ['Thunderstorm days', String(days.filter((d) => X2.thunderH[d] > 0).length), ''], ['Record highs set or tied', String(A4.recordsSet(R,days).filter(r=>r.kind==='hi').length), 'for the dates in this month']]);
     const rows = days.map((d) => {
       const i = g.dayDoy[d], toks = new Set(); for (let k = 0; k < 24; k++) { const w = g.wxs[d * 24 + k]; if (w) w.split(/\s+/).forEach((x) => x && toks.add(x.replace(/^[-+]/, ''))); }
-      return [dayLink(d, `${C.MON[m]} ${g.dayD[d]}`), C.fT(D.Tmax[d]), C.fT(D.Tmin[d]), isNaN(D.Tmax[d]) ? '–' : `${sign(C.cdT((D.Tmax[d] + D.Tmin[d]) / 2 - (t.hi.mean[i] + t.lo.mean[i]) / 2))}°`,
+      return [dayLink(d, `${C.MON[m]} ${g.dayD[d]}`), C.fT(D.Tmax[d]), C.fT(D.Tmin[d]), isNaN(D.Tmax[d]+D.Tmin[d]+t.hi.mean[i]+t.lo.mean[i]) ? '–' : `${sign(C.cdT((D.Tmax[d] + D.Tmin[d]) / 2 - (t.hi.mean[i] + t.lo.mean[i]) / 2), 0)}°`,
         C.fP(rec.precipArr[d], 2), D.type[d] > 0 ? ['', 'rain', 'snow', 'mixed'][D.type[d]] : '', ...(g.cli ? [C.fP(g.cli.snow[d], 1), C.fP(g.cli.depth[d], 0)] : []),
         C.fS(D.Wavg[d]), C.fS(X2.gust[d], 0), isNaN(D.cloud[d]) ? '–' : C.fPct(D.cloud[d]), esc([...toks].join(' '))];
     });
@@ -7679,7 +7713,7 @@ const Pages = (() => {
       sec('t-series', 'Series and trend tests', `${sName} series`, `<div class="ctl">${selS}</div>` + prose('Each panel shows the yearly values with a Theil-Sen trend line. The Mann-Kendall test asks whether the values rise or fall more consistently than chance would allow; it does not correct for autocorrelation, so treat borderline results with care. Totals and counts are scaled up when a few days are missing; years with less than 85% of days are left out.') + `<div class="cards">${cards}</div>`)];
     const periodHtml = () => {
       const [a, b, c, d] = pp, A = A2.periodClimo(R, a, b), B = A2.periodClimo(R, c, d);
-      const rows = C.MONTHS.map((mn, m) => [mn, sign(C.cdT(B.mHi[m] - A.mHi[m])), sign(C.cdT(B.mLo[m] - A.mLo[m])), sign(C.cdT(B.mDew[m] - A.mDew[m])), sign(C.cS(B.mWind[m]) - C.cS(A.mWind[m]), 2), sign((B.mCloud[m] - A.mCloud[m]) * 100), sign((B.mThunder[m] - A.mThunder[m]) * C.MDAYS[m], 1)]);
+      const rows = C.MONTHS.map((mn, m) => [mn, sign(C.cdT(B.mHi[m] - A.mHi[m]), 0), sign(C.cdT(B.mLo[m] - A.mLo[m]), 0), sign(C.cdT(B.mDew[m] - A.mDew[m]), 0), sign(C.cS(B.mWind[m]) - C.cS(A.mWind[m]), 2), sign((B.mCloud[m] - A.mCloud[m]) * 100), sign((B.mThunder[m] - A.mThunder[m]) * C.MDAYS[m], 1)]);
       return fig('pc_temp', () => C2.periodCompare(R, a, b, c, d, 'temp'), 'Average high and low', `Faint lines ${a} to ${b}; solid lines ${c} to ${d}.`, { height: 320 })
         + fig('pc_wet', () => C2.periodCompare(R, a, b, c, d, 'wet'), 'Chance of a wet day', '', { height: 280 })
         + fig('pc_dew', () => C2.periodCompare(R, a, b, c, d, 'dew'), 'Average daily dew point', '', { height: 280 })
@@ -7708,7 +7742,7 @@ const Pages = (() => {
       rows.forEach((r) => { const m = +r.day.slice(5, 7) - 1, dd = +r.day.slice(8, 10); if (m === 1 && dd === 29) return; const i = C.doyOf(m, dd); if (!isNaN(r.climo_high_f)) { hi[i] = r.climo_high_f; lo[i] = r.climo_low_f; pr[i] = r.climo_precip_in; n++; } });
       if (n < 300) { box.innerHTML = prose('IEM has no NWS daily normals for this station. Normals are published for climate-report stations.'); return; }
       const t = R.temp, mDiff = C.MONTHS.map((mn, m) => { const ix = []; for (let i = C.CUM[m]; i < C.CUM[m + 1]; i++) ix.push(i); const av = (a2) => C.mean(ix.map((i) => a2[i]));
-        return [mn, C.fT(av(t.hi.mean), 1), C.fT(av(hi), 1), sign(C.cdT(av(t.hi.mean) - av(hi))), C.fT(av(t.lo.mean), 1), C.fT(av(lo), 1), sign(C.cdT(av(t.lo.mean) - av(lo))), C.fP(ix.reduce((s, i) => s + (pr[i] || 0), 0)), C.fP(R.mPrecip[m])]; });
+        return [mn, C.fT(av(t.hi.mean), 1), C.fT(av(hi), 1), sign(C.cdT(av(t.hi.mean) - av(hi)), 0), C.fT(av(t.lo.mean), 1), C.fT(av(lo), 1), sign(C.cdT(av(t.lo.mean) - av(lo)), 0), C.fP(ix.reduce((s, i) => s + (pr[i] || 0), 0)), C.fP(R.mPrecip[m])]; });
       UI.reg('normalsCompare', () => C2.normalsCompare(R, { hi, lo }));
       box.innerHTML = prose(`The official normals (1991 to 2020 for most stations) against this report’s ${R.period[0]} to ${R.period[1]} averages. Differences mix climate change between the periods with differences in method: normals use the daily maximum and minimum from the climate report, while this report takes them from the hourly METARs, which can miss the true extreme by a degree or so.`)
         + UI.h.figure('normalsCompare', `Station averages and NWS normals in ${place()}`, 'Solid lines are this report; dashed lines are the NWS daily normals.', { height: 320 })
@@ -7898,7 +7932,7 @@ const Pages = (() => {
     $('#evVar').addEventListener('change', () => { const d2 = vars.find((v) => v.key === $('#evVar').value); $('#evThr').nextElementSibling.textContent = C2.unitLabel(d2.unit); });
     $$('[data-preset]').forEach((b) => b.addEventListener('click', () => { const p = PRESETS.filter((x) => vars.some((v) => v.key === x[1]))[+b.dataset.preset]; ui.state.ev = { key: p[1], op: p[2], thr: p[3], months: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }; events(); }));
     $('#evCsv').addEventListener('click', () => csvDownload(`${M_().id}_events_${def.key}.csv`, ['Date', `${def.label} (${ul})`, `High (${C.tU()})`, `Low (${C.tU()})`, `Precip (${C.pU()})`, `Peak gust (${C.sU()})`],
-      hits.map((d) => [A2.ymd(g, d), +n1(toDisp(def.unit, vals[d]), 2), +n1(C.cT(D.Tmax[d]), 1), +n1(C.cT(D.Tmin[d]), 1), +n1(C.cP(rec.precipArr[d]), 2), +n1(C.cS(X2.gust[d]), 1)])));
+      hits.map((d) => [A2.ymd(g, d), +n1(toDisp(def.unit, vals[d]), def.unit==='T'?0:2), +n1(C.cT(D.Tmax[d]), 0), +n1(C.cT(D.Tmin[d]), 0), +n1(C.cP(rec.precipArr[d]), 2), +n1(C.cS(X2.gust[d]), 1)])));
   }
 
   /* ======================= explore (conditional climatology) ======================= */
@@ -8082,7 +8116,7 @@ const Pages = (() => {
         metric('Snowfall', (R) => (R.snowObs ? C.fP(R.snowObs.mSnow[m], 1) : R.snow ? `${C.fP(R.snow.mSnow[m] * 10, 1)} (est.)` : '–')), metric('Muggy days', (R) => (R.humid ? n1(R.humid.mDays[m]) : '–')),
         metric('Average wind speed', (R) => C.fS(R.wind.monthly[m])), metric('Daylight', (R) => `${R.sun.monthly[m].toFixed(1)} h`), metric('Thunderstorm days', (R) => n1(A2.more(R).storms.thunderDays[m])),
         metric('Air density', (R) => (A2.more(R).rhoM ? `${A2.more(R).rhoM[m].toFixed(3)} kg/m³` : '–'))];
-    const fT = (v) => `${r0(v)}${C.tU()}`, r0 = (v) => Math.round(v * 10) / 10;
+    const fT = (v) => `${Math.round(v)}${C.tU()}`, r0 = (v) => Math.round(v * 10) / 10;
     reg('cTemp', () => C2.compareDoy(entries, (R) => [['high', R.temp.hi.mean.map(C.cT)], ['low', R.temp.lo.mean.map(C.cT)]], { fmt: fT, label: C.tU(), dash2: true }));
     reg('cClear', () => C2.compareDoy(entries, (R) => (R.clouds ? [['', R.clouds.clearer.map((v) => v * 100)]] : null), { fmt: (v) => `${r0(v)}%`, yMin: 0, pctAxis: true }));
     reg('cWet', () => C2.compareDoy(entries, (R) => (R.precip ? [['', R.precip.any.map((v) => v * 100)]] : null), { fmt: (v) => `${r0(v)}%`, yMin: 0 }));
@@ -8229,7 +8263,7 @@ const Pages = (() => {
       const result=[];
       for(let d=0;d<g.nDays;d++){
         const date=OfficialCalendar.date(g.dayY[d],g.dayM[d],g.dayD[d]);if(date>=today)continue;
-        const official=g.officialDaily?.get?.(date),hi=Number.isFinite(official?.tmax)?official.tmax:D.Tmax[d],lo=Number.isFinite(official?.tmin)?official.tmin:D.Tmin[d];
+        const hi=D.Tmax[d],lo=D.Tmin[d];
         if(Number.isFinite(hi)||Number.isFinite(lo))result.push({date,hi,lo});
       }
       thresholdRowsCache.set(R,result);return result;
@@ -8264,7 +8298,7 @@ const Pages = (() => {
     if (st.view === 'year') { days = seasonDays(g, st.year, st.mode).days.filter((d) => d <= lastD); title = MODES[st.mode].name(st.year); }
     else if (st.view === 'month') { const a = Data.dayIndex(g, st.year, st.month, 1), b = Data.dayIndex(g, st.year, st.month + 1, 1); for (let d = Math.max(0, a); d < Math.min(b, g.nDays, lastD + 1); d++) days.push(d); title = `${C.MONTHS[st.month]} ${st.year}`; }
     else { for (let d = Math.max(0, lastD - 29); d <= lastD; d++) days.push(d); title = `the 30 days ending ${dateText(lastD)}`; }
-    const valid = days.filter((d) => !isNaN(D.Tmax[d]));
+    const valid = days.filter((d) => Number.isFinite(D.Tmax[d]+D.Tmin[d]));
     const avg = (f) => { const v = valid.map(f).filter((x) => !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN; };
     const hi = avg((d) => D.Tmax[d]), lo = avg((d) => D.Tmin[d]), nhi = avg((d) => N0.hi[g.dayDoy[d]]), nlo = avg((d) => N0.lo[g.dayDoy[d]]);
     const pTot = days.reduce((a, d) => a + (isNaN(rec.precipArr[d]) ? 0 : rec.precipArr[d]), 0), pNor = days.reduce((a, d) => a + (N0.p[g.dayDoy[d]] || 0), 0);
@@ -8278,7 +8312,7 @@ const Pages = (() => {
     else if (st.view === 'month') { spans = []; for (let y = g.y0; y <= g.y1; y++) { const a2 = Data.dayIndex(g, y, st.month, 1), b2 = Data.dayIndex(g, y, st.month + 1, 1), o = []; for (let d = Math.max(0, a2); d < Math.min(b2, g.nDays, a2 + days.length); d++) o.push(d); if (o.length) spans.push({ key: y, days: o }); } }
     else { spans = []; for (let y = g.y0; y <= g.y1; y++) { const end = Data.dayIndex(g, y, g.dayM[lastD], g.dayD[lastD]), o = []; for (let d = end - 29; d <= end; d++) if (d >= 0 && d < g.nDays) o.push(d); if (o.length === 30 || y === g.dayY[lastD]) spans.push({ key: y, days: o }); } }
     const RKg = A4.periodRanks(R, spans, st.view === 'last30' ? g.dayY[lastD] : st.year), rT = RKg.t, rP = RKg.p;
-    const dep = (a, b) => (isNaN(a) || isNaN(b) ? '' : ` (${sign(C.cdT(a - b), 1)}°)`);
+    const dep = (a, b) => (isNaN(a) || isNaN(b) ? '' : ` (${sign(C.cdT(a - b), 0)}°)`);
     const statsHtml = `<div class="wstats"><div class="wstats-h">Weather stats at ${esc(meta.id)} for ${title}${days.length && days[days.length - 1] >= lastD ? ` through ${shortDate(lastD)}` : ''}</div>`
       + tiles([['Average high', C.fT(hi, 1), `normal ${C.fT(nhi, 1)}${dep(hi, nhi)}`], ['Average temperature', C.fT((hi + lo) / 2, 1), `normal ${C.fT((nhi + nlo) / 2, 1)}${dep((hi + lo) / 2, (nhi + nlo) / 2)}`],
         ['Average low', C.fT(lo, 1), `normal ${C.fT(nlo, 1)}${dep(lo, nlo)}`], ['Precipitation', C.fP(pTot, 2), `normal ${C.fP(pNor, 2)} (${pNor > 0 ? Math.round(pTot / pNor * 100) : '–'}%)`],
@@ -8300,8 +8334,7 @@ const Pages = (() => {
       <label class="tsel">Normals <select id="gNorm"><option value="station" ${st.norm === 'station' ? 'selected' : ''}>This record’s averages</option><option value="nws" ${st.norm === 'nws' ? 'selected' : ''}>NWS 1991–2020 normals</option></select></label>
       <span class="muted" id="gNote">${st.norm === 'nws' && !R._nws ? 'Loading NWS normals' : ''}</span></div>`;
     const head = pageHead(`Climate graphs for ${esc(meta.id)}`, `Daily temperatures against the normal range and records, departures from normal, and running precipitation${g.cli ? ' and snowfall' : ''} totals against normal, in the style of the NWS climate graphs. Choose the last 30 days, a month or a year (calendar, water or snow season), and compare running totals across years.`);
-    let officialRange=null;
-    UI.reg('cliTemp', () => C2.cliTemp(R, days, N0, officialRange));
+    UI.reg('cliTemp', () => C2.cliTemp(R, days, N0));
     UI.reg('cliDep', () => C2.cliDeparture(R, days, N0));
     UI.reg('cliP', () => C2.cliCumulative(R, days, rec.precipArr, N0.p, 'precip'));
     if (g.cli) UI.reg('cliS', () => C2.cliCumulative(R, days, g.cli.snow, Nsta.snow, 'snow', g.cli.depth));
@@ -8314,7 +8347,7 @@ const Pages = (() => {
     if (acc) UI.reg('cliAcc', () => C2.cliAccum(R, acc, accYears, accMode));
     const yChecks = acc ? [...acc.byYear.keys()].sort((a, b) => b - a).map((y) => `<label class="chk"><input type="checkbox" value="${y}" ${accYears.includes(y) ? 'checked' : ''}>${y}</label>`).join('') : '';
     const body = ctl + statsHtml
-      + UI.h.figure('cliTemp', `Daily temperatures, ${title}`, `Bars show the day’s high and low, using NOAA daily values when available. Temperature departures and record markers still require the hourly archive; gray bars have no hourly-based departure. Tap a day to open it.`, { height: 380 })
+      + UI.h.figure('cliTemp', `Daily temperatures, ${title}`, `Bars show the day’s high and low, using NOAA daily values when available. IEM daily values and then hourly estimates fill gaps. Diamonds mark station highs and lows set or tied to the nearest °F in ${g.y0}–${g.y1}. Gray indicates a missing normal. Tap a day to open it.`, { height: 380 })
       + '<section class="thresholds-section" aria-label="Temperature thresholds"><h2>Temperature thresholds</h2><div id="thresholdPlot" aria-live="polite">Loading threshold plot…</div></section>'
       + UI.h.figure('cliDep', `Departure from normal, ${title}`, 'Daily mean temperature minus the normal daily mean, with a 7-day running mean.', { height: 260 })
       + UI.h.figure('cliP', `Precipitation, ${title}`, `Daily precipitation (bars, colored by type) and the running total (green) against the normal running total (dashed). Normals: ${N0.src}.`, { height: 300 })
@@ -8328,8 +8361,7 @@ const Pages = (() => {
       $$('[data-ev]').forEach(a=>a.addEventListener('click',()=>{Pages3.state.evSel=+a.dataset.ev;}));
     }
     mountThresholds(R,meta,st,days);
-    const rangeFig=$('#fig-cliTemp');
-    OfficialCalendar.load(meta).then(o=>{if(o&&rangeFig?.isConnected){officialRange=o;UI.redrawFigure('cliTemp');}});
+    window.ClimateCheck?.mount(document.querySelector('#fig-cliTemp'),R,meta,days,()=>Data.repoText(meta.id,'daily.csv'));
     const rer = () => UI.rerender();
     const goView = (v) => { if (v === 'last30') UI.go(UI.link('graphs')); else if (v === 'month') UI.go(UI.link(`h/${st.year}/${st.month + 1}`)); else UI.go(UI.link(basisRoute(st.mode, st.year))); };
     $$('[data-gv]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.gv === 'year' && st.view === 'last30') st.year = g.dayY[lastD]; goView(b.dataset.gv); }));
@@ -9167,7 +9199,7 @@ const Pages4 = (() => {
     const d30 = []; for (let d = Math.max(0, lastD - 29); d <= lastD; d++) d30.push(d); const s30 = stat(d30);
     if (!isNaN(s30.t)) cards.push(['Last 30 days', `${sgn(C.cdT(s30.t))}°`, `precipitation ${C.fP(s30.p, 2)}, ${s30.pn > 0 ? Math.round(s30.p / s30.pn * 100) : '–'}% of normal`, UI.link('graphs')]);
     if (g.cli) { const sy = g.dayM[lastD] >= 6 ? y : y - 1, a = Data.dayIndex(g, sy, 6, 1); let s2 = 0, n = 0; for (let d = Math.max(0, a); d <= lastD; d++) { if (!isNaN(g.cli.snow[d])) s2 += g.cli.snow[d]; n += Pages.stationNormals(R).snow[g.dayDoy[d]] || 0; } if (n > 0.5 || s2 > 0) { const len=lastD-Math.max(0,a)+1, valid=g.cli.snow.subarray(Math.max(0,a),lastD+1).filter(Number.isFinite).length; if(valid>=.9*len) cards.push([`${sy}–${String(sy + 1).slice(2)} snowfall`, C.fP(s2, 1), `${n > 0 ? Math.round(s2 / n * 100) : '–'}% of normal to date`, UI.link(`hs/${sy + 1}`)]); } }
-    const recs = []; for (let d = Data.dayIndex(g, y, 0, 1); d <= lastD; d++) { if (d < 0) continue; const i = g.dayDoy[d]; if (D.Tmax[d] >= rec.daily.hi[i].v || D.Tmin[d] <= rec.daily.lo[i].v || (rec.precipArr[d] > 0 && rec.precipArr[d] >= rec.daily.p[i].v)) recs.push(d); }
+    const recs = []; for (let d = Data.dayIndex(g, y, 0, 1); d <= lastD; d++) { if (d < 0) continue; const i = g.dayDoy[d]; if (Math.round(D.Tmax[d]) === rec.daily.hi[i].v || Math.round(D.Tmin[d]) === rec.daily.lo[i].v || (rec.precipArr[d] > 0 && rec.precipArr[d] >= rec.daily.p[i].v)) recs.push(d); }
     cards.push([`Daily records in ${y}`, String(recs.length), recs.length ? `latest ${shortDate(g, recs[recs.length - 1])}` : 'none set or tied yet', UI.link(`h/${y}`)]);
     const ev = A3.events(R).filter((e) => !['fog', 'chill', 'warm'].includes(e.type)), last = ev[ev.length - 1];
     if (last) cards.push(['Latest notable event', esc(A3.EVENT_TYPES.find((x) => x.key === last.type).label), `${shortDate(g, last.d0)}, ranked ${last.rank} of ${last.of}`, UI.link('storms')]);
@@ -9973,7 +10005,7 @@ const UI = (() => {
   function monthTable(rows, opts = {}) {
     const order = opts.order || C.MON.map((_, i) => i);
     const head = `<tr><th scope="col">${opts.corner || ''}</th>${order.map((m) => `<th scope="col">${C.MON[m]}</th>`).join('')}</tr>`;
-    const body = rows.map(([label, vals, fmt, ci]) => `<tr><th scope="row">${label}</th>${order.map((i) => { const v = vals[i]; return `<td>${fmt(v)}${ci && ci[i] && isFinite(ci[i].half) ? `<small class="ci">±${C.cdT(ci[i].half).toFixed(1)}</small>` : ''}</td>`; }).join('')}</tr>`).join('');
+    const body = rows.map(([label, vals, fmt, ci]) => `<tr><th scope="row">${label}</th>${order.map((i) => { const v = vals[i]; return `<td>${fmt(v)}${ci && ci[i] && isFinite(ci[i].half) ? `<small class="ci">±${C.cdT(ci[i].half).toFixed(0)}</small>` : ''}</td>`; }).join('')}</tr>`).join('');
     return `<div class="mt-wrap"><table class="mt">${head}${body}</table></div>`;
   }
   function figure(key, title, caption, opts = {}) {
@@ -10312,7 +10344,7 @@ const UI = (() => {
     src += `<p>Daily precipitation uses NOAA GHCN-Daily first, then the station’s hourly gauge where at least 18 hours are available. IEM daily summary precipitation is not used for comparisons because some archive years report zeros without evidence of a working gauge. Snowfall and snow depth are separate, using NOAA first and IEM records second. Blank snowfall can count as inferred zero on confirmed dry days or days that stayed at least 45 °F, but only in seasons with at least five actual winter snowfall reports and no indication of frozen precipitation. Snow depth is never inferred from a dry day.</p>`;
     if (m.warnings && m.warnings.length) src += `<p class="caveat">Some requests returned no data: ${C.esc(m.warnings.slice(0, 4).join('; '))}${m.warnings.length > 4 ? '; …' : ''}</p>`;
     let html = `<div class="prose">${src}
-      <p>Each hour holds the routine report nearest the top of the hour. Daily statistics need at least 18 hours of temperature or precipitation reports; days with less are left out rather than filled, except for the growing degree day totals as noted. Day-of-year curves pool every year analyzed, using a window of ±7 days for temperature, humidity, cloud and wind (±15 days for precipitation chances), followed by light smoothing. February 29 is counted with February 28.</p>
+      <p>Each hour holds the routine report nearest the top of the hour. Completed daily highs and lows use NOAA daily observations, then IEM daily summaries, then estimates from at least 18 hourly reports. We flag implausible values and exclude inverted ranges. Daily mean departures use the midpoint of the high and low. Hourly means still require 18 reports. Station records compare whole °F across the loaded period and may differ from NWS city records. Day-of-year curves pool every year analyzed, using a window of ±7 days for temperature, humidity, cloud and wind (±15 days for precipitation chances), followed by light smoothing. February 29 is counted with February 28.</p>
       <p>Category thresholds follow common practice for this kind of report: temperature bands at ${[15, 32, 45, 55, 65, 75, 85, 95].map((v) => C.fT(v)).join(', ')}; humidity comfort by dew point at ${[55, 60, 65, 70, 75].map((v) => C.fT(v)).join(', ')}; a wet day has at least ${C.fP(0.04, C.pU() === 'mm' ? 0 : 2)} of precipitation. Seasons (hot, cool, clearer, wetter, windier, brighter) are the longest runs of days above or below a threshold: the 75th and 25th percentiles of all daily highs for temperature, and the annual average for the others.</p>
       <p>Heat index and wind chill use the NWS formulas (Rothfusz regression with its adjustments; the 2001 wind chill), only within their defined ranges. Thermal stress uses the Universal Thermal Climate Index with the official polynomial and its ten-step assessment scale. Sunshine, needed for solar energy and for thermal stress in the sun, is not measured at airport stations: it is estimated each hour from a clear-sky model (Haurwitz) reduced for the reported sky cover (Kasten and Czeplak).</p>
       <p>Clicking any chart opens a table built for that chart, with one row per year for the chosen date, hour or month (or each day in a wider window). Those tables are computed directly from the hourly reports and daily climate-report values, so they show exactly what each climatology is made of.</p>
@@ -10446,7 +10478,6 @@ const UI = (() => {
   /* ---------- station navigation: one tree of pages, shown as a sidebar on wide screens and in the "More" sheet on small ones ---------- */
   const NAV_GROUPS = [
     ['Records', [['records', 'Station records'], ['extremes', 'Regional extremes'], ['tables', 'Monthly tables'], ['longrec', 'Long record (since the 1800s)']]],
-    ['Events', [['events', 'Event Catalog']]],
     ['Analysis', [['trends', 'Trends and variability'], ['explore', 'Explore conditions'], ['calendar', 'Climate calendar'], ['quality', 'Data quality and ERA5'], ['wind1min', '1-minute wind']]],
     ['Applications', [['windres', 'Wind resource'], ['work', 'Work windows']]]];
   const isHistory = (a) => !!a && (a === 'graphs' || /^(h|hw|hs)(\/|$)/.test(a));
@@ -10463,8 +10494,9 @@ const UI = (() => {
       ${grp('History', isHistory(active), `${L('graphs', 'Last 30 days')}${historyNow(active)}<label class="nv-yr">Year <select data-nav class="yrsel" aria-label="Open a year">${historyOptions(active)}</select></label>
         <div class="nav-basis" role="group" aria-label="Year basis">${[['calendar', 'Calendar'], ['water', 'Water'], ['season', 'Snow']].map(([k, t]) => `<button type="button" class="tbtn${state.settings.basis === k ? ' on' : ''}" data-basis="${k}" title="${k === 'water' ? 'Water years, October to September' : k === 'season' ? 'Snow years, July to June' : 'Calendar years'}">${t}</button>`).join('')}</div>`)}
       ${grp('Region', active === 'region', `<a href="${link('region')}"${active === 'region' && !ev && !archiveActive ? ' class="on" aria-current="page"' : ''}>Climate averages</a><a href="${contextLink('region',state.contextDate || OfficialCalendar.date(g.dayY[ld],g.dayM[ld],g.dayD[ld]))}"${active === 'region' && ev ? ' class="on" aria-current="page"' : ''} >A day or event</a><a href="${contextLink('archive')}"${archiveActive ? ' class="on" aria-current="page"' : ''}>NWS archive</a>`)}
+      ${grp('Storms &amp; events', active==='events'||active==='storms', `${L('events','Event catalog')}<a href="events/library.html">Event library</a><a href="stories/">Storm replays</a><a href="storm1993/">March 1993 replay</a><a href="events/?station=${encodeURIComponent(m.id)}">Discover events</a>`)}
       ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join(''))).join('')}
-      <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a>${more || active === 'analogs' ? L('analogs','Analog days') : ''}</div>
+      <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a>${L('analogs','Analog days')}</div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
     </nav>`;
   }
@@ -10566,6 +10598,12 @@ const UI = (() => {
       return ids.map(id=>({t:`${id}  ${stnLabel(id) || ''}`,sub:id===m.id?'Current station':'Station',
         go:stationSwitchLink(id)}));
     }
+    if(q)for(const [title,path] of [
+      ['Storm replays','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
+      ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
+      ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
+      ['Event library','events/library.html'],['Discover events','events/?station='+encodeURIComponent(m?.id||'KPSM')]
+    ])items.push({t:title,sub:'Storm archive',go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['storms', 'Storm catalog'],
       ['analogs', 'Analog days'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['events', 'Event Catalog'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
     if (m && R) {

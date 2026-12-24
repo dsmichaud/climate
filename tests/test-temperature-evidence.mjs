@@ -1,0 +1,47 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+function extract(a,b){
+  const start=html.indexOf(a),end=html.indexOf(b,start);
+  assert.ok(start>0&&end>start);
+  return html.slice(start,end);
+}
+const C={cT:x=>x,cdT:x=>x,tU:()=>'°F'};
+const Data={dayIndex:(g,y,m,d)=>g.dayY.findIndex((v,i)=>v===y&&g.dayD[i]===d&&g.dayM[i]===m)};
+const A2={records:r=>r.records};
+const {evidence,recordsSet,cliTemp}=vm.runInNewContext([
+  extract('const DailyEvidence =','  return {combine,fallFreeze,snowfall,temperatures};'),
+  'return {temperatures};})();',
+  extract('  function recordsSet(R, days)','  return { query, ordinal'),
+  extract('  function cliTemp(R, days','  function cliDeparture'),
+  '({evidence:DailyEvidence,recordsSet,cliTemp})'
+].join('\n'),{C,Data,A2,OfficialCalendar:{date:(y,m,d)=>y+'-11-'+String(d).padStart(2,'0')},
+  band:()=>[],dayLabels:()=>[],alpha:()=>'',line:()=>({}),base:(x={})=>({legend:{},...x}),
+  tipBase:()=>({}),valAxis:x=>x,cliAxis:()=>({}),MUTED:'',HI:'',LO:'',ymd:()=>"",r1:Math.round});
+// Same dates and Fahrenheit precision as the Pease chart, plus one partial day.
+const g={dayY:[1999,2001,2022,2026,2026,2026,2026,2026],dayM:Array(8).fill(10),
+  dayD:[23,2,4,2,4,23,24,25],y0:1999,y1:2026,nDays:8,
+  iemDaily:{tmax:[68,71.6,72.5,73,77.7,67.6,NaN,90],tmin:[52,36,39,45,46,45,NaN,40]},
+  officialDaily:new Map([['2026-11-02',{tmax:72.5,tmin:46}],['2026-11-04',{tmax:78,tmin:46}],['2026-11-23',{tmax:67.64,tmin:51}]])};
+g.dayDoy=g.dayD;
+const D={Tmax:new Float64Array(8).fill(NaN),Tmin:new Float64Array(8).fill(NaN)};
+D.Tmax[6]=49;D.Tmin[6]=32;
+evidence.temperatures(g,D,{},'2026-11-25');
+assert.deepEqual([...D.highSource],[2,2,2,1,1,1,3,0]);
+assert.ok(Number.isNaN(D.Tmax[7]));
+assert.equal(D.Tmin[5],51);
+const daily={hi:[],lo:[]},N={hi:[],lo:[]};
+for(const d of [3,4,5]){
+  const i=g.dayD[d];N.hi[i]=53;N.lo[i]=34;
+  daily.hi[i]={v:Math.round(D.Tmax[d]),d:d===5?0:d};
+  daily.lo[i]={v:18,d:0};
+}
+const R={grid:g,daily:D,records:{daily,precipArr:[]}},days=[3,4,5];
+const ranks=Array.from(recordsSet(R,days)).filter(r=>r.kind==='hi');
+assert.deepEqual(ranks.map(r=>[r.v,r.prev.y,r.tie]),[[73,2001,false],[78,2022,false],[68,1999,true]]);
+const chart=cliTemp(R,days,N);
+const diamonds=chart.option.series.find(s=>s.name==='Record high set or tied').data;
+assert.deepEqual(Array.from(diamonds,x=>[...x.value,x.set]),[[0,73,true],[1,78,true],[2,68,false]]);
+assert.ok(chart.table.rows.every(r=>Number.isInteger(r[5])&&r.at(-1)==='NOAA daily'));
+console.log('PASS: daily temperature precedence, partial day, whole-degree record ties, chart and departures.');

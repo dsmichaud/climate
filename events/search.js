@@ -122,9 +122,9 @@ function stamp(i){
 function display(k,n){
  if(n===null)return '—';
  if(k==='wx')return categories.wx.filter((_,i)=>n&(1<<i)).join(', ')||'No matching code';
- return categories[k]?.[n]??String(n)
+ return categories[k]?.[n]??String(label(k)?.includes('°F')?Math.round(n):n)
 }
-function extreme(n){return n===null?'—':categories[q.rules[0][0]]?.[n]??String(n)}
+function extreme(n){return display(q.rules[0][0],n)}
 function describe([k,op,n]){return label(k)+' '+operators[op]+' '+(categories[k]?.[n]??n)}
 function renderSummary(){
  const {list,known,eligible,hits,valid,byYear}=result,box=$('summary');box.replaceChildren();
@@ -157,7 +157,7 @@ function narrative(body,a,b,x,i){
  if(i>=0&&x!=null&&!categories[k]&&count>1){
   const values=result.list.filter(r=>r[2]!=null);
   const lower=op.startsWith('l'),more=values.filter(r=>lower?r[2]<x:r[2]>x).length;
-  card.append(el('p',label(k)+' · '+x+(q.mode==='day'?' on ':' at ')+stamp(i)+'. '+(more?more+' of '+values.length+' matches with this measurement had a '+(lower?'lower minimum':'higher maximum')+'.':'This was the '+(lower?'lowest':'highest')+' value among matches with this measurement, including ties.')))
+  card.append(el('p',label(k)+' · '+display(k,x)+(q.mode==='day'?' on ':' at ')+stamp(i)+'. '+(more?more+' of '+values.length+' matches with this measurement had a '+(lower?'lower minimum':'higher maximum')+'.':'This was the '+(lower?'lowest':'highest')+' value among matches with this measurement, including ties.')))
  }
  text.textContent='Reading station reports…';card.append(text,el('small','Routine observations in local time. Search hours are rounded to the nearest hour. Daily summaries can include extremes missed by hourly reports. Counts reflect your filters and available data. Summary winds are in knots.'));
  body.append(card);
@@ -240,7 +240,8 @@ worker.onmessage=({data:r})=>{
    for(const x of ['Local end',change.hours+'h ago','End','Δ '+u])head.append(el('th',x));
    for(const [i,now,delta] of r.rows){
     const tr=el('tr'),before=delta===null?'—':Number((now-delta).toFixed(2));
-    for(const x of [stamp(i),before,now??'—',delta===null?'—':(delta>0?'+':'')+delta])tr.append(el('td',x));
+    const rounded=x=>u==='°F'&&Number.isFinite(x)?Math.round(x):x;
+    for(const x of [stamp(i),rounded(before),rounded(now)??'—',delta===null?'—':(rounded(delta)>0?'+':'')+rounded(delta)])tr.append(el('td',x));
     table.append(tr)
    }
    box.replaceChildren(table);return

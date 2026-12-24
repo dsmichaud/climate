@@ -17,3 +17,14 @@
 #imKey i{width:32%;height:8px;border-radius:3px}
 .imIR{background:linear-gradient(90deg,#171717,white)}
 .imEcho{background:linear-gradient(90deg,cyan,blue,lime,green,yellow,orange,red,magenta)}
+
+/* Keep playback status and the canvas at a fixed position, including errors. */
+#stormImages #imNote{height:4.5em;overflow:auto}
+#stormImages .imAction{height:44px;overflow:auto}
+#stormImages #imLoad[hidden]{display:none!important}
+#stormImages #imLoad{box-sizing:border-box;height:42px;padding:4px 8px}
+#stormImages #imKey{min-height:20px}
+#stormImages .imBar:first-child strong{flex-basis:100%;min-height:1.5em;font-variant-numeric:tabular-nums}
+#stormImages .imBar:last-child{min-height:3.8em}
+#stormImages #imWait:not(:empty){background:#06182688;color:#fff}
+@media(max-width:480px){#stormImages #imNote{height:6em}}

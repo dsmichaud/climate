@@ -29,7 +29,8 @@ function extract(text,from,to){
   const ts=Date.parse(get('valid').slice(0,16).replace(' ','T')+':00Z');
   if(!Number.isFinite(ts))continue;
   const t=num('tmpf'),td=num('dwpf'),p=num('mslp'),v=num('vsby'),w=num('sknt'),g=num('gust'),dir=num('drct');
-  list.push({ts,t,td,p,v,w,g:g>100||(g>60&&g>3*(w||0))?null:g,dir,wx:get('wxcodes')==='M'?'':get('wxcodes')})
+  const sky=[1,2,3,4].map(i=>({CLR:0,SKC:0,FEW:2,SCT:4,BKN:6,OVC:8,VV:9})[get('skyc'+i)]).filter(Number.isFinite);
+  list.push({ts,t,td,p,v,w,skyCode:sky.length?Math.max(...sky):null,g:g>100||(g>60&&g>3*(w||0))?null:g,dir,wx:get('wxcodes')==='M'?'':get('wxcodes')})
  }
  return list
 }
@@ -76,9 +77,9 @@ function summarize({id,series,near=[],start,end,anchor,context=false}){
  const temps=rs.filter(r=>r.t!=null),pressures=rs.filter(r=>r.p!=null);
  if(temps.length){
   const a=temps[0],b=temps.at(-1);
-  if(min.t===max.t)trends.push('The reported temperature was '+min.t+'°F.');
-  else if(temps.length===2)trends.push('Temperature '+(b.t>a.t?'rose':'fell')+' from '+a.t+'°F to '+b.t+'°F.');
-  else trends.push('Temperatures ranged from '+min.t+'°F at '+stamp(min)+' to '+max.t+'°F at '+stamp(max)+'.');
+  if(Math.round(min.t)===Math.round(max.t))trends.push('The reported temperature was '+Math.round(min.t)+'°F.');
+  else if(temps.length===2)trends.push('Temperature '+(b.t>a.t?'rose':'fell')+' from '+Math.round(a.t)+'°F to '+Math.round(b.t)+'°F.');
+  else trends.push('Temperatures ranged from '+Math.round(min.t)+'°F at '+stamp(min)+' to '+Math.round(max.t)+'°F at '+stamp(max)+'.');
  }
  if(low){
   const a=pressures[0],b=pressures.at(-1);
@@ -114,7 +115,7 @@ function summarize({id,series,near=[],start,end,anchor,context=false}){
   const side=[];
   for(const r of [all.findLast(x=>x.ts<start),all.find(x=>x.ts>=end)]){
    if(!r||Math.min(Math.abs(first.ts-r.ts),Math.abs(last.ts-r.ts))>1.5*H)continue;
-   const info=[weather(r.wx),r.t!=null?r.t+'°F':'',r.g!=null?'gusts to '+r.g+' kt':'',r.v!=null?r.v+' mi visibility':''].filter(Boolean);
+   const info=[weather(r.wx),r.t!=null?Math.round(r.t)+'°F':'',r.g!=null?'gusts to '+r.g+' kt':'',r.v!=null?r.v+' mi visibility':''].filter(Boolean);
    if(info.length)side.push(stamp(r)+' · '+info.join(', '))
   }
   if(side.length)lines.push('Outside the match — '+side.join(' / ')+'.')
@@ -124,11 +125,11 @@ function summarize({id,series,near=[],start,end,anchor,context=false}){
  for(const k of near){
   const r=nearest(series[k]||[],pivot.ts);if(!r)continue;
   const diff=r.t!=null&&pivot.t!=null?r.t-pivot.t:0;
-  const facts=[r.t!=null?r.t+'°F'+(Math.abs(diff)>=1?' ('+show(Math.abs(diff))+'°F '+(diff<0?'colder':'warmer')+')':''):'',r.g!=null?'gust '+r.g+' kt':'',r.v!=null&&r.v<10?r.v+' mi visibility':''].filter(Boolean);
+  const facts=[r.t!=null?Math.round(r.t)+'°F'+(Math.abs(diff)>=1?' ('+Math.round(Math.abs(diff))+'°F '+(diff<0?'colder':'warmer')+')':''):'',r.g!=null?'gust '+r.g+' kt':'',r.v!=null&&r.v<10?r.v+' mi visibility':''].filter(Boolean);
   if(facts.length)matches.push(k+' at '+stamp(r)+' · '+facts.join(', '));
   if(matches.length===2)break
  }
- if(matches.length)lines.push('Nearby observations within 30 minutes of '+id+' at '+stamp(pivot)+(pivot.t!=null?' ('+pivot.t+'°F)':'')+' — '+matches.join('. ')+'.');
+ if(matches.length)lines.push('Nearby observations within 30 minutes of '+id+' at '+stamp(pivot)+(pivot.t!=null?' ('+Math.round(pivot.t)+'°F)':'')+' — '+matches.join('. ')+'.');
  mark('First report',first,'t');mark('Peak gust',gust,'g');mark('Lowest pressure',low,'p');
  if(vis&&vis.v<10)mark('Lowest visibility',vis,'v');
  if(min&&min.t!==max.t){mark('Coldest',min,'t');mark('Warmest',max,'t')}

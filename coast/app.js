@@ -2,7 +2,7 @@
 (()=>{
 const $=id=>document.getElementById(id), months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const hour=h=>(h%12||12)+(h<12?' AM':' PM'),date=i=>new Date(epoch+dayMs*i).toISOString().slice(0,10);
-const temp=x=>x==null||x===missing?'—':(x/100).toFixed(1)+'°', pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—',num=x=>x.toLocaleString('en-US');
+const temp=x=>x==null||x===missing?'—':Math.round(x/100)+'°', pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—',num=x=>x.toLocaleString('en-US');
 const coast={KPSM:'Portsmouth',KBVY:'Beverly',KPWM:'Portland',KBOS:'Boston'};
 const inland={KMHT:'Manchester',KDAW:'Rochester',KCON:'Concord',KSFM:'Sanford',K1P1:'Plymouth',KLEB:'Lebanon',KBTV:'Burlington'};
 let manifest,defaults,q,F,R,seq=0,selected,dates=[],limit;

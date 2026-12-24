@@ -48,7 +48,7 @@ const $=id=>dlg.querySelector('#h'+id),v=id=>$(id).value,cache=new Map(),live=ne
 const months='January February March April May June July August September October November December'.split(' ');
 const names=['Temperature','Dew point','Humidity','Wind speed','Gust','Visibility','Heat index','Wind chill'],units=['°F','°F','%',' mph',' mph',' mi','°F','°F'];
 const hour=i=>(i%12||12)+(i<12?' AM':' PM'),days=[31,29,31,30,31,30,31,31,30,31,30,31];
-const opt=(id,t,x)=>$(id).add(new Option(t,x)),fmt=(n,u='')=>Number.isFinite(n)?(+n.toFixed(1))+u:'—';
+const opt=(id,t,x)=>$(id).add(new Option(t,x)),fmt=(n,u='',measure=u)=>Number.isFinite(n)?(measure==='°F'?Math.round(n):+n.toFixed(1))+u:'—';
 months.forEach((m,i)=>opt('m',m,i+1));names.forEach((n,i)=>opt('v',n,i));
 for(let i=0;i<24;i++)opt('h',hour(i),i);
 let manifest,seq=0,notice='',initialized=false;
@@ -124,7 +124,7 @@ function card(p,d,h,j){
  const best=p.rows.filter((r,i)=>i%24===h&&r[j]).sort((a,b)=>b[j][7]-a[j][7])[0];
  const ix=best?Math.floor(p.rows.indexOf(best)/24)+1:0;
  return '<div class="card"><small>'+p.id+' · '+hour(h)+' · '+(s?.[0]||0)+'/'+possible+' years</small>'+
- (s?'<strong>'+fmt(s[1],u)+' mean</strong><small>P10 / 50 / 90</small>'+[2,3,4].map(i=>fmt(s[i])).join(' / ')+'<br>Low '+fmt(s[5],u)+' · '+s[6]+'<br>High '+fmt(s[7],u)+' · '+s[8]:'No valid readings')+
+ (s?'<strong>'+fmt(s[1],u)+' mean</strong><small>P10 / 50 / 90</small>'+[2,3,4].map(i=>fmt(s[i],'',u)).join(' / ')+'<br>Low '+fmt(s[5],u)+' · '+s[6]+'<br>High '+fmt(s[7],u)+' · '+s[8]:'No valid readings')+
  (best?'<small class="hint">Month high at '+hour(h)+'</small>'+fmt(best[j][7],u)+' · '+months[p.month-1].slice(0,3)+' '+ix+', '+best[j][8]:'')+'</div>'
 }
 function frequencies(c){
@@ -151,7 +151,7 @@ function graph(a,b,d,h,j,fc){
  let svg='<svg viewBox="0 0 '+w+' 188" role="img" aria-label="Hourly climate and forecast in local time">';
  for(let i=0;i<=4;i++){
  let t=lo+(hi-lo)*i/4;
- svg+='<path stroke="#e0e8e7" d="M40 '+y(t)+'H'+(w-14)+'"/><text x="34" y="'+(y(t)+4)+'" font-size="12" text-anchor="end">'+fmt(t)+'</text>'
+ svg+='<path stroke="#e0e8e7" d="M40 '+y(t)+'H'+(w-14)+'"/><text x="34" y="'+(y(t)+4)+'" font-size="12" text-anchor="end">'+fmt(t,'',units[j])+'</text>'
  }
  for(let i of [0,4,8,12,16,20,23])svg+='<text x="'+x(i)+'" y="179" text-anchor="middle" font-size="12">'+i+'</text>';
  for(let i=1;i<24;i++)if(main[i]&&main[i-1])svg+='<polygon fill="#d0e7ee" points="'+[[i-1,0],[i,0],[i,2],[i-1,2]].map(([k,f])=>x(k)+','+y(main[k][f])).join(' ')+'"/>';
@@ -179,7 +179,7 @@ async function draw(){
  '<div id="hlive" class="live"></div><div class="panel"><b>'+names[j]+' · '+u+' · '+months[m-1].slice(0,3)+' '+d+'</b>'+
  graph(a,b,d,h,j,fc)+'<small>Tap the graph to select an hour.</small><div id="hfc"></div></div>'+
  '<details><summary>'+id+' · All 24 hours and records</summary><div class="scroll"><table><thead><tr><th>Hour</th><th>Mean</th><th>Low</th><th>High</th><th>Years</th></tr></thead><tbody>'+
- Array.from({length:24},(_,i)=>{let t=a.rows[index(d,i)][j];return '<tr class="'+(h===i?'active':'')+'"><td>'+hour(i)+'</td><td>'+fmt(t?.[1])+'</td><td>'+fmt(t?.[5])+(t?' ('+t[6]+')':'')+'</td><td>'+fmt(t?.[7])+(t?' ('+t[8]+')':'')+'</td><td>'+(t?.[0]||0)+'</td></tr>'}).join('')+'</tbody></table></div></details>'+
+ Array.from({length:24},(_,i)=>{let t=a.rows[index(d,i)][j];return '<tr class="'+(h===i?'active':'')+'"><td>'+hour(i)+'</td><td>'+fmt(t?.[1],'',u)+'</td><td>'+fmt(t?.[5],'',u)+(t?' ('+t[6]+')':'')+'</td><td>'+fmt(t?.[7],'',u)+(t?' ('+t[8]+')':'')+'</td><td>'+(t?.[0]||0)+'</td></tr>'}).join('')+'</tbody></table></div></details>'+
  '<div class="panel"><b>'+id+' · '+hour(h)+' frequencies</b><small>Exact date · counts by measure</small><br>'+frequencies(s[8])+'</div>';
  const svg=dlg.querySelector('svg');
  if(svg)svg.onclick=e=>{let r=svg.getBoundingClientRect(),w=svg.viewBox.baseVal.width;$('h').value=Math.max(0,Math.min(23,Math.round(((e.clientX-r.left)*w/r.width-40)*23/(w-59))));draw()};

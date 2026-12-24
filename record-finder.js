@@ -137,7 +137,7 @@ const RecordFinder=(()=>{
       if(!finite(v))return '—';
       if(u==='P')return Core.fP(v,2);if(u==='S')return Core.fS(v,1);
       if(u==='T'&&!delta)return Core.fT(v,1);
-      if(u==='T')return (v>0?'+':'')+Core.cdT(v).toFixed(1)+' '+Core.tU();
+      if(u==='T')return (v>0?'+':'')+Math.round(Core.cdT(v))+' '+Core.tU();
       return v.toFixed(1)+' '+u;
     };
     const day=d=>MONTHS[g.dayM[d]]+' '+g.dayD[d]+', '+g.dayY[d];

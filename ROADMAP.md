@@ -2,6 +2,18 @@
 
 The focus is historical observations, regional differences and useful ways to explore the record. Forecast verification, revision tracking, forecast diagnostics and new forecast variables are parked. Existing forecast features stay in place.
 
+## Original interface development plan
+
+Keep the original station pages, dense tables, plots, and direct URLs. Keep the redesign on its branch for comparison. Bring features across individually.
+
+1. **Daily observations and records.** Use a single set of daily extremes for high/low bars, departures, and standing station records. Show the date, source, period, and comparison coverage. Check the [November 2026 Pease chart](https://dsmichaud.github.io/climate/#/KPSM/1991-2026/h/2026/11) for high markers on the 2nd, 4th and 23rd and 30 departures. Keep the loaded airport, longer IEM file, and ACIS series separate. Next, validate station identities, observing-day boundaries and each official city series against NWS NOWData and published daily climate reports. Document unresolved cases before calling any match an official record.
+2. **Storm replays.** Use station models first, with colored values a single selection away. Keep NWS text and imagery alongside the surface observations. Hold the last frame and its time during loading, and preload one image ahead. Test Bob and March 1993 for satellite, a later storm for radar, and recovery from missing frames. Keep original archive text and precision in the underlying files.
+3. **Navigation.** Add direct replay, event search and library links to the existing station menu and named storms to page search. Next, test three paths on mobile and desktop. Start at a station, open a date, and return to that month. Start with a storm name and reach its map and bulletins. Start from an unusual observation and find similar events. Consolidate duplicate entry points only after these routes work.
+4. **Selective additions.** Bring over saved views as lightweight links that restore station, date, period, and relevant settings. Keep familiar tools in place. Consider a single event workspace after checking the routes above. Avoid duplicating imagery or annual archives in Git.
+
+
+## Earlier roadmap
+
 ## 1. Historical event search
 
 First release includes temperature, dew point and pressure changes, freeze crossings, large daily ranges, saved queries, shareable event links and four-airport comparisons. The source is the quality-checked local clock grid, with the current year labeled preliminary.

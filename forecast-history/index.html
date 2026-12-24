@@ -40,7 +40,7 @@ for(let id of airports)$('station').add(new Option(id,id));
 for(let h=0;h<24;h++)$('hour').add(new Option((h%12||12)+(h<12?' AM':' PM'),h));
 'January February March April May June July August September October November December'.split(' ').forEach((m,i)=>$('month').add(new Option(m,i+1)));
 let snapshot,seq=0,rows=[],limit;
-const day=x=>String(x).replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'),clock=r=>day(r[1])+' '+String(r[2]).padStart(2,'0')+':00',err=r=>(r[4]-r[5])/100,fmt=x=>(x>0?'+':'')+x.toFixed(1),utc=t=>new Date(t*36e5).toISOString();
+const day=x=>String(x).replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'),clock=r=>day(r[1])+' '+String(r[2]).padStart(2,'0')+':00',err=r=>(r[4]-r[5])/100,fmt=x=>(x>0?'+':'')+x.toFixed(0),utc=t=>new Date(t*36e5).toISOString();
 const params=new URLSearchParams(location.search);
 $('start').value='2020-04-17';$('end').value='2026-12-19';
 for(const k of ['station','start','end','hour','month','low','high'])if(params.has(k))$(k).value=params.get(k);
@@ -76,14 +76,14 @@ function render(){
  $('status').textContent=v('station')+' · '+snapshot.tz+' · '+k.toLocaleString()+' of '+n.toLocaleString()+' forecasts matched.';
  if(!k){$('status').textContent+=' Try a wider range.';return}
  $('results').hidden=false;$('stats').replaceChildren();
- for(let [label,num] of [['MAE',(abs/k).toFixed(2)+'°'],['Bias',(bias>0?'+':'')+(bias/k).toFixed(2)+'°'],['RMSE',Math.sqrt(sq/k).toFixed(2)+'°'],['Errors ≥5°F',(100*rows.filter(r=>Math.abs(err(r))>=5).length/k).toFixed(1)+'%']]){
+ for(let [label,num] of [['MAE',(abs/k).toFixed(0)+'°'],['Bias',(bias>0?'+':'')+(bias/k).toFixed(0)+'°'],['RMSE',Math.sqrt(sq/k).toFixed(0)+'°'],['Errors ≥5°F',(100*rows.filter(r=>Math.abs(err(r))>=5).length/k).toFixed(0)+'%']]){
  let box=el('div',label);box.append(el('strong',num));$('stats').append(box)
  }
  $('chart').replaceChildren();const max=Math.max(1,...[...bins.values()].map(([n,total])=>total/n));
  for(let [i,[count,total]] of [...bins].sort((a,b)=>a[0]-b[0])){
  const box=el('div',''),label=el('span',''),bar=el('i','');
  label.append(document.createTextNode('>'+((i-1)*12)+'–'+i*12+' h'),el('br',''),el('small','n='+count.toLocaleString()));
- bar.style.width=(total/count/max*100)+'%';box.append(label,bar,el('b',(total/count).toFixed(2)+'°'));$('chart').append(box)
+ bar.style.width=(total/count/max*100)+'%';box.append(label,bar,el('b',(total/count).toFixed(0)+'°'));$('chart').append(box)
  }
  order()
 }
@@ -95,7 +95,7 @@ function paint(){
  $('list').replaceChildren();
  for(let r of rows.slice(0,limit)){
  let tr=el('tr',''),t=el('td',day(r[1]));t.append(el('small',clock(r).slice(-5)));let error=el('td',fmt(err(r)));error.className=err(r)>0?'warm':'cold';
- tr.append(t,el('td',r[3]/2+'h'),el('td',(r[4]/100).toFixed(1)),el('td',(r[5]/100).toFixed(1)),error);$('list').append(tr)
+ tr.append(t,el('td',r[3]/2+'h'),el('td',(r[4]/100).toFixed(0)),el('td',(r[5]/100).toFixed(0)),error);$('list').append(tr)
  }
  $('more').hidden=limit>=rows.length;$('count').textContent=Math.min(limit,rows.length)+' of '+rows.length.toLocaleString()
 }

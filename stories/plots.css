@@ -1,0 +1,19 @@
+#map.models{aspect-ratio:auto;height:clamp(430px,52vw,720px);container-type:inline-size}
+#map.models .pin.isModel{width:clamp(69px,19cqw,108px);height:auto;min-width:0;line-height:0;outline:none;background:none!important;box-shadow:none;border:none;padding:0;overflow:visible;color:white}
+#map.models .isModel:focus-visible{outline:2px solid white}
+.isModel.gap{opacity:.54}
+.isModel .station-model{display:block;width:100%;height:auto;overflow:visible;fill:#fff;color:white;pointer-events:none}
+.isModel .sm-core{fill:#102e42;stroke:white;stroke-width:1.6}
+.isModel .sm-accent{stroke:#ffbf43;stroke-width:2;fill:#805322}
+.isModel .sm-calm,.isModel .sm-wind{fill:none;stroke:white;stroke-width:2}
+.isModel .sm-flag{fill:white}
+.isModel text{font:bold 15px ui-monospace,monospace;paint-order:stroke;stroke:#092536;stroke-width:3px;stroke-linejoin:round}
+.isModel .sm-id{font-size:13px;fill:#d0e4ee}
+.isModel .sm-temp{fill:#ffb185}
+.isModel .sm-dew{fill:#8df5bc}
+.isModel .sm-pressure{font-size:14px}
+.isModel .sm-gust,.isModel.active .sm-id,.isModel.current .sm-id{fill:#ffd058}
+#chapter{height:4.6em;overflow:auto}
+#chapter[hidden]{display:block!important;visibility:hidden}
+#map.legacy.models{height:clamp(495px,56vw,760px)}
+@media(max-width:480px){#map.legacy.models .pin.isModel{width:68px}}

@@ -22,9 +22,9 @@
       const time=new Intl.DateTimeFormat('en-US',{timeZone:s.tz,weekday:'short',hour:'numeric',timeZoneName:'short'});
       const label=s.approved?'Experimental temperature correction':'Original temperatures only';
       const cells=rows.map(([t,a,b])=>{
-        const d=Math.round(Number((b??a).toFixed(1))*10)-Math.round(Number(a.toFixed(1))*10);
-        return '<tr><td>'+time.format(new Date(t))+'</td><td>'+a.toFixed(1)+'°</td>'+
-          (s.approved?'<td><b>'+b.toFixed(1)+'°</b></td><td>'+(d>0?'+':'')+(d/10).toFixed(1)+'°</td>':'')+'</tr>';
+        const d=Math.round(b??a)-Math.round(a);
+        return '<tr><td>'+time.format(new Date(t))+'</td><td>'+Math.round(a)+'°</td>'+
+          (s.approved?'<td><b>'+Math.round(b)+'°</b></td><td>'+(d>0?'+':'')+d+'°</td>':'')+'</tr>';
       }).join('');
       root.innerHTML=`<style>
         details{background:#f3f9f8;color:#163e48;border:1px solid #b6d6d1;border-radius:12px;padding:12px;margin:14px 0;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums}
@@ -35,7 +35,7 @@
       <p>NDFD · ${new Date(data.reference).toISOString().slice(0,16).replace('T',' ')} UTC · Station local time · °F</p>
       <div tabindex="0" role="region" aria-label="Upcoming forecasts"><table><thead><tr><th>Valid</th><th>Original</th>${s.approved?'<th>Adjusted</th><th>Δ</th>':''}</tr></thead><tbody>${cells}</tbody></table></div>
       <p>${s.approved?'This experiment uses one daily forecast. The latest NWS forecast may differ.':'The correction did not meet the historical screening criteria here.'}</p>
-      <p>2025–26 historical mean absolute error · ${s.raw.toFixed(2)}°F original vs ${s.adjusted.toFixed(2)}°F adjusted across ${s.n.toLocaleString('en-US')} matches. Fixed sample, independent of filters. Future gains are uncertain.</p>
+      <p>2025–26 historical mean absolute error · ${s.raw.toFixed(0)}°F original vs ${s.adjusted.toFixed(0)}°F adjusted across ${s.n.toLocaleString('en-US')} matches. Fixed sample, independent of filters. Future gains are uncertain.</p>
       <a href="https://github.com/dsmichaud/climate-data/tree/main/forecast/bias">Selection criteria</a>
       ${history?'':' · <a href="forecast-history/?station='+id+'">Forecast accuracy</a>'}</details>`;
       const details=root.querySelector('details');

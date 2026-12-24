@@ -13,7 +13,9 @@ function parseDate(s){return Date.parse(s+'T00:00:00Z')}
 const iso=t=>new Date(t).toISOString().slice(0,10);
 const fmt=t=>new Date(t).toLocaleString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
 const val=x=>x==null?'—':String(x);
-const label=(r,key)=>r?.[key]==null?'—':r[key]+' '+fields[key][1];
+const degree=v=>v==null?null:Math.round(v);
+const thermal=k=>k==='t'||k==='td';
+const label=(r,key)=>r?.[key]==null?'—':(thermal(key)?degree(r[key]):r[key])+' '+fields[key][1];
 const dateOK=x=>/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(parseDate(x))&&iso(parseDate(x))===x;
 const layer=()=>$('field').value,site=()=>$('station').value;
 async function json(path){const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw Error(path);return r.json()}
@@ -28,6 +30,7 @@ function play(){
 function move(i){$('clock').value=i;draw();if(!timer)save()}
 function save(){
  const url=new URL(location.href),args={event:current.id};
+ if($('plotStyle').value==='numbers')args.style='numbers';
  if(current.id==='custom')Object.assign(args,{from:current.from,to:current.to});
  Object.assign(args,{station:site(),field:layer(),hour:$('clock').value});
  if(match)args.match=match.join(',');
@@ -125,6 +128,7 @@ function ctx(id){
  const g=c.getContext('2d');g.scale(r,r);return [g,w,h]
 }
 function map(i,k){
+ const models=ReplayPlots.setup();
  const [g,w,h]=ctx('base'),xy=(lo,la)=>[(lo+74.55)/5.4*w,(44.98-la)/3.38*h];
  g.strokeStyle='#6491a2';g.fillStyle='#285064';g.lineWidth=1;
  for(const ring of borders){
@@ -132,8 +136,8 @@ function map(i,k){
  }
  const bins=fields[k][2],palette=['#88bcf3','#a7dde9','#beeadc','#f6ecb8','#ffc48e','#ff9385'];
  if(k==='p'||k==='v')palette.reverse();
- $('pins').replaceChildren();$('legend').replaceChildren();
- palette.forEach((color,j)=>{const s=el('span',j?'≥'+bins[j-1]:'<'+bins[0]);s.style.background=color;$('legend').append(s)});
+ $('pins').replaceChildren();if(!models)$('legend').replaceChildren();
+ if(!models)palette.forEach((color,j)=>{const s=el('span',j?'≥'+bins[j-1]:'<'+bins[0]);s.style.background=color;$('legend').append(s)});
  for(const [id,[name,x,y]] of Object.entries(sites)){
   const r=windows[id][i],v=r?.[k],geo=index[id]?.meta;
   if(geo){
@@ -144,7 +148,8 @@ function map(i,k){
   const btn=el('button');btn.className='pin'+(site()===id?' current':'');
   btn.style.left=x+'%';btn.style.top=y+'%';btn.style.background=v==null?'#a1b2bd':palette[bins.filter(t=>v>=t).length];
   btn.title=name+' · '+label(r,k)+(r?' · '+fmt(r.ts):'');
-  btn.append(el('span',id),v==null?'—':String(+v.toFixed(k==='v'?2:1)));
+  if(models)ReplayPlots.draw(btn,id,r);
+  else btn.append(el('span',id),v==null?'—':String(+v.toFixed(thermal(k)?0:k==='v'?2:1)));
   btn.onclick=()=>{stop();$('station').value=id;move(i)};$('pins').append(btn)
  }
 }
@@ -154,7 +159,7 @@ function plot(i,k){
  if(!pts.length){g.fillText('No readings for this variable',12,45);return}
  const lo=Math.min(...vs),hi=Math.max(...vs),X=t=>42+(w-54)*t/(+$('clock').max),Y=v=>hi===lo?h/2:13+(h-42)*(hi-v)/(hi-lo);
  for(const v of new Set([lo,hi])){
-  g.fillText(+v.toFixed(2),1,Y(v)+4);g.strokeStyle='#d2e1e7';g.beginPath();g.moveTo(42,Y(v));g.lineTo(w-10,Y(v));g.stroke()
+  g.fillText(+v.toFixed(thermal(k)?0:2),1,Y(v)+4);g.strokeStyle='#d2e1e7';g.beginPath();g.moveTo(42,Y(v));g.lineTo(w-10,Y(v));g.stroke()
  }
  const stride=24*Math.max(1,Math.ceil((+$('clock').max)/24/Math.floor((w-54)/50)));
  for(let j=0;j<+$('clock').max;j+=stride)g.fillText(iso(base+j*3600000).slice(5),X(j)-10,h-7);
@@ -201,18 +206,19 @@ function draw(){
  if(lastSite!==id){
   lastSite=id;recap();
   const vals=k=>rows[id].map(r=>r[k]).filter(v=>v!==null),T=vals('t'),P=vals('p'),G=vals('g');
-  $('storyline').textContent=rows[id].length?[rows[id].length+' reports',T.length?Math.min(...T)+' to '+Math.max(...T)+'°F':'',P.length?'Min '+Math.min(...P)+' hPa':'',G.length?'Top gust '+Math.max(...G)+' kt':''].filter(Boolean).join(' · '):'No observations in this interval.';
+  $('storyline').textContent=rows[id].length?[rows[id].length+' reports',T.length?degree(Math.min(...T))+' to '+degree(Math.max(...T))+'°F':'',P.length?'Min '+Math.min(...P)+' hPa':'',G.length?'Top gust '+Math.max(...G)+' kt':''].filter(Boolean).join(' · '):'No observations in this interval.';
   const table=el('table'),head=el('tr');for(const x of columns)head.append(el('th',x));table.append(head);
   for(const row of rows[id]){const tr=el('tr');for(const x of record(row))tr.append(el('td',val(x)));table.append(tr)}
   $('table').replaceChildren(table)
  }
 }
 const columns=['Local ET','Temp °F','Dew °F','SLP hPa','Wind kt','Gust kt','From °','Vis mi','Weather'];
-const record=r=>[new Date(r.ts).toISOString().slice(0,16).replace('T',' '),r.t,r.td,r.p,r.w,r.g,r.dir,r.v,r.wx];
+const record=r=>[new Date(r.ts).toISOString().slice(0,16).replace('T',' '),degree(r.t),degree(r.td),r.p,r.w,r.g,r.dir,r.v,r.wx];
 $('back').onclick=()=>{stop();move(+$('clock').value-1)};
 $('next').onclick=()=>{stop();move(+$('clock').value+1)};
 $('play').onclick=play;$('speed').onchange=()=>{if(timer){stop();play()}};
-for(const id of ['field','station','clock'])$(id).oninput=()=>{stop();move(+$('clock').value)};
+$('plotStyle').value=query.style==='numbers'?'numbers':'models';
+for(const id of ['plotStyle','field','station','clock'])$(id).oninput=()=>{if(id==='field')$('plotStyle').value='numbers';stop();move(+$('clock').value)};
 $('chart').onclick=e=>{stop();move(Math.round((e.offsetX-42)/($('chart').clientWidth-54)*(+$('clock').max)))};
 $('picker').onchange=()=>{
  stop();const id=$('picker').value;

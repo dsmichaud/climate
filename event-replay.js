@@ -167,7 +167,7 @@ const EventReplay = (() => {
     const draw=()=>{
       if(!host.isConnected)return;
       const field=ctrl.querySelector('select').value, wind=field==='wind', wet=field==='rain',
-        unit=wind?Core.sU():wet?Core.pU():Core.tU(), show=v=>v==null?null:+(wind?Core.cS(v*1.150779):wet?Core.cP(v):Core.cT(v)).toFixed(2);
+        unit=wind?Core.sU():wet?Core.pU():Core.tU(), show=v=>v==null?null:+(wind?Core.cS(v*1.150779):wet?Core.cP(v):Core.cT(v)).toFixed(wind||wet?2:0);
       const gapSeries=(f)=>rows.flatMap((r,i)=>{const prev=rows[i-1];return [...(prev&&r.t-prev.t>100*60e3?[[prev.t+(r.t-prev.t)/2,null]]:[]),[r.t,show(r[f])]];});
       const legend=wind?['Sustained wind','Reported gust']:wet?['Hourly precipitation']:['Air temperature'];
       const bands=alerts.filter(x=>x.slot).map(x=>[{xAxis:Math.max(x.from,lo),name:x.name},{xAxis:Math.min(x.to,hi)}]);

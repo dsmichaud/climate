@@ -45,10 +45,10 @@ function render(){
   };
   top.append(make('b',e.category+' · '+e.from.slice(0,4),'tag'),save);
   const [label,unit]=metrics[e.key],box=make('div','','peak');
-  box.append(make('small',label),make('strong',peak[1]+unit+' · '+peak[0]),make('small',places[peak[0]]+' · '+peak[2].slice(5)+' ET'));
+  box.append(make('small',label),make('strong',(unit==='°F'?Math.round(peak[1]):peak[1])+unit+' · '+peak[0]),make('small',places[peak[0]]+' · '+peak[2].slice(5)+' ET'));
   const details=make('details','');details.append(make('summary','Story & station readings'),make('p',e.text));
   for(const p of e.peaks){
-   const text=p[0]+' · '+p[1]+unit+' · '+p[2].slice(5)+' ET';
+   const text=p[0]+' · '+(unit==='°F'?Math.round(p[1]):p[1])+unit+' · '+p[2].slice(5)+' ET';
    details.append(e.id==='storm93'?make('span',text,'obs'):link(text+' ↗',replay(e,p),'obs'))
   }
   if(e.key==='rain')details.append(make('p','Hourly amounts are from airport reports. Replay opens on visibility.','obs'));

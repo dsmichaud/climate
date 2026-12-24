@@ -6,7 +6,7 @@ const root=new URL('.',document.currentScript.src);
 host.innerHTML=`<details><summary>Radar &amp; satellite <span id="imHint"></span></summary>
 <div class="imBody"><div class="imBar"><button id="imRad">Radar</button><button id="imSat">Infrared satellite</button><strong id="imDate"></strong></div>
 <div class="imMap"><canvas width="880" height="650" aria-label="Historical New England weather imagery"></canvas><div id="imWait" role="status"></div></div>
-<div id="imKey"></div><button id="imZoom">Zoom to New England</button><p id="imNote"></p><button id="imLoad" hidden></button>
+<div id="imKey"></div><button id="imZoom">Zoom to New England</button><p id="imNote"></p><div class="imAction"><button id="imLoad" hidden></button></div>
 <div class="imBar"><a id="imSource" target="_blank" rel="noopener"></a><small id="imUTC"></small></div></div></details>`;
 const el=id=>host.querySelector('#im'+id),box=host.querySelector('details'),canvas=host.querySelector('canvas'),g=canvas.getContext('2d');
 const hr=3600000,fmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
@@ -73,6 +73,27 @@ function paint(img,sat){
  }
  el('Note').textContent=sat?(missing>1430?'Partial coverage. Black areas have no data. ':'')+'Three-hour composites. Brighter areas are colder. Black bands can indicate missing scans.':(echo?'':'No echoes or no coverage in this frame. ')+'Radar coverage varies. Blank areas can also indicate missing scans.';
 }
+let displayed, ahead;
+function remember(k,img){
+ if(cache.has(k)){if(img!==cache.get(k))img.close();return cache.get(k)}
+ if(cache.size>=24){const first=cache.keys().next().value;cache.get(first).close();cache.delete(first)}
+ cache.set(k,img);return img;
+}
+// Decode only the next local IR composite or hourly radar image. Never
+// prefetch the optional large NOAA files. A foreground request can reuse this job.
+function preload(t,sat){
+ const at=t+(sat?3:1)*hr, k=mode+at, iso=new Date(at).toISOString();
+ if(cache.has(k)||ahead?.key===k)return;
+ ahead?.controller.abort();ahead=null;
+ const saved=sat&&packs.get(id)?.[iso.slice(0,13).replace(/[-T]/g,'.')];
+ if(sat&&!saved)return;
+ const controller=new AbortController(),url=sat?'data:image/webp;base64,'+saved:radar+iso.slice(0,16)+'Z';
+ const job=ahead={key:k,controller};
+ const timeout=setTimeout(()=>controller.abort(),15000);
+ job.ready=request(url,controller.signal).then(r=>r.blob()).then(createImageBitmap.bind(window))
+   .then(img=>{if(controller.signal.aborted){img.close();return}return remember(k,img)})
+   .catch(()=>null).finally(()=>{clearTimeout(timeout);if(ahead===job)ahead=null});
+}
 function draw(){
  const available=now>=Date.UTC(1995,0,1);
  if(!available)mode='sat';
@@ -85,14 +106,21 @@ function draw(){
  if(!box.open||!now||next===key)return;
  cancel();key=next;
  const url=sat?noaa+stamp.slice(0,4)+'/GRIDSAT-B1.'+stamp+'.v02r01.nc':radar+iso.slice(0,16)+'Z';
- el('Date').textContent=fmt.format(t);
- el('UTC').textContent=iso.slice(0,10)+' · '+iso.slice(11,16)+' UTC';
- el('Source').textContent=sat?'NOAA GridSat-B1 ↗':'Iowa State IEM · radar image ↗';
- el('Source').href=sat?'https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc%3AC00829':url;
- el('Key').innerHTML=sat?'Warmer <i class="imIR"></i> Colder · 11 µm':'Weak <i class="imEcho"></i> Strong · reflectivity';
- el('Load').hidden=true;el('Note').textContent='';el('Wait').textContent='Loading frame…';
- g.clearRect(0,0,880,650);
- if(cache.has(next)){paint(cache.get(next),sat);el('Wait').textContent='';return}
+ const present=img=>{
+  paint(img,sat);
+  displayed=next;
+  el('Date').textContent=fmt.format(t);
+  el('UTC').textContent=iso.slice(0,10)+' · '+iso.slice(11,16)+' UTC';
+  el('Source').textContent=sat?'NOAA GridSat-B1 ↗':'Iowa State IEM · radar image ↗';
+  el('Source').href=sat?'https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc%3AC00829':url;
+  el('Key').innerHTML=sat?'Warmer <i class="imIR"></i> Colder · 11 µm':'Weak <i class="imEcho"></i> Strong · reflectivity';
+  el('Wait').textContent='';
+  preload(t,sat);
+ };
+ el('Load').hidden=true;
+ el('Wait').textContent=displayed?'':'Loading frame…';
+ if(cache.has(next)){present(cache.get(next));return}
+ if(ahead&&ahead.key!==next)ahead.controller.abort();
  const job=task={controller:new AbortController()},signal=job.controller.signal;
  job.delay=setTimeout(async()=>{
   const timeout=setTimeout(()=>job.controller.abort(),60000);
@@ -105,30 +133,34 @@ function draw(){
    if(task!==job)return;
    const saved=sat&&packs.get(id)?.[stamp];
    if(sat&&!saved&&!allow){
-    pause();el('Wait').textContent='Request a satellite frame';
+    pause();el('Wait').textContent=displayed?'Previous image · satellite download required':'Request a satellite frame';
     el('Note').textContent='NOAA downloads can use 5–12 MB per three-hour frame. Playback waits for each new image. Archive gaps are possible.';
     el('Load').textContent='Enable NOAA downloads for this replay';el('Load').hidden=false;return;
    }
+   const ready=ahead?.key===next?await ahead.ready:cache.get(next);
+   if(task!==job)return;
+   if(ready){present(ready);return}
    const img=sat&&!saved?await infrared(url,signal):await createImageBitmap(await (await request(saved?'data:image/webp;base64,'+saved:url,signal)).blob());
    if(task!==job){img.close();return}
-   if(cache.size>=24){const first=cache.keys().next().value;cache.get(first).close();cache.delete(first)}
-   cache.set(next,img);paint(img,sat);el('Wait').textContent='';
+   present(remember(next,img));
   }catch{
    if(task!==job)return;
-   el('Wait').textContent='Frame unavailable';
+   el('Wait').textContent=displayed?'Frame unavailable · holding previous image':'Frame unavailable';
    el('Note').textContent='The archive may have a gap or the request failed. Try another hour or layer.';
    el('Load').textContent='Retry frame';el('Load').hidden=false;
   }finally{clearTimeout(timeout);if(task===job)task=null}
  },125);
 }
-box.ontoggle=()=>{if(box.open){pause();draw()}else cancel()};
+box.ontoggle=()=>{if(box.open){pause();draw()}else {cancel();ahead?.controller.abort();ahead=null}};
 el('Zoom').onclick=()=>{
  zoom=!zoom;el('Zoom').textContent=zoom?'Show wider Atlantic':'Zoom to New England';
- if(cache.has(key))paint(cache.get(key),true);
+ if(displayed===key&&cache.has(key))paint(cache.get(key),true);
 };
 el('Load').onclick=()=>{if(el('Load').textContent.startsWith('Enable'))allow=true;cancel();draw()};
 for(const m of ['Sat','Rad'])el(m).onclick=()=>{pause();mode=m.toLowerCase();draw()};
 window.StormImages={start(e,stop){
- cancel();box.open=false;id=e.onDemand?'custom':e.id;pause=stop;allow=false;now=0;mode='rad';
+ cancel();ahead?.controller.abort();ahead=null;displayed=null;g.clearRect(0,0,880,650);
+ for(const k of ['Date','UTC','Note','Key','Source','Wait'])el(k).textContent='';
+ el('Load').hidden=true;box.open=false;id=e.onDemand?'custom':e.id;pause=stop;allow=false;now=0;mode='rad';
 },tick(t){now=t;draw()},get waiting(){return !!task}};
 })();
