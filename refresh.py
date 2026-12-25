@@ -40,6 +40,8 @@ APP_FILES = [
     'comfort/engine.js',
     'comfort/app.js',
     'climate-check.js',
+    'history-ranks.js',
+    'now-products.js',
     'report-audit.js',
     'stories/plots.js',
     'stories/plots.css',

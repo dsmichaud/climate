@@ -49,6 +49,10 @@ async function build(folder,cache,request=fetch){
         console.warn(id,sid,e.message);
       }
     }
+    try{
+      const ranks=require('./history-ranks.js').pack(book,rows);
+      fs.writeFileSync(path.join(dir,'rank-days.json.gz'),z.gzipSync(JSON.stringify(ranks)));
+    }catch(e){console.warn(id,'Daily rank history unavailable',e.message)}
     const data=z.gzipSync(JSON.stringify(book));
     fs.writeFileSync(path.join(dir,'records-v1.json.gz'),data);
     console.log(id,Object.keys(book.sources).join(' '),data.length);

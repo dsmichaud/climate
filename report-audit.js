@@ -54,6 +54,8 @@
     node(host,'p',a.id+' · '+a.year+' · '+(cli?counts+' of '+a.days.length+' reports used. '+early+' issued before the standard day ended. '+(a.days.length-counts-early)+' missing. '+(a.status==='cached'?'Using saved reports. ':''):
       (a.status==='offline'?'NWS archive unavailable. ':'No matching NWS daily reports returned. ')+(noNOAA?'NOAA daily temperatures unavailable. The hourly check uses IEM. ':'Airport files only. '))+
       'Independent of the graph period and source. Comparisons do not certify official records.');
+    const guide=node(host,'p');
+    guide.textContent=cli?'Choose Records to check the historical extreme printed in a bulletin, or Daily to check the weather observed that day. A difference flags a date for review. Open NWS for the original text.':'Choose a day to see the observations. Different observation times and missing data can change the numbers.';
     const controls=node(host,'div');controls.className='compareControls';
     function select(label,choices){
       const el=node(node(controls,'label',label),'select');
@@ -123,7 +125,7 @@
     if(!route)return;
     const box=document.createElement('details');
     box.id='annualAudit';box.className='card recordCheck';
-    box.innerHTML='<summary>Annual record and observation check<small>Compare the last complete year with NWS daily reports where available, or inspect airport data and observing times.</small></summary><div role="region" aria-label="Annual comparison"></div>';
+    box.innerHTML='<summary>Check archive accuracy · advanced<small>Use this to investigate why two sources disagree over a year.</small></summary><div role="region" aria-label="Annual comparison"></div>';
     anchor.after(box);
     const host=box.lastElementChild;
     let loaded=false;

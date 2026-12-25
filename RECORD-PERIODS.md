@@ -26,13 +26,25 @@ Checked December 24, 2026. Report links open the latest NWS daily summary. The s
 
 ## What each source measures
 
-**Record period** on 30-day, monthly, calendar-year and seasonal graphs defaults to **Longest available**. For each of the daily high, low, precipitation and snowfall fields the site selects the series with the most years containing observations. The number of observed days breaks ties, followed by area, ACIS airport, NOAA airport, IEM and loaded station in that order. Warmest lows use the low series and coldest highs use the high series. Years with partial data count once. No series are spliced.
+**Graph records** on 30-day, monthly, calendar-year and seasonal graphs defaults to **Longest available**. For each of the daily high, low, precipitation and snowfall fields the site selects the series with the most years containing observations. The number of observed days breaks ties, followed by area, ACIS airport, NOAA airport, IEM and loaded station in that order. Warmest lows use the low series and coldest highs use the high series. Years with partial data count once. No series are spliced.
 
 **Full airport history** restricts the choice to the complete airport daily files. **NWS area** selects the corresponding ACIS area when mapped. **Loaded** limits records to the station years in the page header. The URL parameters records=auto, records=airport, records=area and records=loaded can set the initial choice. An unavailable area option reverts to automatic selection. Airport identifiers can span location changes.
 
 The date range, daily bars, normals, period ranks and accumulations stay fixed. A diamond requires a standing record in the reference file for the plotted date and a matching plotted value at observation precision. Observations that meet or exceed an extreme without a matching record are listed separately. The table includes prior years outside the graph range. Open **Check records** to audit the original loaded-period candidates against another series. The station history, IEM daily summaries and [ACIS](https://data.rcc-acis.org/) are ranked independently. For a threaded comparison, nearby observing locations can contribute to one area history. See the [ThreadEx methodology](https://threadex.rcc-acis.org/help/about.html).
 
 The general year printed on a CLI report is a label. Each measurement may have a different start. For [Portland and Concord](https://www.weather.gov/gyx/climate) the comparison applies the specific starts published by NWS Gray. Portland uses November 1, 1940 for temperatures, January 1, 1871 for precipitation and January 1, 1882 for snowfall. Concord uses September 1, 1868 for temperatures and January 1, 1868 for precipitation and snow. Missing observations remain missing. Other comparisons use available readings and show their first and last dates and intervening years with no readings. An airport record can differ from the official climate record used in a bulletin.
+
+## History ranks and percentiles
+
+Under **Settings → History ranks and percentiles**, the default is **Full period of record**. Switch to **Loaded years only** to limit the comparison to the dates covered by the loaded station. This setting is independent of graph records and normals. Changing it leaves observations, normal departures and hourly graphs intact. The full comparison uses the longest daily series for each field. It can include earlier sites in the same climate area.
+
+[Concord on January 19, 2025](https://dsmichaud.github.io/climate/#/KCON/1991-2026/h/2025/1/19) illustrates why the number of years depends on the field. In the December 2026 archive, 158 January 19 highs and 157 lows qualified in the area record. Both have 36 readings in the 1991–2026 loaded view. The reference comes from a small compressed file built with the record index. No extra hourly archives are required. If it cannot be retrieved, the page identifies the fallback to loaded observations.
+
+Each comparison uses the station value shown for the selected period and one value for each other qualifying year. Daily temperatures tie at whole degrees Fahrenheit. Monthly, yearly and seasonal temperatures use the mean of paired daily highs and lows. The comparison uses the same dates through the end of the displayed period. Complete Februarys include leap day where applicable. A rolling period always uses 30 days ending on the corresponding calendar date, using February 28 in place of February 29 in other years. A single February 29 compares only with other leap days. At least 90% of each window must be reported for each measurement. Precipitation and snow totals sum measured days without filling missing days.
+
+The rank counts from the nearer extreme. Percentiles always increase with value. The smallest and largest values have positions 0 and 100. A tie gets the average percentile of its positions. A comparison needs at least two years. An archive-wide rank does not certify an NWS record.
+
+**Did this date set a record?** shows the observation, its status against earlier years, and the record still standing after later observations. Open **Why might my graph show something different?** to review a discrepancy. **Check archive accuracy** is an optional annual comparison with published reports.
 
 ## Validation
 

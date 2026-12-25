@@ -135,20 +135,23 @@
     if(!figure||!days.length)return;
     const id=meta.id,ref=reference(id),box=document.createElement('details'),g=R.grid,D=R.daily;
     box.className='card recordCheck';box.id='recordCheck';
-    box.innerHTML=`<summary>Check a date against the longer climate record<small></small></summary>
-      <p class="sourceNote"></p><nav class="pnav references" aria-label="Climate sources"></nav>
+    box.innerHTML=`<summary>Did this date set a record?<small>Check what happened that day and whether the record still stands.</small></summary>
       <div class="compareControls"><label>Date <input type="date"></label>
-      <label>Compare with <select></select></label><button type="button" class="tbtn">Check</button></div>
+      <label>History to check <select></select></label><button type="button" class="tbtn">Check</button></div>
       <p role="status"></p>
-      <div class="ranges"></div><div class="markerAudit"></div>
-      <h3 class="checkDate"></h3><nav class="pnav openDay" aria-label="Selected day"></nav>
-      <div class="standing"></div><details class="breakdown"><summary>Prior records by source</summary>
+      <h3 class="checkDate"></h3>
+      <div class="standing"></div>
+      <nav class="pnav openDay" aria-label="Selected day"></nav>
+      <details class="breakdown"><summary>Why might my graph show something different?</summary>
+      <p>The graph draws a diamond when the station reading and year match a standing record in its selected history. A record can be surpassed later. A different observing site, a missing reading or a different end to the weather day can also change the result.</p>
+      <div class="markerAudit"></div>
+      <p>Compare the observation on this date with each file’s previous record. The prior-year count includes only earlier readings for that field.</p>
       <div class="detailsTable"><table></table></div></details>
-      <small>Standing extremes use the entire available history, including later years. Previous records use earlier years only. Highs and lows use whole °F. Traces count toward coverage but cannot set a wet or snowy record. Observation times, station moves and missing days can change comparisons. ACIS values may be preliminary.</small>`;
-    box.querySelector('summary small').textContent=ref.brief;
+      <details><summary>Sources and missing years</summary>
+      <p class="sourceNote"></p><div class="ranges"></div><nav class="pnav references" aria-label="Climate sources"></nav></details>`;
     const note=box.querySelector('.sourceNote'),refs=box.querySelector('.references');
     const info=ref.start?'The NWS daily report lists '+ref.start+' as its general start year. ':'';
-    note.textContent=info+(ref.area?'The area series combines observing sites. ':'')+(starts[ref.area]?'Area comparisons use the separate start dates published by NWS Gray. ':'')+(exceptions[id]||'')+(options.graph?' The audit checks loaded-period candidates, including marks filtered out by the graph reference.':' Ranks on this page use the loaded station years.');
+    note.textContent=info+(ref.area?'The area series combines observing sites. ':'')+(starts[ref.area]?'Area comparisons use the separate start dates published by NWS Gray. ':'')+(exceptions[id]||'')+(options.graph?' The audit checks loaded-period candidates, including marks filtered out by the graph reference.':' This date check has its own history selector.');
     const link=(host,label,url,external=false)=>{
       const a=document.createElement('a');a.href=url;a.textContent=label;
       if(external){a.target='_blank';a.rel='noopener'}
@@ -158,12 +161,14 @@
     const input=box.querySelector('input'),sel=box.querySelector('select'),status=box.querySelector('[role=status]'),
       table=box.querySelector('table'),audit=box.querySelector('.markerAudit'),ranges=box.querySelector('.ranges'),
       standing=box.querySelector('.standing'),links=box.querySelector('.openDay');
+    sel.add(new Option('Loaded station · '+g.y0+'–'+g.y1,'loaded'));
     if(ref.area)sel.add(new Option('Area · '+ref.area,ref.area));
     sel.add(new Option('Airport · '+id,id));
     if(id==='KMDW')sel.add(new Option('Midway 3SW · COOP','USC00111577'));
     const date=d=>g.dayY[d]+'-'+String(g.dayM[d]+1).padStart(2,'0')+'-'+String(g.dayD[d]).padStart(2,'0');
     const query=new URLSearchParams(location.hash.split('?')[1]);
     const chosen=query.get('check');
+    sel.value=options.graph?.mode==='loaded'?'loaded':options.graph?.mode==='airport'?id:ref.area||id;
     const direct=/^\d{4}-\d{2}-\d{2}$/.test(chosen)&&Number.isFinite(Date.parse(chosen))&&new Date(chosen).toISOString().startsWith(chosen);
     if(direct&&[...sel.options].some(o=>o.value===query.get('series')))sel.value=query.get('series');
     input.value=(direct&&chosen)||options.date||date(markers.find(r=>!r.first)?.d??days.findLast(d=>Number.isFinite(D.Tmax[d]))??days[0]);
@@ -223,18 +228,25 @@
       ranges.replaceChildren(t,text);
     }
     function showStanding(key,calendar,sid){
-      const t=document.createElement('table');
-      const graph=options.graph;
-      row(t,['Record',...(graph?['Graph reference']:[]),'Station '+g.y0+'–'+g.y1,sid+' extreme','Years'],true);
+      const t=document.createElement('table'),history=calendar||local;
+      const hits=[],past=[];
+      row(t,['Measure','Observed','On that date','Standing record'],true);
       for(const k of Object.keys(metrics)){
-        const a=result(local,key,k),b=calendar?result(calendar,key,k):null;
-        const src=graph?.selected[primary(k)],r=src?.records[k][key.slice(5)];
-        const value=r&&(scale(k)===1||r[0]>0)?fmt(k,r[0])+' ('+r[1].join(', ')+')':'—';
-        row(t,[metrics[k][0],...(graph?[value+(src?' · '+graph.names[src.code]:'')]:[]),a.best,b?.best||'—',b?b.total:'—']);
+        const m=result(history,key,k),name=metrics[k][0];
+        if(!m.total)continue;
+        const outcome=m.comparison==='Broken'?'New record':m.comparison==='Tied'?'Tied record':
+          m.comparison==='—'?'No record':m.comparison;
+        if(m.record&&m.count)hits.push(name.toLowerCase());
+        else if(['Tied','Broken'].includes(m.comparison))past.push(name.toLowerCase());
+        row(t,[name,m.observed,outcome,m.best]);
       }
+      const headline=document.createElement('p');
+      headline.textContent=(hits.length?'Still a record for '+hits.join(', ')+'. ':'No standing record confirmed for this date. ')+
+        (past.length?'Later surpassed for '+past.join(', ')+'. ':'')+
+        (calendar?'Using '+sid+'.':'Using loaded station years only.');
       const explanation=document.createElement('small');
-      explanation.textContent='Years count only readings for this calendar date in '+sid+'.';
-      standing.replaceChildren(t,explanation);
+      explanation.textContent='Observed and standing values come from this same history. The date check uses earlier years. The standing record includes later observations.';
+      standing.replaceChildren(headline,t,explanation);
     }
     async function check(){
       const key=input.value,token=++revision,sid=sel.value;
@@ -245,7 +257,7 @@
       local??=index(Array.from(g.dayY,(_,d)=>[date(d),D.Tmax[d],D.Tmin[d],(g.climateDaily?.precip||D.P)?.[d],g.cli?.snow?.[d]]));
       const [y,m,d]=key.split('-').map(Number);
       const q=new URLSearchParams(query);
-      q.delete('focus');q.set('check',key);q.set('series',sid);
+      q.delete('audit');q.delete('focus');q.set('check',key);q.set('series',sid);
       link(links,'Link to comparison',location.hash.split('?')[0]+'?'+q);
       if(y>=g.y0&&y<=g.y1&&options.route){
         if(options.current!==key)link(links,'Day observations',options.route('h/'+y+'/'+m+'/'+d));
@@ -260,14 +272,18 @@
       }
       row(table,['Series','Extreme','Observed','Previous record','Prior years','Result'],true);
       add(id+' · '+g.y0+'–'+g.y1,local);
-      showStanding(key,null,sid);
+      standing.textContent='Checking the selected history…';
       status.textContent='Loading the ACIS period of record…';
       iemHistory().then(older=>{if(token===revision&&older)add('IEM · '+older.first+' onward',older.calendar)});
+      if(sid==='loaded'){
+        status.textContent=id+' · '+g.y0+'–'+g.y1;
+        showStanding(key,null,sid);return;
+      }
       const x=await series(sid).catch(()=>null);
       if(token!==revision||!box.isConnected)return;
       if(!x||!matchesIdentity(x.meta,sid)||(sid===id&&meta.ghcn&&!x.meta.sids.some(s=>s.split(' ')[0]===meta.ghcn))){
         status.textContent=x?'ACIS station identifiers differ. Comparison withheld.':'ACIS comparison unavailable. Showing the station archive.';
-        audit.replaceChildren();ranges.replaceChildren();audited=null;return;
+        showStanding(key,null,sid);audit.replaceChildren();ranges.replaceChildren();audited=null;return;
       }
       if(!x.calendar){
         const rows=selectedRows(x.data,sid);
@@ -458,6 +474,6 @@
   }
 
   if(typeof module==='object'&&module.exports)module.exports={number,csvRows,sources,reference,matchesIdentity,index,coverage,selectedRows,result,acisSeries,csvSeries,summarize,graph,modeFor,selectSources,chartRecords};
-  else window.ClimateCheck={mount,loadBook,graph,modeFor};
+  else window.ClimateCheck={office:id=>sources[id]?.[0],mount,loadBook,graph,modeFor};
 
 })();
