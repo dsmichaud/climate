@@ -145,6 +145,71 @@
     return {before:as[i-1]||null,after:as[i+1]||null,as};
   }
 
+  /* ---------- the news for one station: its most unusual recent facts, most striking first ----------
+     Works from the published daily series alone, so the nightly build and the home page share it.
+     Everything returned is plain data; newsText() puts it into words and units. */
+  function news(book){
+    const {fields}=book,hi=fields?.hi,lo=fields?.lo;
+    if(!hi||!lo)return [];
+    const read=(k,t)=>{const f=fields[k],v=f?.data[t-f.base];return finite(v)?v:NaN};
+    const until=Date.parse(book.until)/864e5-1;
+    let end=until;while(end>until-7&&!(finite(read('hi',end))&&finite(read('lo',end))))end--;
+    if(!(finite(read('hi',end))&&finite(read('lo',end))))return [];
+    // Normal daily mean: 1991-2020 where the record holds 20 of those years, else every year.
+    const sums=(a,b)=>{const s=new Map(),years=new Set();
+      for(let t=Math.max(hi.base,lo.base);t<=end;t++){const [y,m,d]=parts(t);if(y<a||y>b)continue;const v=(read('hi',t)+read('lo',t))/2;if(!finite(v))continue;
+        const k=m*32+d,x=s.get(k)||[0,0];x[0]+=v;x[1]++;s.set(k,x);years.add(y);}
+      return [s,years.size];};
+    let basis=[1991,2020],[table,count]=sums(...basis);
+    if(count<20){basis=null;[table]=sums(0,9999);}
+    const known=new Map(),normal=t=>{const [,m,d]=parts(t),k=m*32+d;
+      if(!known.has(k)){let a=0,n=0;for(let o=-7;o<=7;o++){const [,q,e]=parts(date(2000,m,d)+o),x=table.get(q*32+e);if(x){a+=x[0];n+=x[1];}}known.set(k,n?a/n:NaN);}
+      return known.get(k);};
+    const out=[],[year,month,dom]=parts(end);
+    const windowOf=(type,start,mode,scores)=>{
+      const cur=aggregate(read,start,end),r=period(fields,start,end,mode,cur,end,read,normal);
+      if(!r)return;
+      const x=r.lead,quiet=r.level==='ordinary';let sum=0,n=0;
+      for(let t=start;t<=end;t++){const v=normal(t);if(finite(v)){sum+=v;n++;}}
+      const f={type,start,end,level:r.level,k:x.c.k,dir:x.c.dir,v:x.v,rank:x.rank,n:x.n,ties:x.ties,mean:cur.mean,dep:finite(cur.mean)&&n?cur.mean-sum/n:null,basis,
+        next:x.rank===1?x.best&&[x.best.y,x.best.v]:null,more:x.rank>1&&x.more.length<=3?x.more.map(q=>[q.y,q.v]):null,best:x.rank>1&&x.best?[x.best.y,x.best.v]:null,
+        score:quiet?type==='days30'?1:0:x.rank===1?scores[0]:x.rank<=3?scores[1]-3*x.rank:scores[2]};
+      if(type==='days30'&&r.streak)f.run={days:r.streak.days,sign:r.streak.sign,start:r.streak.start,end:r.streak.end,prior:r.streak.prior,since:r.streak.base};
+      out.push(f);
+    };
+    windowOf('days30',end-29,'rolling',[100,80,62]);
+    if(end-date(year,0,1)>=89)windowOf('year',date(year,0,1),'year',[75,60,0]);
+    // Days in the last two weeks that beat every other year on their date
+    for(let t=end-13;t<=end;t++){
+      const [,m,d]=parts(t),first=parts(Math.min(hi.base,lo.base))[0];
+      const top=DAY.some(c=>{const v=dayValue(c.k,read(c.k,t));if(!finite(v)||c.min&&v<c.min)return false;
+        for(let y=first;y<=year;y++){const q=date(y,m,d);if(q===t||q>end||parts(q)[1]!==m)continue;const w=dayValue(c.k,read(c.k,q));if(finite(w)&&beyond(c,w,v))return false;}
+        return true;});
+      if(!top)continue;
+      const r=day(fields,t,{hi:read('hi',t),lo:read('lo',t),p:read('p',t),snow:read('snow',t)},end);
+      if(r?.level==='rare'&&r.lead.scope)out.push({type:'day',t,end,level:'rare',headline:r.headline,k:r.lead.c.k,v:r.lead.v,score:{ever:97,month:84,date:40}[r.lead.scope]-(end-t)});
+    }
+    return out.filter(f=>f.score).sort((a,b)=>b.score-a.score);
+  }
+  /** One finding in words: the label above it, the headline, a sentence of support and the page that shows it. */
+  function newsText(f,fmt){
+    const val=(k,v)=>k==='mean'?fmt.t(v,1):k==='p'?fmt.p(v):k==='snow'?fmt.snow(v):fmt.t(v),when=t=>{const [y,m,d]=parts(t);return `${MONTHS[m]} ${d}`};
+    if(f.type==='day'){const [y,m,d]=parts(f.t);return {label:when(f.t),head:f.headline,text:val(f.k,f.v)+'.',path:`h/${y}/${m+1}/${d}`};}
+    const c=PERIOD.find(c=>c.k===f.k&&c.dir===f.dir),year=parts(f.end)[0],month=f.type==='days30',label=month?'Last 30 days':`${year} so far`,path=month?'graphs':`h/${year}`;
+    const dep=finite(f.dep)?`${fmt.diff(Math.abs(f.dep))} ${f.dep>=0?'above':'below'} ${f.basis?`the ${f.basis[0]}–${f.basis[1]} average`:'the station’s average'}`:'';
+    const mean=finite(f.mean)?`Averaged ${val('mean',f.mean)}${dep?`, ${dep}`:''}.`:'';
+    const run=f.run?`${f.run.days} days in a row ${f.run.sign>0?'above':'below'} normal`:'';
+    if(f.level==='ordinary')return {label,head:run?run[0].toUpperCase()+run.slice(1):'Nothing unusual',text:mean,path};
+    let head=(f.ties?'Tied for '+place(f.rank,c.sup).toLowerCase():place(f.rank,c.sup))+(f.rank===1?' on record':` in ${f.n} years`);
+    const brief=head;
+    if(run&&f.k==='mean'&&f.run.sign===f.dir)head+=`, and ${run}`;
+    const word=f.dir>0?{mean:'warmer',p:'wetter',snow:'snowier'}[f.k]:{mean:'colder',p:'drier'}[f.k],list=f.more?.map(q=>q[0]);
+    const text=[f.k==='mean'?mean:`Total ${val(f.k,f.v)}.`,
+      f.rank===1&&f.next?`${f.ties?'Also reached in':f.next[0]>year?'Next is':'The old record was'} ${f.next[0]}, ${val(f.k,f.next[1])}.`:'',
+      list?.length?`Only ${list.length>1?list.slice(0,-1).join(', ')+' and '+list.at(-1):list[0]} ${list.length>1?'were':'was'} ${word}.`:f.best?`The record is ${val(f.k,f.best[1])}, from ${f.best[0]}.`:''].filter(Boolean).join(' ');
+    return {label,head,text,path,brief};
+  }
+
   /* ---------- display ---------- */
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const box='<section class="unusual" data-unusual aria-live="polite"><p class="un-k">How unusual is this?</p><p class="un-wait">Checking the full record…</p></section>';
@@ -213,6 +278,18 @@
     host.dataset.level=r.level;host.innerHTML=html;host.removeAttribute('aria-live');
     return r;
   }
-  if(typeof module==='object'&&module.exports)module.exports={day,period,run,storm,dayHtml,periodHtml};
-  else window.Unusual={mount,box,storm,day};
+  /* Findings for every archived station, written each night. A station missing from that file is worked out here from its own series. */
+  let nightly=null;
+  function headlines(){
+    if(nightly&&Date.now()-nightly.at<600000)return nightly.data;
+    const data=fetch('https://dsmichaud.github.io/climate/data/headlines.json',{signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(x=>x.stations||{}).catch(()=>({}));
+    nightly={at:Date.now(),data};return data;
+  }
+  async function stationNews(id){
+    const all=await headlines();
+    if(all[id])return all[id];
+    try{return news(await H.load(id))}catch{return []}
+  }
+  if(typeof module==='object'&&module.exports)module.exports={day,period,run,storm,news,newsText,dayHtml,periodHtml};
+  else window.Unusual={mount,box,storm,day,news,newsText,headlines,stationNews};
 })();
