@@ -28,7 +28,7 @@ const presets={
  freeze:['Freezing rain','hour',1,[['wx','eq',4],['T','le',32]]]
 };
 let manifest,serial=0,q,result,shown,inspections=new Map();
-const worker=new Worker('engine.js?v=3'),mNames='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const worker=new Worker('engine.js?v=4'),mNames='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const selectedMonths=()=>Array.from($('months').querySelectorAll('input:checked'),x=>+x.value);
 const label=k=>k==='reference'?(q.station==='KCON'?'KPSM':'KCON')+' °F':hourly[k]||daily[k],unit=()=>q.mode==='hour'?'h':'d';
 function invalidate(){
@@ -44,8 +44,7 @@ function updateStation(){
   if(c.parentElement.hidden)c.checked=false
  }
  syncCompare();
- $('climate').href='../?hourly='+val('station');
- $('range').textContent=st.tz+' · '+years.length+' archive years ('+years[0]+'–'+years.at(-1)+'). Current year preliminary. '+(val('mode')==='hour'?'End before start includes midnight.':'')
+  $('range').textContent=st.tz+' · '+years.length+' archive years ('+years[0]+'–'+years.at(-1)+'). Current year preliminary. '+(val('mode')==='hour'?'End before start includes midnight.':'')
 }
 function mode(){
  $('startLabel').hidden=$('endLabel').hidden=val('mode')==='day';
@@ -192,7 +191,7 @@ function paint(){
    if(replay){const play=el('a',q.mode==='day'?'▶ Replay · noon on peak day':'▶ Replay around peak');play.href=replay;links.append(play)}
    const center=new Date(bounds(a,b,i).anchor);
    const field=q.rules[0][0],thermal=/^(T|high|low|HI|WC|pct|range)/.test(field);
-   const analog=el('a','Find analogs');
+   const analog=el('a','Find similar');
    analog.href='analogs.html?'+new URLSearchParams({station:q.station,event:'custom',date:center.toISOString().slice(0,10),hour:center.getUTCHours(),profile:thermal?'thermal':/^(W|G|D|wind|SLP)/.test(field)?'wind':'storm',clock:thermal?1:0});
    links.append(analog);
    for(let [title,j] of [['Open first day',a],['Open peak day',i]]){
@@ -208,7 +207,7 @@ function paint(){
      const key='discoveredEvents',prior=JSON.parse(localStorage.getItem(key)||'[]');
      const row={link:share.href,title:q.station+' · '+stamp(a)+' → '+stamp(b),criteria:q.rules.map(describe).join(q.join==='all'?' and ':' or '),replay};
      localStorage.setItem(key,JSON.stringify([row,...prior.filter(r=>r.link!==row.link)]));
-     save.textContent='★ Saved to library'
+     save.textContent='★ Saved'
     }catch{save.textContent='Use Link to event instead'}
    };
    links.append(save, Object.assign(el('a','Saved events'),{href:'library.html#bookmarks'}));

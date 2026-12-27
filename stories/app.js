@@ -54,7 +54,7 @@ async function load(e,opts={}){
  $('picker').value=e.id;$('dates').hidden=e.id!=='custom';$('from').value=e.from;$('to').value=e.to;
  $('intro').hidden=false;$('replay').hidden=$('log').hidden=$('retry').hidden=true;
  $('headline').textContent=e.lead;$('history').textContent=e.text;
- $('period').textContent=e.name+' · '+e.from+' – '+e.to;
+ $('period').textContent=(e.id==='custom'?'':e.name+' · ')+fmt(parseDate(e.from)).replace(/, \d+:.*/,'')+' to '+fmt(parseDate(e.to)).replace(/, \d+:.*/,'');
  $('source').hidden=!e.source;
  if(e.source){$('source').href=e.source;$('source').textContent=e.credit+' ↗'}
  base=parseDate(e.from);const end=parseDate(e.to),n=(end-base)/day*24+24;

@@ -37,6 +37,9 @@ APP_FILES = [
     'events/analog-worker.js',
     'events/library.html',
     'events/library.js',
+    'events/shell.js',
+    'events/shell.css',
+    'events/data.js',
     'comfort/index.html',
     'comfort/engine.js',
     'comfort/app.js',
@@ -731,7 +734,7 @@ def add_storm_reader(html):
     # Keep the original offline download intact. Adapt its map for the hosted viewer.
     html = (html.replace('<select id=variable', '<select id="plotStyle" aria-label="Map style"><option value="models">Station plots</option><option value="numbers">Colored numbers</option></select><select id=variable', 1)
             .replace('<div id=map>', '<div id=map class=legacy>', 1)
-            .replace('<div class=split>', '<link rel="stylesheet" href="../stories/plots.css?v=1"><script src="../station-symbols.js?v=1"></script><script src="../station-model.js?v=14"></script><script src="../stories/plots.js?v=1"></script><div class=split>', 1)
+            .replace('<div class=split>', '<link rel="stylesheet" href="../stories/plots.css?v=1"><script src="../station-symbols.js?v=1"></script><script src="../station-model.js?v=15"></script><script src="../stories/plots.js?v=1"></script><div class=split>', 1)
             .replace("for(let j in S){let row=", "const models=ReplayPlots.setup();for(let j in S){let row=", 1)
             .replace('&&r[k]!=null),v=row', '&&(models||r[k]!=null)),v=row', 1)
             .replace('&&x[k]!=null);$(\'raw\')', '&&(models||x[k]!=null));$(\'raw\')', 1)
@@ -744,6 +747,11 @@ def add_storm_reader(html):
     if any(marker not in html for marker in ('ReplayPlots.draw(', 'ReplayPlots.setup()', 'ReplayPlots.layout', 'id="plotStyle"')):
         raise ValueError('Check the station plot hooks in the 1993 replay template')
     # Reuse the decoded 1993 archive already embedded in the standalone viewer.
+    # Give it the bar and tabs the other event tools have.
+    html = (html.replace('</style>', '</style><link rel="stylesheet" href="../events/shell.css?v=1"><body data-tab=events><script src="../city-names.js?v=1"></script><script src="../events/shell.js?v=1"></script>', 1)
+            .replace('<small>STATION CLIMATE　 /　 07–15 MAR 1993</small>', '', 1))
+    if '../events/shell.js' not in html:
+        raise ValueError('Check the page head in the 1993 replay template')
     return (html.replace('<div class=split>', '<link rel="stylesheet" href="../stories/imagery.css?v=3"><link rel="stylesheet" href="../stories/briefing.css"><div id="stormImages"></div><div id="nwsPanel"></div><div class=split>', 1)
             .replace('function replay(){', 'function replay(){window.NwsReader?.tick(Date.UTC(1993,2,7,0,+document.getElementById("clock").value));', 1)
             .replace('<div class="row spread"><h2 id=stamp></h2><div class=row>', '<div class="replayDock" role="group" aria-label="Replay controls"><div class="dockLine"><h2 id=stamp></h2><div id=transport>', 1)
@@ -767,12 +775,6 @@ def main():
         if os.path.exists(src):
             os.makedirs(os.path.dirname(os.path.join(a.out, f)) or '.', exist_ok=True)
             shutil.copy(src, os.path.join(a.out, f))
-    home = os.path.join(a.out, 'index.html')
-    if os.path.isfile(home):
-        with open(home, encoding='utf-8') as f:
-            page = f.read().replace('<a href="stories/">New England storm replays</a>', '<a href="events/library.html">Event library</a> · <a href="events/analogs.html">Analog finder</a> · <a href="stories/">Storm replays</a>').replace('>Historical event search</a>', '>Event discovery</a>')
-        with open(home, 'w', encoding='utf-8') as f:
-            f.write(page)
     legacy = os.path.join(a.out, 'storm1993', 'index.html')
     if os.path.isfile(legacy):
         with open(legacy, encoding='utf-8') as f:

@@ -13,7 +13,7 @@ assert.equal(start({...base,clim:[1961,1990]}),1961);
 assert.equal(start({...base,clim:[2010,2020]}),1996);
 assert.equal(start({...base,clim:'all'}),null);
 // Pages built on the whole record wait for it.
-for(const page of ['records','tables','longrec','trends','events','storms','analogs','h','hw','hs','diagnostics'])assert.equal(start({...base,page}),null,page);
+for(const page of ['records','tables','longrec','trends','events','find','storms','analogs','h','hw','hs','diagnostics'])assert.equal(start({...base,page}),null,page);
 // Short records and short requested periods load in one go.
 assert.equal(start({...base,first:1991}),null);
 assert.equal(start({...base,y0:1991}),null);
