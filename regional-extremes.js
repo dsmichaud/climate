@@ -56,7 +56,8 @@
     while(a<b){const m=(a+b)>>1;if(list[m].at<at)a=m+1;else b=m}
     return !a||list[a]&&list[a].at-at<at-list[a-1].at?list[a]:list[a-1];
   }
-  function screen(stations,raw,start=-Infinity,end=Infinity){
+  // With only(s), every station still serves as a neighbor but just those are returned.
+  function screen(stations,raw,start=-Infinity,end=Infinity,only=null){
     const rows=new Map(),cells=new Map(),rad=Math.PI/180;
     let flagged=0;
     const ordered=new Map();
@@ -71,7 +72,7 @@
     }
     for(const s of stations){
       const list=ordered.get(s.id);
-      if(!list)continue;
+      if(!list||only&&!only(s))continue;
       const peers=[];
       if(finite(s.lat)&&finite(s.lon))for(let y=Math.floor(s.lat)-3;y<=Math.floor(s.lat)+3;y++){
         for(const p of cells.get(y)||[]){
@@ -135,9 +136,10 @@
     }
     return {rows,flagged};
   }
-  function rank(stations,raw,{now=Date.now(),hours=3,latest=true,limit=3,extras=[],qc=false}={}){
+  function rank(stations,raw,{now=Date.now(),hours=3,latest=true,limit=3,extras=[],qc=false,only=null}={}){
     const start=now-hours*H;
-    const filtered=qc?screen(stations,raw,start,now):{rows:raw,flagged:0};
+    const filtered=qc?screen(stations,raw,start,now,only):{rows:raw,flagged:0};
+    if(only)stations=stations.filter(only);
     raw=filtered.rows;
     const leaders=[...metrics,...extras].map(([label,key,high,check])=>({label,key,high,n:0,top:[],check:check||valid[key]}));
     const wx=new Map(); let reporting=0,count=0;
@@ -164,6 +166,28 @@
     }
     return {flagged:filtered.flagged,leaders,wx:[...wx].map(([label,stations])=>({label,stations:[...stations.values()].sort((a,b)=>b.at-a.at)})),reporting,count};
   }
+  // Miami, FL · Toronto, ON, Canada · Nairobi, Kenya. Foreign region codes mean little to readers.
+  function place(s,home=''){
+    const coded=s.country==='US'||s.country==='CA';
+    return [s.name,coded&&s.region!==s.country?s.region:'',s.country===home?'':countryName(s.country)].filter(Boolean).join(', ');
+  }
+  /* One leaderboard: a table on wide screens, a card per row on phones (see .lb in index.html).
+     Each row is [label, value, station, time, more...]. The roles keep it a table for screen readers in both. */
+  function board(cols,rows,kind=''){
+    const cls=['lb-k','lb-v','lb-p','lb-t','lb-n'];
+    return '<div class="lb-wrap"><table class="dt lb '+kind+'" role="table"><thead role="rowgroup"><tr role="row">'+cols.map((c,i)=>'<th role="columnheader" scope="col" class="'+cls[i]+'">'+c+'</th>').join('')+'</tr></thead><tbody role="rowgroup">'
+      +rows.map(r=>'<tr role="row">'+r.map((x,i)=>i?'<td role="cell" class="'+cls[i]+'">'+x+'</td>':'<th role="rowheader" scope="row" class="lb-k">'+x+'</th>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  }
+  // Reported conditions, each with its newest stations.
+  function conditions(wx,limit,line){
+    return board(['Reported condition','Airports, newest first'],wx.map(w=>[w.label,w.stations.slice(0,limit).map(x=>'<span class="lb-line">'+line(x)+'</span>').join('')
+      +(w.stations.length>limit?'<small>'+w.stations.length.toLocaleString()+' airports in all</small>':'')]),'lb-wx');
+  }
+  // Measures that nobody reported take one line rather than an empty row each.
+  function missing(leaders){
+    const none=leaders.filter(l=>!l.top.length).map(l=>l.label.toLowerCase());
+    return none.length?'<p class="pnote">Nothing to rank for '+(none.length>1?none.slice(0,-1).join(', ')+' or '+none.at(-1):none[0])+'.</p>':'';
+  }
   const cache=(root.ObservationSnapshots||(typeof module!=='undefined'&&require('./observation-snapshots.js'))).create('regional');
   function snapshot(candidates,selected,rows,failed,{now,win,latest,previous,qc}){
     const r=rank(selected,rows,{now,hours:win,latest,qc});
@@ -171,34 +195,34 @@
     return {...r,asOf:now,selected:selected.length,failed:failed.size,excluded:candidates.length-selected.length};
   }
   function html(){
-    return '<div class="ctl"><label class="tsel">Radius <select data-ext-radius><option value="50">50 mi</option><option value="100" selected>100 mi</option><option value="250">250 mi</option><option value="500">500 mi</option></select></label>'
+    return '<div class="ctl lb-ctl"><label class="tsel lb-one">Radius <select data-ext-radius><option value="50">50 mi</option><option value="100" selected>100 mi</option><option value="250">250 mi</option><option value="500">500 mi</option></select></label>'
       +'<div class="ext-switch" role="group" aria-label="Observation window"><button class="tbtn on" type="button" data-ext-window="3" aria-pressed="true">Current</button><button class="tbtn" type="button" data-ext-window="24" aria-pressed="false">Past 24 hours</button></div>'
-      +'<label><input type="checkbox" checked data-ext-qc> Hide outliers</label><label><input type="checkbox" checked data-ext-mwn> Include Mount Washington</label><button class="tbtn" type="button" data-ext-refresh>Refresh</button></div><p class="pnote" data-ext-status role="status"></p><div data-ext-data></div>';
+      +'<button class="tbtn" type="button" data-ext-refresh>Refresh</button><div class="lb-opt"><label><input type="checkbox" checked data-ext-mwn> Mount Washington</label><label><input type="checkbox" checked data-ext-qc> Hide outliers</label></div></div><p class="pnote" data-ext-status role="status"></p><div data-ext-data></div>';
   }
-  function mount(el,{center,stationsNear,live,getText,fmt,link,esc,table}){
+  function mount(el,{center,stationsNear,live,getText,fmt,link,esc}){
     if(!el)return;
     const status=el.querySelector('[data-ext-status]'),out=el.querySelector('[data-ext-data]'), radius=el.querySelector('[data-ext-radius]');
     const buttons=[...el.querySelectorAll('[data-ext-window]')];let hours=3,job=0;
     const clock=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',...(center.tz?{timeZone:center.tz}:{})});
-    const a=(s)=>'<a href="'+esc(link(s.id))+'">'+esc(s.id)+'</a> <small>'+esc([s.name,countryName(s.country)].filter(Boolean).join(', '))+'</small>';
+    const a=(s)=>'<a href="'+esc(link(s.id))+'">'+esc(place(s,center.country||'US')||s.id)+'</a> <small>'+esc(s.id)+'</small>';
     const rendered=(x)=>typeof fmt[x.key]==='function'?fmt[x.key]:String;
     function display(r,latest){
-      const coverage=esc(r.reporting+' of '+r.selected+' airports returned reports'+(r.failed?' · '+r.failed+' airports in failed requests':'')
-        +(r.excluded?' · '+r.excluded+' farther airports not queried (nearest '+MAX+' shown)':'')+' · '+(r.flagged||0)+' suspect readings hidden · as of '+clock.format(r.asOf));
+      const coverage=esc(r.reporting+' of '+r.selected+' airports reporting · updated '+clock.format(r.asOf)+(r.failed?' · requests failed for '+r.failed+' airports':'')
+        +(r.excluded?' · nearest '+MAX+' airports only, '+r.excluded+' farther ones left out':''));
       const method=latest?'Latest METAR per airport, no more than 3 hours old as of the time shown.':'Routine and special METARs in a rolling 24-hour window; one best reading per airport for each measure.';
-      out.innerHTML='<p class="pnote"><strong>'+coverage+'</strong><br>'+method+'</p>'
-        +table(['Measure','Value','Airport','Local report time','Airports with value'],r.leaders.map(l=>{
-          const x=l.top[0];return [l.label,x?esc(rendered(l)(x.value)):'–',x?a(x.s)+(l.tied>1?' <small>('+l.tied+' tied)</small>':''):'–',x?esc(localTime(x.at,x.s.tz)):'–',String(l.n)];
-        }))
-        +'<h2>Notable weather reported</h2>'
-        +(r.wx.length?table(['Reported condition','Airports and newest report'],r.wx.map(w=>[esc(w.label),w.stations.slice(0,5).map(x=>a(x.s)+' <small>'+esc(localTime(x.at,x.s.tz))+' · '+esc(x.code)+'</small>').join('<br>')+(w.stations.length>5?'<br><small>+'+(w.stations.length-5)+' more reporting airports</small>':'')])):'<p class="pnote">No matching weather codes in the reports received.</p>')
-        +'<p class="pnote">Source: <a target="_blank" rel="noopener" href="https://mesonet.agron.iastate.edu/ASOS/">Iowa Environmental Mesonet</a>. Outlier checks compare nearby observations for each measure, including derived temperatures. Local extremes may be genuine. Toggle to inspect all plausible readings. Pressure is reported sea-level pressure, not altimeter setting. Gusts use the reported gust; times are each reporting station’s local time, with UTC fallback. A single blizzard-like observation does not establish a blizzard or a warning. Missing reports do not rule out hazardous conditions.</p>';
+      out.innerHTML='<p class="pnote">'+coverage+'</p>'
+        +board(['Measure','Reading','Airport','Local report time','Airports with a reading'],r.leaders.filter(l=>l.top.length).map(l=>{
+          const x=l.top[0];return [l.label,esc(rendered(l)(x.value)),a(x.s)+(l.tied>1?' <small>+'+(l.tied-1)+' tied</small>':''),esc(localTime(x.at,x.s.tz)),'<span'+(l.n>=r.reporting*.9?' class="lb-all"':'')+'>'+l.n+'<span class="lb-u">'+(l.n===1?' airport reports':' airports report')+' this</span></span>'];
+        }))+missing(r.leaders)
+        +'<h2>Notable weather</h2>'
+        +(r.wx.length?conditions(r.wx,5,x=>a(x.s)+' <small>'+esc(localTime(x.at,x.s.tz))+' · '+esc(x.code)+'</small>'):'<p class="pnote">No matching weather codes in the reports received.</p>')
+        +'<details class="method"><summary>Coverage and methods</summary><div>'+method+' '+(r.flagged||0)+' suspect readings hidden. Source: <a target="_blank" rel="noopener" href="https://mesonet.agron.iastate.edu/ASOS/">Iowa Environmental Mesonet</a>. Outlier checks compare nearby observations for each measure, including derived temperatures. Local extremes may be genuine. Toggle to inspect all plausible readings. Pressure is reported sea-level pressure, not altimeter setting. Gusts use the reported gust; times are each reporting station’s local time, with UTC fallback. A single blizzard-like observation does not establish a blizzard or a warning. Missing reports do not rule out hazardous conditions.</div></details>';
     }
     async function show(force=false){
       const seq=++job,latest=hours===3,win=hours,miles=+radius.value,now=Date.now();
       const include=el.querySelector('[data-ext-mwn]').checked;
       const qc=el.querySelector("[data-ext-qc]").checked;
-      const key=["qc3",qc,include,center.id,Number(center.lat).toFixed(3),Number(center.lon).toFixed(3),miles,win].join('|');
+      const key=["qc4",qc,include,center.id,Number(center.lat).toFixed(3),Number(center.lon).toFixed(3),miles,win].join('|');
       const active=()=>el.isConnected&&seq===job;
       const previous=cache.get(key);
       if(previous)display(previous,latest);else out.innerHTML='';
@@ -238,6 +262,6 @@
     radius.addEventListener('change',()=>show()); el.querySelector('[data-ext-refresh]').addEventListener('click',()=>show(true));
     show();
   }
-  const api={screen,countryName,localTime,rank,mount,html,phenomena,MAX,snapshot};
+  const api={screen,place,board,conditions,missing,countryName,localTime,rank,mount,html,phenomena,MAX,snapshot};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RegionalExtremes=api;
 })(globalThis);

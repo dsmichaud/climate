@@ -3,6 +3,7 @@
   'use strict';
   const H=3600000, KT=1.150779448, endpoint='https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py';
   const states=new Set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '));
+  const stateNames={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
   const fields=['tmpf','dwpf','sknt','gust','vsby','mslp','p01i','wxcodes'];
   const extras=[['Highest heat index','heat',1,v=>v>=80&&v<=180],['Lowest wind chill','chill',-1,v=>v>=-160&&v<=50],['Most one-hour precipitation','precip',1,v=>v>0&&v<=12]];
   const categories=[['Temperature',['temp','dew','heat','chill']],['Wind',['wind','gust']],['Pressure',['slp']],['Visibility',['visibility']],['Precipitation',['precip']],['Notable weather',[]]];
@@ -11,6 +12,7 @@
   }
   function scope(stations,area){
     if(area==='us'||area==='48')return eligible(stations).filter(s=>area==='us'||!['AK','HI'].includes(s.region));
+    if(area.startsWith('state-'))return eligible(stations).filter(s=>area==='state-'+s.region);
     return stations.filter(s=>area==='world'||area==='continent-'+s.continent||area==='country-'+s.country);
   }
   function url(now,hours){
@@ -76,7 +78,7 @@
     for(const [code,[m,obs]] of Object.entries(feed.stations)){
       const [name,country,lat,lon,elevM,tz,icao,ghcn,region]=m;
       if(!include&&(icao==='KMWN'||(Math.abs(lat-44.27)<.025&&Math.abs(lon+71.303)<.025)))continue;
-      const s={id:'WMO '+code,name,country,lat,lon,elevM,tz,region,ghcn,synop:true,continent:root.WorldAirports?.continents?.[country]};
+      const s={id:'WMO '+code,name:root.CityNames?.[icao]||name,country,lat,lon,elevM,tz,region,ghcn,synop:true,continent:root.WorldAirports?.continents?.[country]};
       if(!scope([s],area).length)continue;
       const airport=ids.get(icao);
       const same=airport&&Math.hypot(airport.lat-lat,(airport.lon-lon)*Math.cos(lat*Math.PI/180))<.12;
@@ -95,21 +97,26 @@
     }
     return {count,oldest};
   }
+  // Kept between visits to the page: one download serves every area for three minutes.
+  const feeds=new Map();let synFeed;
   const clock=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
-  function mount(el,{stations,getText,fmt,link,esc,table,rank,heat,chill}){
+  function mount(el,{stations,getText,fmt,link,esc,rank,heat,chill}){
+    const {place,board,conditions,missing}=regional;
     const names=new Intl.DisplayNames(['en'],{type:'region'});
     const countries=[...new Set(stations.map(s=>s.country))].map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
     const options=(type,list)=>list.map(([code,name])=>'<option value="'+type+'-'+code+'">'+esc(name)+'</option>').join('');
-    const areas='<label class="tsel">Area <select data-area><option value="us">United States</option><option value="48">Lower 48 + DC</option><option value="world">Worldwide</option><optgroup label="Continent">'+options('continent',Object.entries({AF:'Africa',AN:'Antarctica',AS:'Asia',EU:'Europe',NA:'North America',OC:'Oceania',SA:'South America'}))+'</optgroup><optgroup label="Country or territory">'+options('country',countries)+'</optgroup></select></label>';
-    const feeds=new Map();let synFeed;
-    el.innerHTML='<div class="ctl">'+areas+'<div class="ext-switch" role="group" aria-label="Observation window"><button class="tbtn on" type="button" data-nat-window="3" aria-pressed="true">Current</button><button class="tbtn" type="button" data-nat-window="24" aria-pressed="false">Past 24 hours</button></div>'
-      +'<label class="tsel">Category <select data-nat-category><option value="-1">Overview</option>'+categories.map(([s],i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select></label><label><input type="checkbox" checked data-nat-syn> Include SYNOP</label><label><input type="checkbox" checked data-nat-qc> Hide outliers</label><label><input type="checkbox" checked data-nat-mwn> Include Mount Washington</label><button class="tbtn" type="button" data-nat-refresh>Refresh</button></div>'
+    const areas='<label class="tsel">Area <select data-area><option value="us">United States</option><option value="48">Lower 48 + DC</option><option value="world">Worldwide</option><optgroup label="State">'+options('state',Object.entries(stateNames).filter(([c])=>stations.some(s=>s.country==='US'&&s.region===c)))+'</optgroup><optgroup label="Continent">'+options('continent',Object.entries({AF:'Africa',AN:'Antarctica',AS:'Asia',EU:'Europe',NA:'North America',OC:'Oceania',SA:'South America'}))+'</optgroup><optgroup label="Country or territory">'+options('country',countries)+'</optgroup></select></label>';
+    el.innerHTML='<div class="ctl lb-ctl">'+areas+'<div class="ext-switch" role="group" aria-label="Observation window"><button class="tbtn on" type="button" data-nat-window="3" aria-pressed="true">Current</button><button class="tbtn" type="button" data-nat-window="24" aria-pressed="false">Past 24 hours</button></div>'
+      +'<label class="tsel">Category <select data-nat-category><option value="-1">Overview</option>'+categories.map(([s],i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select></label><button class="tbtn" type="button" data-nat-refresh>Refresh</button>'
+      +'<div class="lb-opt"><label data-nat-summit><input type="checkbox" checked data-nat-mwn> Mount Washington</label><label><input type="checkbox" checked data-nat-qc> Hide outliers</label><label><input type="checkbox" checked data-nat-syn> SYNOP stations</label></div></div>'
       +'<p class="pnote" data-nat-status role="status"></p><div data-nat-results></div>'
-      +'<details class="method"><summary>Coverage and methods</summary><div>IEM airport observations and DWD land SYNOP bulletins. SYNOP schedules vary and sampling can miss extremes. Current favors a recent airport report at matched sites. Past 24 hours combines both feeds and ranks one extreme per station per metric. Matching uses ICAO and coordinates. SYNOP adds temperature, dew point, pressure and wind where available. Rain is the largest reported one-hour accumulation, not a 24-hour total. Hide outliers compares each metric with nearby reports, allowing up to 330 km and 90 minutes for pressure and narrower windows for other readings. Large elevation differences are excluded for non-pressure comparisons. Isolated pressure spikes and suspect inputs to apparent temperatures are screened. Sparse coverage can leave errors undetected. Real extremes can also be flagged. Pressure is reported sea-level pressure, not altimeter setting. Report times use each station’s time zone (UTC fallback). A blizzard-like report is a snapshot, not a warning or verified blizzard. Unusual reports can contain errors; open the station to inspect them. <a href="https://mesonet.agron.iastate.edu/ASOS/" target="_blank" rel="noopener">IEM airport data</a> · Inspired by <a href="https://coolwx.com/extreme/" target="_blank" rel="noopener">CoolWx</a>.</div></details>';
+      +'<details class="method"><summary>Coverage and methods</summary><div><p data-nat-coverage></p>IEM airport observations and DWD land SYNOP bulletins. SYNOP schedules vary and sampling can miss extremes. Current favors a recent airport report at matched sites. Past 24 hours combines both feeds and ranks one extreme per station per metric. Matching uses ICAO and coordinates. SYNOP adds temperature, dew point, pressure and wind where available. Rain is the largest reported one-hour accumulation, not a 24-hour total. Hide outliers compares each metric with nearby reports, allowing up to 330 km and 90 minutes for pressure and narrower windows for other readings. Large elevation differences are excluded for non-pressure comparisons. Isolated pressure spikes and suspect inputs to apparent temperatures are screened. Sparse coverage can leave errors undetected. Real extremes can also be flagged. Pressure is reported sea-level pressure, not altimeter setting. Report times use each station’s time zone (UTC fallback). A blizzard-like report is a snapshot, not a warning or verified blizzard. Unusual reports can contain errors; open the station to inspect them. <a href="https://mesonet.agron.iastate.edu/ASOS/" target="_blank" rel="noopener">IEM airport data</a> · Inspired by <a href="https://coolwx.com/extreme/" target="_blank" rel="noopener">CoolWx</a>.</div></details>';
     const status=el.querySelector('[data-nat-status]'), result=el.querySelector('[data-nat-results]'), area=el.querySelector('[data-area]'),category=el.querySelector('[data-nat-category]');
     const controls=[...el.querySelectorAll('[data-nat-window]')];let hours=3,seq=0,data=null;
     const check=el.querySelector('[data-nat-qc]'),syn=el.querySelector('[data-nat-syn]'),mwn=el.querySelector('[data-nat-mwn]');
-    const station=s=>s.synop?'<button type="button" class="linkbtn" data-synop-history="'+esc(s.id.slice(4))+'">'+esc(s.id)+'</button>'+' <small>'+esc(s.name+', '+regional.countryName(s.country))+'</small>':'<a href="'+esc(link(s.id))+'">'+esc(s.id)+'</a> <small>'+esc([s.name,s.region===s.country?'':s.region,regional.countryName(s.country)].filter(Boolean).join(', '))+'</small>';
+    // The area picker already names the country when there is only one.
+    const home=()=>/^(us|48|state-)/.test(area.value)?'US':area.value.startsWith('country-')?area.value.slice(8):'';
+    const station=s=>(s.synop?'<button type="button" class="linkbtn" data-synop-history="'+esc(s.id.slice(4))+'">'+esc(place(s,home()))+'</button>':'<a href="'+esc(link(s.id))+'">'+esc(place(s,home()))+'</a>')+' <small>'+esc(s.id)+'</small>';
     const stamp=x=>{
       const label=esc(regional.localTime(x.at,x.s.tz))+(x.r?.synop?' · SYNOP':'');
       if(!x.s.tz||x.s.synop)return label;
@@ -118,21 +125,22 @@
         return '<a href="'+esc(link(x.s.id).replace(/now$/,'h/'+y+'/'+m+'/'+d))+'">'+label+'</a>';
       }catch{return label}
     };
-    const value=(l,x)=>esc((fmt[l.key]||String)(x.value));
-    const notable=()=>{
-      if(!data.wx.length)return '<p>No matching weather codes in reports received for this window.</p>';
-      return table(['Reported condition','Airports'],data.wx.map(w=>[esc(w.label),w.stations.slice(0,category.value==='5'?10:3).map(x=>station(x.s)+' <small>· '+stamp(x)+' · '+esc(x.code)+'</small>').join('<br>')+(w.stations.length> (category.value==='5'?10:3)?'<br><small>'+w.stations.length+' reporting airports total</small>':'')]));
-    };
+    const value=(l,x,exact)=>esc((exact&&fmt.exact?.[l.key]||fmt[l.key]||String)(x.value));
+    const notable=()=>'<h2 id="lb-wx">Notable weather</h2>'+(data.wx.length?conditions(data.wx,category.value==='5'?10:3,x=>station(x.s)+' <small>'+stamp(x)+' · '+esc(x.code)+'</small>'):'<p>No matching weather codes in the reports received.</p>');
+    const anchor=l=>'lb-'+l.key+(l.high>0?'-high':'-low');
     function render(){
       if(!data)return;
       const cat=+category.value;
       if(cat===-1){
-        result.innerHTML=table(['Leader','Reading','Station','Local report time'],data.leaders.map(l=>{
+        result.innerHTML=board(['Leader','Reading','Station','Local report time'],data.leaders.filter(l=>l.top.length).map(l=>{
           const x=l.top[0],i=categories.findIndex(([,ks])=>ks.includes(l.key));
-          return ['<button type="button" class="linkbtn" data-nat-metric="'+i+'">'+l.label+'</button>',x?value(l,x):'–',x?station(x.s)+(l.tied>1?' <small>('+l.tied+' tied)</small>':''):'–',x?stamp(x):'–'];
-        }))+'<h2>Notable weather</h2>'+notable();
-      } else if(cat===5){result.innerHTML='<h2>Notable weather</h2>'+notable();}
-      else result.innerHTML=data.leaders.filter(l=>categories[cat][1].includes(l.key)).map(l=>'<h2>'+l.label+'</h2>'+(l.top.length?table(['Rank','Reading','Station','Local report time'],l.top.map((x,i)=>[String(l.top.findIndex(v=>v.value===x.value)+1),value(l,x),station(x.s),stamp(x)]))+'<p class="pnote">'+l.n.toLocaleString()+' stations reported this measure'+(l.tied>1?' · '+l.tied+' tied for first':'')+'.</p>':'<p>No matching readings in this window.</p>')).join('');
+          return ['<button type="button" class="linkbtn" data-nat-metric="'+i+'" data-to="'+anchor(l)+'">'+l.label+'</button>',value(l,x),station(x.s)+(l.tied>1?' <small>+'+(l.tied-1).toLocaleString()+' tied</small>':''),stamp(x)];
+        }))+missing(data.leaders)+notable();
+        return;
+      }
+      result.innerHTML='<p class="pnote"><button type="button" class="linkbtn" data-nat-metric="-1">◀ All measures</button></p>'+(cat===5?notable():
+        data.leaders.filter(l=>categories[cat][1].includes(l.key)).map(l=>'<h2 id="'+anchor(l)+'" tabindex="-1">'+l.label+'</h2>'+(l.top.length?board(['Rank','Reading','Station','Local report time'],l.top.map(x=>[String(l.top.findIndex(v=>v.value===x.value)+1),value(l,x,true),station(x.s),stamp(x)]),'lb-rank')
+          +'<p class="pnote">'+(l.n===1?'Only 1 station':l.n>l.top.length?'Top '+l.top.length+' of '+l.n.toLocaleString()+' stations':'All '+l.n+' stations')+' reporting this'+(l.tied>1?' · '+l.tied.toLocaleString()+' tied for first':'')+'</p>':'<p>No readings in this window.</p>')).join(''));
     }
     result.addEventListener('click',async e=>{
       const b=e.target.closest('[data-synop-history]');if(!b)return;
@@ -149,19 +157,44 @@
           table(['Reported','Temperature','Dew point','Pressure','Wind'],obs.slice().reverse().map(([t,v,d,p,w])=>[esc(regional.localTime(t*1000,m[5])),value('temp',v),value('dew',d),value('slp',p),value('wind',w)]));
       }catch{box.textContent='Recent SYNOP reports unavailable. Try refreshing the leaderboard.'}
     });
-    result.addEventListener('click',e=>{const b=e.target.closest('[data-nat-metric]');if(b){category.value=b.dataset.natMetric;render();category.focus();}});
+    result.addEventListener('click',e=>{const b=e.target.closest('[data-nat-metric]');if(!b)return;
+      category.value=b.dataset.natMetric;remember();render();
+      const h=b.dataset.to&&document.getElementById(b.dataset.to);
+      if(h){h.focus({preventScroll:true});h.scrollIntoView({block:'start'});}else{category.focus({preventScroll:true});el.scrollIntoView({block:'start'});}});
     for(const input of [syn,mwn,check])input.addEventListener('change',()=>show());
-    area.addEventListener('change',()=>show());
-    category.addEventListener('change',render);
+    area.addEventListener('change',()=>{remember();show();});
+    category.addEventListener('change',()=>{remember();render();});
+    // The address keeps the view, so Back from a station and shared links return to it.
+    function remember(){
+      const q=new URLSearchParams();
+      if(area.value!=='us')q.set('area',area.value);
+      if(hours===24)q.set('hours','24');
+      if(category.value!=='-1')q.set('show',categories[+category.value][0].toLowerCase().replace(' ','-'));
+      if(location.hash.startsWith('#/national'))history.replaceState(history.state,'','#/national'+(q.size?'?'+q:''));
+    }
+    function restore(){
+      const q=new URLSearchParams(location.hash.split('?')[1]||'');
+      area.value=q.get('area')||'us';if(area.selectedIndex<0)area.value='us';
+      if(q.get('hours')==='24')hours=24;
+      category.value=String(categories.findIndex(([n])=>n.toLowerCase().replace(' ','-')===q.get('show')));
+      press();
+    }
+    const press=()=>controls.forEach(x=>{const on=+x.dataset.natWindow===hours;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});
     async function show(force=false){
       const run=++seq,win=hours, now=Date.now(), asOf=Math.floor(now/60000)*60000;
       syn.parentElement.hidden=win===24;
+      el.querySelector('[data-nat-summit]').hidden=!/^(us|48|world|continent-NA|country-US|state-NH)$/.test(area.value);
       const region=area.value,qc=check.checked,include=mwn.checked,useSyn=win===24||syn.checked;
-      const allowed=scope(stations,region).filter(s=>include||s.id!=='KMWN');
-      const key=["qc3",region,win,useSyn,include,qc].join(':');
+      // Judge a state's readings against neighbors in every state, as the national board does.
+      const state=region.startsWith('state-'),pool=state?'us':region,only=state?s=>scope([s],region).length>0:null;
+      const allowed=scope(stations,pool).filter(s=>include||s.id!=='KMWN');
+      const key=["qc4",region,win,useSyn,include,qc].join(':');
       data=cache.get(key);
       if(data)render();else result.innerHTML='';
-      const coverage=r=>r.reporting.toLocaleString()+' stations · '+r.count.toLocaleString()+' reports · as of '+regional.localTime(r.asOf,'UTC')+' · '+(win===24?'Rolling 24 hours. Sampling varies.':'Latest METAR ≤3 h'+(useSyn?' · SYNOP ≤7 h (variable schedules)':''))+' · Station-local times · '+r.note+(qc?' · '+r.flagged+' suspect readings hidden':'');
+      const coverage=r=>{
+        el.querySelector('[data-nat-coverage]').textContent=r.count.toLocaleString()+' reports from '+r.reporting.toLocaleString()+' stations. '+(win===24?'Rolling 24 hours.':'Airport reports are at most 3 hours old'+(useSyn?' and SYNOP reports at most 7':'')+'.')+(qc?' '+r.flagged+' suspect readings hidden.':'')+' '+r.detail;
+        return r.note+r.reporting.toLocaleString()+(r.reporting===1?' station':' stations')+' · updated '+clock.format(r.asOf);
+      };
       status.textContent=data?'Checking for new reports. Showing saved results: '+coverage(data):(win===24?'Loading a day of reports…':'Loading airport reports…');status.setAttribute('aria-busy','true');
       const usable=()=>el.isConnected&&seq===run;
       try{
@@ -169,7 +202,7 @@
         const r=await cache.load(key,async()=>{
           let feed=feeds.get(win);
           if(force||!feed||now-feed.time>=180000){
-            feed={time:now,asOf,text:getText(url(asOf,win),{timeout:55000,retries:0})};
+            feed={time:now,asOf,text:getText(url(asOf,win),{timeout:55000,retries:1})};
             feeds.set(win,feed);
             feed.text.catch(()=>{if(feeds.get(win)===feed)feeds.delete(win)});
           }
@@ -177,17 +210,19 @@
           const [raw,land]=await Promise.all([feed.text.catch(()=>null),useSyn?synFeed.data:null]);
           let d;
           try{if(raw)d=decode(raw,allowed,{now:asOf,hours:win,scoped:true,heat,chill})}catch{}
-          let note=d?'':'METAR unavailable. ';
+          // A partial answer never replaces a fuller saved one.
+          if(!d&&data&&!data.note)throw Error('partial');
+          let note=d?'':'Airport reports unavailable. ',detail='';
           d??={stations:[],rows:new Map()};
           if(land){
-            const x=addSynop(d,land,region,asOf,win,include,heat,chill);
-            note+=x.count+' sites with SYNOP contributions · feed '+regional.localTime(land.built*1000,'UTC');
-            if(win===24&&asOf-x.oldest<23*H)note+=' · partial SYNOP window';
-          }else note+=useSyn?'SYNOP unavailable':'METAR only';
-          const value={...rank(d.stations,d.rows,{now:asOf,hours:win===3&&useSyn?7:win,latest:win===3,limit:10,extras,qc}),asOf,note};
+            const x=addSynop(d,land,pool,asOf,win,include,heat,chill);
+            detail=x.count.toLocaleString()+' sites'+(state?' nationwide':'')+' add SYNOP reports, from the file built '+clock.format(land.built*1000)+'.';
+            if(win===24&&asOf-x.oldest<23*H)detail+=' The SYNOP file covers only part of the 24 hours.';
+          }else if(useSyn)note+='SYNOP stations unavailable. ';
+          const value={...rank(d.stations,d.rows,{now:asOf,hours:win===3&&useSyn?7:win,latest:win===3,limit:10,extras,qc,only}),asOf,note,detail};
           if(!value.reporting)throw Error('empty');
           return value;
-        },{force});
+        },{force:force||!!data?.note});
         if(!usable())return;
         data=r;status.textContent=coverage(r);render();
       }catch(error){
@@ -198,9 +233,9 @@
         }
       }finally{if(usable())status.removeAttribute('aria-busy');}
     }
-    controls.forEach(b=>b.addEventListener('click',()=>{hours=+b.dataset.natWindow;controls.forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));});show();}));
+    controls.forEach(b=>b.addEventListener('click',()=>{hours=+b.dataset.natWindow;press();remember();show();}));
     el.querySelector('[data-nat-refresh]').addEventListener('click',()=>show(true));
-    show();
+    restore();show();
   }
   const api={addSynop,snapshot,mount,decode,url,scope,eligible,extras,rankings};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NationalExtremes=api;
