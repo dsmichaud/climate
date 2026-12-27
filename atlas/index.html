@@ -18,10 +18,10 @@
 <aside><small id="code"></small><h2 id="name">Select a station</h2><div class="big" id="value"></div><div id="caption"></div><small id="years"></small><div id="hist" style="margin-top:12px"></div></aside></div>
 <details><summary>Data, thresholds and station coverage</summary><p>Points use U.S. NOAA GHCN-Daily stations. Pease (KPSM) uses a separate IEM daily series from the Station Climate archive when NOAA coverage falls short. Zoom in to separate nearby stations. Unobserved areas are left blank. Comparisons subtract the reference period from the selected period at matching IDs only. Overlapping periods are descriptive. Outlines are generalized. Station names and locations use the current catalog.</p><p>80–89°F includes every unrounded temperature from 80°F up to, but excluding, 90°F. Each month must have valid observations of the selected variable on at least 90% of its days. At least 80% of years must qualify. Counts are divided by qualifying years without filling gaps. Missing days can lower totals. Periods may contain different stations and years. These are observed frequencies, not official NOAA normals.</p>
 <p>Interpolation estimates frequency using inverse squared distance from up to eight stations within 150 km, requiring at least three and one within 80 km. It does not model topography or coastlines. Dots and station cards always show observed values. Blank areas have insufficient support or are outside the generalized state shapes.</p><p><a href="https://github.com/dsmichaud/climate-data/releases/tag/us-1991-v1">Download U.S. Parquet files</a> · <a href="https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt">NOAA GHCN-Daily</a> · <a href="https://github.com/PublicaMundi/MappingAPI">State outlines</a></p></details></main>
-<script src="leaflet.js"></script><script>
+<script src="leaflet.js"></script><script src="../noaa-names.js?v=1"></script><script>
 const $=id=>document.getElementById(id),bounds=[[[24,-125],[50,-66]],[[41,-74],[47.5,-66]],[[24,-88],[31,-79]],[[52,-170],[72,-130]],[[18,-161],[23,-154]]],map=L.map('map',{preferCanvas:true,zoomSnap:.25,minZoom:2,maxZoom:12,worldCopyJump:true}),points=L.layerGroup().addTo(map),cache={},colors=['#e1e5e9','#c1ddeb','#87bfd5','#448fad','#146883','#126558','#62a653','#f0bd48','#dc692f','#982e47'],ticks=[0,1,5,10,20,30,45,60,90,120];
 let band=13,data=[],id='KPSM',last=0,ring,shapes,overlay,low=80,high=90,base='',period='',metric='',ready=false;
-const place=r=>r[1]+', '+(r[2]||'US'),label=i=>i===0?'< −40':i===17?'≥120':(i-5)*10+'–'+((i-5)*10+9);
+const at=r=>NoaaNames.place(r[0],r[1],r[2]),place=r=>at(r).city+', '+(r[2]||'US'),label=i=>i===0?'< −40':i===17?'≥120':(i-5)*10+'–'+((i-5)*10+9);
 const limits=i=>[i===0?-Infinity:(i-5)*10,i===17?Infinity:(i-4)*10];
 const freq=(r,a,b)=>{let n=0;for(let j=Math.max(0,a-r[7]);j<Math.min(r[8].length,b-r[7]);j++)n+=r[8][j];return n/r[5]};
 const score=(r,a=low,b=high)=>freq(r,a,b)-(r.ref?freq(r.ref,a,b):0),fmt=x=>(base&&x>=.05?'+':'')+(Math.abs(x)<.05?0:x).toFixed(1);
@@ -58,7 +58,7 @@ function pick(r,zoom=false){
  if(ring)ring.remove();$('hist').replaceChildren();
  if(!r){for(let k of ['code','value','caption','years'])$(k).textContent='';$('name').textContent='No qualifying station';return}
  id=r[0];let pos=[r[3],r[4]];ring=L.circleMarker(pos,{radius:9,weight:2,color:'#081b2e',fill:false,interactive:false}).addTo(map);if(zoom)map.setView(pos,8);
- $('code').textContent=id;$('name').textContent=place(r);$('value').textContent=fmt(r.v)+' days/yr';
+ $('code').textContent=[id,at(r).note].filter(Boolean).join(' · ');$('name').title='NOAA station name: '+r[1];$('name').textContent=place(r);$('value').textContent=fmt(r.v)+' days/yr';
  $('caption').textContent=(base?'Change · ':'')+$('unit').textContent;
  const detail=(x,y)=>y+' · '+freq(x,low,high).toFixed(1)+' days/yr · '+x[5]+' years · '+x[6].toLocaleString()+' valid days';
  $('years').style.cssText='display:block;white-space:pre-line;margin:9px 0';$('years').textContent=detail(r,period)+(base?'\n'+detail(r.ref,base):'');

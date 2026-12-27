@@ -122,6 +122,7 @@ APP_FILES = [
     'staged-load.js',
     'filled-reports.js',
     'city-names.js',
+    'noaa-names.js',
     'thresholds.js',
 ]
 IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next

@@ -10,6 +10,20 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Short month pages and small fixes
+
+Fourth item built from the roadmap. On the working branch until the user approves the merge.
+
+- **Month pages.** Temperature, precipitation and the year-by-year table (newest first) stay open. The other ten sections are closed, and each states its main number in its heading. All 22 charts and the section links are kept. July at Pease on a phone went from 12,887 to about 3,270 pixels and from 1,429 to about 600 words. Record tiles link to their dates.
+- **Wind chill line.** The old month pages read the 40°F column and called it 0°F (28.6 days in a Boston January). The line now names the most extreme level reached on at least one day in a typical month.
+- **Dead gauge years.** `qcGrid` sets aside a year whose gauge totals under 0.1 in over at least 2,000 hours while rain was reported on 30 or more days. At Pease that removes 1999, which read 0.00 on 358 days. The 1996–2026 average rises from 38.31 to 40.66 in a year. Boston and Phoenix did not change. Data quality lists the year.
+- **Data confidence.** Each measure is rated separately, for example "High, precipitation low". The first measure of the page leads.
+- **Phones.** The wind rose key sits above the chart. Month labels in the year overview are single letters. Both use a `narrow` hook that a chart builder can return.
+- **Calendar.** The hour-by-hour year is now a month by day grid for the chosen variable, in the same colors as the whole-record grid. The hourly version is gone.
+- **City names in Rankings and the Atlas.** `noaa-names.js`, with a town list built by `tools/noaa-names.py`. The airport or distance from town moves to the small line. Search still finds NOAA's name, and the CSV has both.
+- Tests: `tests/test-month-page.cjs`, and browser checks for Pease, Boston, Miami and Phoenix, °C, Rankings, the Atlas and the calendar.
+- Next action: merge, then check July, Calendar and Rankings on the live site. The next roadmap item is one Events page.
+
 ## Home page that opens with news
 
 Third item built from the roadmap. The user approved the merge on 2026-12-27, with the larger temperature beside the lead's station plot taken out.
@@ -20,7 +34,7 @@ Third item built from the roadmap. The user approved the merge on 2026-12-27, wi
 - **Layout.** News, search, four doors, pinned views, saved stations, recent stations, archive. Each station appears once. All ten tool links are kept under the doors. Station plots stay on the lead and saved stations; other rows show the temperature.
 - **Size.** 184 words against 468, and about 1,600 pixels on a phone against 2,900.
 - Tests: `tests/test-home.cjs`, one real run of the build step on two stations with outside sources off, and browser checks for a new visitor, saved stations, desktop, no nightly file and no connection.
-- Next action: once the build finishes, check `data/headlines.json` and the archive rows on the live home page.
+- Merged as fed5dfd. The live page was checked on 2026-12-27 as a new visitor and with saved stations: findings in the archive rows, one station plot, no errors.
 
 ## Leaderboards on phones
 

@@ -35,7 +35,7 @@
 <p>Temperatures average valid days. Daily means require both a high and a low and use their midpoint. Counts and precipitation totals are annual averages over valid years. Precipitation includes liquid equivalent of frozen precipitation. Traces count as zero. Streaks report the single longest observed run in the period. Missing days and excluded years break runs.</p>
 <p>Change equals selected minus baseline for the same station. Overlapping periods are allowed. These are station observations, with varying observation times and possible site changes. Ties share rank at displayed precision. Elevations use current catalog values. Custom ranges use the four atlas periods, inclusive lower and exclusive upper limits, and whole °F boundaries.</p>
 <p><a href="https://github.com/dsmichaud/climate-data">U.S. data and code</a> · NOAA GHCN-Daily, Menne et al. (2012), doi:10.7289/V5D21VHZ. Pease temperature uses the Station Climate IEM daily archive under KPSM. Water measures use NOAA only.</p></details></main>
-<script>
+<script src="../noaa-names.js?v=1"></script><script>
 const $=id=>document.getElementById(id),val=id=>$(id).value,el=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e},cache=new Map(),root='https://raw.githubusercontent.com/dsmichaud/climate-data/90d95928aaab6212cff59ba625b8367f67355e4e/rankings/';
 const regions={'New England':'CT MA ME NH RI VT','Northeast':'CT MA ME NH RI VT NJ NY PA','Midwest':'IL IN IA KS MI MN MO NE ND OH SD WI','South':'AL AR DE DC FL GA KY LA MD MS NC OK SC TN TX VA WV','West':'AK AZ CA CO HI ID MT NV NM OR UT WA WY'};
 for(let name in regions)$('area').add(new Option(name,regions[name]));
@@ -79,14 +79,14 @@ async function series(metric,span,coverage,lower,upper){
 }
 function format(v,sign=false){return (sign&&v>0?'+':'')+v.toFixed(precision)}
 function draw(){
- let q=val('search').trim().toUpperCase(),hits=q?rows.filter(r=>(r.id+' '+r.name+' '+r.state).toUpperCase().includes(q)):rows;
+ let q=val('search').trim().toUpperCase(),hits=q?rows.filter(r=>(r.id+' '+r.name+' '+r.at.city+' '+r.state).toUpperCase().includes(q)):rows;
  let body=document.querySelector('tbody');body.replaceChildren();
  for(let r of hits.slice(0,shown)){
- let tr=document.createElement('tr'),station=el('td',r.name+', '+r.state),score=el('td',format(r.score,!!baseline));
+ let tr=document.createElement('tr'),station=el('td',r.at.city+', '+r.state),score=el('td',format(r.score,!!baseline));
  const code=el('a',r.id);
  if(/^[A-Z][A-Z0-9]{3}$/.test(r.id))code.href='../#/'+r.id+'/1900-'+new Date().getFullYear()+'/now';
  else {code.href='https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/'+encodeURIComponent(r.id)+'.csv';code.title='NOAA daily archive (CSV)'}
- const info=el('small','');info.append(code,r.ft==null?'':' · '+r.ft.toLocaleString()+' ft');station.append(info);
+ const info=el('small','');station.title='NOAA station name: '+r.name;info.append(code,r.at.note?' · '+r.at.note:'',r.ft==null?'':' · '+r.ft.toLocaleString()+' ft');station.append(info);
  if(baseline)score.append(el('small',format(r.x.value)+' − '+format(r.y.value)));
  tr.append(el('td',r.rank),station,el('td',r.x.n+(baseline?' / '+r.y.n:'')),score);body.append(tr)
  }
@@ -118,14 +118,14 @@ async function rank(){
  if(ft==null?(isFinite(min)||isFinite(max)):ft<min||ft>max)continue;
  let key=custom?id:i,x=xs.get(key),y=ys?.get(key);if(!x||(baseline&&!y))continue;
  let score=+(x.value-(y?.value||0)).toFixed(precision)||0;
- rows.push({id,name,state,ft,x,y,score})
+ rows.push({id,name,at:NoaaNames.place(id,name,state),state,ft,x,y,score})
  }
  rows.sort((a,b)=>order*(a.score-b.score)||a.id.localeCompare(b.id));
  rows.forEach((r,i)=>r.rank=i&&r.score===rows[i-1].score?rows[i-1].rank:i+1);
  $('unit').textContent=(baseline?'Δ ':'')+unit;
  let first=rows[0];if(first){
  let box=el('div',''),ties=rows.filter(r=>r.rank===1).length;
- box.append(el('small',(order===1?'Lowest':'Highest')+(baseline?' change':'')+' · '+measure),el('strong',first.name+', '+first.state),el('small',first.id+(ties>1?' · '+ties+' tied for first':'')));
+ box.append(el('small',(order===1?'Lowest':'Highest')+(baseline?' change':'')+' · '+measure),el('strong',first.at.city+', '+first.state),el('small',first.id+(ties>1?' · '+ties+' tied for first':'')));
  $('summary').replaceChildren(box,el('b',format(first.score,!!baseline)+' '+unit));$('summary').hidden=false;
  }
  $('export').disabled=$('search').disabled=!rows.length;shown=50;draw()
@@ -136,7 +136,7 @@ $('controls').oninput=rank;
 $('search').oninput=()=>{shown=50;draw()};$('more').onclick=()=>{shown+=100;draw()};
 $('export').onclick=()=>{
  const quote=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
- let csv=[['Rank','ID','Station','State','Elevation ft','Measure','Unit','Period','Valid years','Days','Value','Baseline','Base years','Base days','Base value','Ranked value'],...rows.map(r=>[r.rank,r.id,/^[=+@-]/.test(r.name)?"'"+r.name:r.name,r.state,r.ft,measure,unit,period,r.x.n,r.x.days,r.x.value,baseline,r.y?.n,r.y?.days,r.y?.value,r.score])].map(row=>row.map(quote).join(',')).join('\r\n');
+ let csv=[['Rank','ID','Station','City','State','Elevation ft','Measure','Unit','Period','Valid years','Days','Value','Baseline','Base years','Base days','Base value','Ranked value'],...rows.map(r=>[r.rank,r.id,/^[=+@-]/.test(r.name)?"'"+r.name:r.name,/^[=+@-]/.test(r.at.city)?"'"+r.at.city:r.at.city,r.state,r.ft,measure,unit,period,r.x.n,r.x.days,r.x.value,baseline,r.y?.n,r.y?.days,r.y?.value,r.score])].map(row=>row.map(quote).join(',')).join('\r\n');
  let a=el('a','');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='station-rankings-'+period+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 };
 rank()
