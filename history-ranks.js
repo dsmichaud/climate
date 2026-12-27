@@ -179,5 +179,5 @@
   }
   const help='<details class="method"><summary>How to read the ranks</summary><div>Higher percentiles mean warmer or wetter conditions, or more snow. The lowest value is at 0 and the highest at 100. Ties share the midpoint of their positions. Each year counts once, using the displayed observation for the selected year. Comparisons use the same calendar dates, or 30 days ending on the corresponding date. A period needs 90% coverage per measurement. Temperature averages use paired highs and lows. Amounts sum reported days only. The longest series is selected for each measurement by years with data. Area records can include earlier sites. Daily temperatures tie at whole °F. A rank compares the displayed reading, even when the reference file has a different reading that day. Record badges require a matching reading in that series. Change the comparison period in Settings. Normals and graph records have separate controls.</div></details>';
   if(typeof module==='object'&&module.exports)module.exports={pack,span,rank,aggregate,compute,describe,date,parts};
-  else window.HistoryRanks={mount,help,prepare,date,parts,span,aggregate};
+  else window.HistoryRanks={mount,help,prepare,load,date,parts,span,aggregate};
 })();

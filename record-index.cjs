@@ -7,6 +7,7 @@ const {reference,acisSeries,csvRows,summarize,selectedRows}=require('./climate-c
 async function build(folder,cache,request=fetch){
   const stations=JSON.parse(fs.readFileSync(path.join(folder,'index.json'))).stations;
   fs.mkdirSync(cache,{recursive:true});
+  const heads={};
   async function station(id){
     const dir=path.join(folder,id),ref=reference(id),meta=stations[id].meta;
     const until=new Intl.DateTimeFormat('sv-SE',{timeZone:meta.tz||'UTC'}).format(new Date());
@@ -58,6 +59,8 @@ async function build(folder,cache,request=fetch){
     try{
       const ranks=require('./history-ranks.js').pack(book,rows);
       fs.writeFileSync(path.join(dir,'rank-days.json.gz'),z.gzipSync(JSON.stringify(ranks)));
+      const found=require('./unusual.js').news(ranks).slice(0,4);
+      if(found.length)heads[id]=found;
     }catch(e){console.warn(id,'Daily rank history unavailable',e.message)}
     const data=z.gzipSync(JSON.stringify(book));
     fs.writeFileSync(path.join(dir,'records-v1.json.gz'),data);
@@ -77,6 +80,9 @@ async function build(folder,cache,request=fetch){
       try{await station(id)}catch(e){console.warn('Record index unavailable for',id,e.message)}
     }
   }));
+  // The home page leads with these.
+  fs.writeFileSync(path.join(folder,'headlines.json'),JSON.stringify({built:new Date().toISOString(),stations:heads}));
+  console.log('Headlines for',Object.keys(heads).length,'stations');
 }
 if(require.main===module)build(process.argv[2],process.argv[3]).catch(e=>{console.error(e);process.exitCode=1});
 module.exports=build;

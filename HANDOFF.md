@@ -10,6 +10,18 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Home page that opens with news
+
+Second item in the roadmap's build order. On the working branch until the user approves the merge.
+
+- **Lead.** The first saved station, else the last opened one with a prepared record, else Portsmouth. Saving from the card makes that station the lead.
+- **Findings.** `news()` in `unusual.js` looks at the last 30 days, the year so far (after 90 days) and record days in the last two weeks, and sorts them by score. The last 30 days wins over a record day unless that day is recent or an all-time record. Averages use 1991–2020 where the record holds at least 20 of those years, else the whole record.
+- **Nightly file.** `record-index.cjs` writes `data/headlines.json` (about 11 KB for 18 stations). Until it exists, or if a station is missing, home works out the lead from `rank-days.json.gz`. Rochester has too little data for any finding.
+- **Layout.** News, search, four doors, pinned views, saved stations, recent stations, archive. Each station appears once. All ten tool links are kept under the doors. Station plots stay on the lead and saved stations; other rows show the temperature.
+- **Size.** 184 words against 468, and about 1,600 pixels on a phone against 2,900.
+- Tests: `tests/test-home.cjs`, one real run of the build step on two stations with outside sources off, and browser checks for a new visitor, saved stations, desktop, no nightly file and no connection.
+- Next action: merge, then check `data/headlines.json` and the archive rows on the live home page.
+
 ## Leaderboards on phones
 
 Requested by the user on Dec 27.
@@ -22,7 +34,7 @@ Requested by the user on Dec 27.
 - Tests: `tests/test-leaderboard-view.cjs` and browser checks at 390, 820 and 1280 px with made-up reports, then with live IEM reports: 2,564 US stations, 12 in New Hampshire, 35 of 37 near Pease.
 - IEM refuses a full download for a moment after a burst of requests. The board retries once, keeps one download for three minutes across visits, and keeps a fuller saved result when a refresh fails.
 - The panel release (bb04f82, [build](https://github.com/dsmichaud/climate/actions/runs/52118981159)) was checked live: 2024 reads Warmest year on record at Pease.
-- On the working branch until the user approves the merge. Next action: merge, then check `#/national` on the live site.
+- Merged as 2d3c6fd.
 
 ## How unusual is this?, one station line, one phone menu
 

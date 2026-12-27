@@ -521,13 +521,20 @@ body.has-report main { max-width: 1500px; }
 .sheet .navt > a.nv { grid-column: 1 / -1; }
 .subsel { border: 1px solid var(--rule); border-radius: 5px; padding: 3px 6px; background: var(--surface); font-size: 13px; margin: 3px 0 5px 8px; align-self: center; }
 /* home */
-.home { max-width: 1040px; margin: 0 auto; padding-top: 44px; }
-.home-hero h1 { font-size: clamp(27px, 4vw, 40px); line-height: 1.12; margin: 0 0 10px; letter-spacing: -.01em; max-width: 22ch; }
+.home { max-width: 940px; margin: 0 auto; padding-top: 28px; }
+.hn { background:var(--surface); border:1px solid var(--rule); border-left:5px solid var(--rule); border-radius:10px; padding:14px 20px 16px; margin-bottom:16px; } .hn[data-level=unusual] { border-left-color:#d08a2e; } .hn[data-level=rare] { border-left-color:var(--accent); }
+.hn-top { display:flex; justify-content:space-between; align-items:center; gap:12px; } .hn-name { color:var(--ink); text-decoration:none; font-size:17px; } .hn-name:hover { text-decoration:underline; } .hn-name small { color:var(--muted); font-size:13px; }
+.hn-body { display:grid; grid-template-columns:minmax(0,1fr) 130px; gap:6px 16px; align-items:start; min-height:140px; } .hn-k { margin:10px 0 2px; font-size:14px; color:var(--muted); } .hn-x { grid-column:1 / -1; margin:0; font-size:16px; line-height:1.45; } .hn .home-ob-time b { display:block; color:var(--ink); font-size:17px; } .hn-wx { font-size:13px; color:var(--muted); }
+.home .hn h2 { margin:0; font:700 clamp(23px,3.4vw,32px)/1.18 var(--ui); letter-spacing:-.01em; } .hn h2 a { color:var(--ink); text-decoration:none; } .hn h2 a:hover { text-decoration:underline; }
+.hn-more { list-style:none; margin:12px 0 0; padding:0; border-top:1px solid var(--soft); font-size:14.5px; } .hn-more li { padding:7px 0 0; } .hn-more span { color:var(--muted); margin-right:6px; }
+.doors { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:20px 0 8px; } .doors > div { display:flex; flex-direction:column; } .doors > div > a { padding:5px 14px; font-size:14px; } .doors > div > a.door { background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:12px 14px; margin-bottom:6px; color:var(--ink); text-decoration:none; } .door:hover { border-color:#9fb1b5; box-shadow:0 4px 16px rgba(23,35,43,.12); } .door b { display:block; font-size:18px; color:var(--accent-ink); } .door span { font-size:13px; color:var(--muted); }
+.hrows { list-style:none; margin:0; padding:0; border:1px solid var(--rule); border-radius:10px; background:var(--surface); overflow:hidden; } .hrows li + li { border-top:1px solid var(--soft); } .hrows a { display:grid; grid-template-columns:minmax(0,15em) 5em minmax(0,1fr) 3.5em; gap:0 12px; align-items:baseline; padding:10px 14px; color:var(--ink); text-decoration:none; font-size:15px; } .hrows a:hover { background:var(--soft); }
+.hrows b { grid-column:1; } .hrows small { grid-column:2; grid-row:1; color:var(--muted); } .hr-f { grid-column:3; grid-row:1; font-size:14px; } .hr-t { grid-column:4; grid-row:1; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; } .hmore { margin-top:8px; } .hmore > summary { cursor:pointer; color:var(--blue); padding:8px 2px; font-size:14px; }
 .home-sub { font: 17px/1.55 var(--text); max-width: 62ch; margin: 0 0 20px; color: #2b3a42; }
 .hsearch { display: flex; gap: 8px; max-width: 720px; }
 #hq { flex: 1; min-width: 0; height: 48px; font-size: 16px; padding: 0 14px; border: 1px solid #9fb1b5; border-radius: 10px; background: var(--surface); box-shadow: 0 2px 10px rgba(23,35,43,.06); }
 #hq:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.hsearch .primary { height: 48px; border-radius: 10px; white-space: nowrap; }
+.hsearch .ghost { height: 48px; padding:0 16px; background:var(--surface); border:1px solid #9fb1b5; color:var(--ink); border-radius: 10px; white-space: nowrap; }
 .hres { list-style: none; margin: 8px 0 0; padding: 6px; max-width: 720px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 8px 26px rgba(23,35,43,.12); }
 .hres a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
 .hres a.sel, .hres a:hover { background: var(--soft); } .hres b { letter-spacing: .03em; margin-right: 8px; } .hres small { color: var(--muted); white-space: nowrap; } .hres li.muted { padding: 9px 10px; font-size: 13.5px; }
@@ -560,7 +567,8 @@ body.has-report main { max-width: 1500px; }
 @media (max-width: 720px) {
   header.bar { padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top, 0px)); gap: 8px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
   header.bar .brand { font-size: 14.5px; } .bsearch kbd, .bs-long { display: none; } .bsearch .bs-short { display: block; } header.bar .ghost { padding: 0 9px; }
-  .home { padding-top: 22px; } .hsearch { flex-wrap: wrap; } .hsearch .primary { flex: 1 0 100%; }
+  .home { padding-top: 14px; } .hn { padding:12px 14px 14px; } .hn-body { grid-template-columns:minmax(0,1fr) 94px; gap:6px 8px; } .home .hn h2 { font-size:22px; } .hn-x { font-size:15px; } .hn .starbtn { min-height:36px; }
+  .doors { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px; } .doors > div > a:not(.door) { padding:9px 4px; } .hrows a { grid-template-columns:auto 1fr 3.5em; padding:10px 12px; } .hrows b { grid-column:1; } .hr-f { grid-column:1 / 3; grid-row:2; color:var(--muted); } .hr-t { grid-column:3; grid-row:1 / span 2; align-self:center; font-size:17px; }
   .scards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
 @media print {
@@ -691,7 +699,6 @@ body.has-report main { max-width: 1500px; }
 @media print { .context-bar { position:static; border:0; } .context-bar .context-station { display:block !important; border:0; padding:0; } .context-bar :is(nav,input,small,.context-more,[data-context-today]),.shead { display:none !important; } }
 
 /* Live station overview */
-.home-hero h1{font-size:clamp(24px,3.4vw,34px);max-width:none;margin-bottom:12px}
 .home-about{margin-top:14px;color:var(--muted)}
 .live-grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:7px}
 .live-card a{padding:8px 10px;min-height:83px}
@@ -814,8 +821,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./national-extremes.js?v=8"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
-<script src="./history-ranks.js?v=3"></script>
-<script src="./unusual.js?v=1"></script>
+<script src="./history-ranks.js?v=4"></script>
+<script src="./unusual.js?v=2"></script>
 <script src="./now-products.js?v=1"></script>
 <script src="./report-audit.js?v=2"></script>
 <script src="./climate-check.js?v=7"></script>
@@ -837,21 +844,26 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 
 <main>
   <section id="welcome" class="home" hidden>
-    <div class="home-hero">
-      <h1>Station weather & climate</h1>
-      <div class="hsearch">
-        <input id="hq" type="search" placeholder="City, state/province, airport name, or ID" autocomplete="off" spellcheck="false" aria-label="Search for a station" aria-describedby="homeSearchHint" aria-controls="hres">
-        <button type="button" class="primary" id="nearBtn">Near me</button>
-      </div>
-      <p class="pnote" id="homeSearchHint">Try Durham, NH, Toronto, ON, London Heathrow or an airport ID like KPSM. <a id="homeCompare" href="#/compare/1991-2026">Compare stations by date</a> · <a href="#/national">Weather leaderboard</a> · <a href="rankings/">Historical climate rankings</a> · <a href="?hourly=KPSM" data-hourly>Hourly climate</a> · <a href="comfort/">Outdoor comfort</a> · <a href="stories/">New England storm replays</a> · <a href="coast/">Coast vs. inland</a> · <a href="seasons/">Seasonal milestones</a> · <a href="events/">Historical event search</a> · <a href="forecast-history/">Forecast accuracy</a></p>
-      <ul id="hres" class="hres" aria-live="polite" hidden></ul>
+    <h1 class="sr">Station Climate: weather and climate by station</h1>
+    <section id="homeNews" class="hn" aria-label="What stands out"></section>
+    <div class="hsearch">
+      <input id="hq" type="search" placeholder="City, airport or station ID" autocomplete="off" spellcheck="false" aria-label="Find a station" aria-describedby="homeSearchHint" aria-controls="hres">
+      <button type="button" class="ghost" id="nearBtn">Near me</button>
     </div>
+    <ul id="hres" class="hres" aria-live="polite" hidden></ul>
+    <p class="pnote" id="homeSearchHint">Try Durham, NH or KPSM. Save a station and it leads this page.</p>
+    <nav class="doors" aria-label="Start here">
+      <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="forecast-history/">Forecast accuracy</a></div>
+      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a id="homeHourly" href="?hourly=KPSM" data-hourly>Hourly climate</a><a href="seasons/">Seasonal milestones</a><a href="comfort/">Outdoor comfort</a></div>
+      <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Storms</b><span>Event catalog</span></a><a href="stories/">New England storm replays</a><a href="events/">Historical event search</a></div>
+      <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="coast/">Coast vs. inland</a><a href="rankings/">Climate rankings</a></div>
+    </nav>
     <div id="homeLists"></div>
     <details class="home-about"><summary>About the data</summary><div class="how">
       <div><h2>Whole record by default</h2><p>A station opens on every year it has, back to the 1940s for many airports. The first load takes about a minute for a long record; after that it is kept and opens in seconds.</p></div>
       <div><h2>The station itself</h2><p>Hourly weather comes from the station’s Iowa Environmental Mesonet archive. Daily records also use NOAA where available, with snowfall and snow depth kept separate. City lookup uses <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener noreferrer">Open-Meteo / GeoNames</a>.</p></div>
       <div><h2>And its neighbors</h2><p>The Region pages rank every station within a chosen distance, for the climate and for any single day or storm, with storm reports, warnings and radar.</p></div>
-    </div></details>
+    </div><p class="pnote" id="homeArchive"></p></details>
     <footer class="pnote" data-traffic hidden style="border-top:1px solid var(--rule);padding:16px 0;margin-top:24px">
       <strong>Station Climate visitors</strong> · <span id="traffic-total">Loading totals…</span>
       <br><a href="visitors/">Visitor map by country and privacy controls →</a>
@@ -11593,26 +11605,38 @@ const UI = (() => {
     const note = (id) => {
       const s = sv && sv[id];
       if (s) return s.state === 'ready' ? `${s.years} years on this PC${s.updated ? `, updated ${agoText(s.updated)}` : ''}` : s.state === 'downloading' ? `downloading: ${s.done || 0} of ${s.total || '?'} years` : s.state === 'error' ? `not downloaded yet: ${s.msg || 'will try again'}` : 'waiting to download';
-      if (rs[id] && rs[id].years && rs[id].years.length) return `${rs[id].years.length} years in the GitHub archive`;
+      if (rs[id] && rs[id].years && rs[id].years.length) return `${rs[id].years.length} years of records`;
       const k = Data.Stations.get(id); return k && k.y0 ? `record from ${k.y0}${k.y1 ? ` to ${k.y1}` : ''}` : '';
     };
-    const liveCard=(id,mine)=>`<div class="scard live-card"><a href="${openLink(id)}"><div class="live-card-head"><b>${C.esc(id)}</b><span>${C.esc(stnLabel(id)||'Airport station')}</span></div><div data-home-wx="${C.esc(id)}">Loading current weather…</div></a>${mine?`<button type="button" class="scard-x" data-unfav="${C.esc(id)}" aria-label="Remove ${C.esc(id)} from My stations">×</button>`:''}</div>`;
-    const card = (id, mine) => liveCard(id,mine).replace('</a>', `<small>${C.esc(note(id))}</small></a>`);
-    const f = favs(), rec = recents().filter((id) => !f.includes(id)), ready = Object.keys(rs).filter((id) => rs[id]?.years?.length && !f.includes(id) && !rec.includes(id));
-    const liveIds=f.length?f:['KPSM','KCON','KDAW','KBOS'];
-    let h=`<h2>${f.length?'My stations':'Stations to try'}</h2><div class="scards live-grid">${liveIds.map(id=>liveCard(id,!!f.length)).join('')}</div>${f.length?'':'<p class="pnote">A few examples to get started, not the station list. Search the U.S. and Canadian IEM station catalog above. Open a station and choose Save to make this grid yours.</p>'}`;
+    // Every station appears once: the lead at the top, then saved stations, recently opened ones and the rest of the archive.
+    const f=favs(),lead=homeLead(rs),news=homeFinds||{},fmt=newsFmt;
+    const liveCard=(id)=>`<div class="scard live-card"><a href="${openLink(id)}"><div class="live-card-head"><b>${C.esc(id)}</b><span>${C.esc(stnLabel(id)||'Airport station')}</span></div><div data-home-wx="${C.esc(id)}">Loading current weather…</div>${sv?`<small>${C.esc(note(id))}</small>`:''}</a><button type="button" class="scard-x" data-unfav="${C.esc(id)}" aria-label="Remove ${C.esc(id)} from My stations">×</button></div>`;
+    const row=(id)=>{const x=news[id]?.[0]&&Unusual.newsText(news[id][0],fmt);
+      return `<li><a href="${openLink(id)}"><b>${C.esc(stnLabel(id)||id)}</b> <small>${C.esc(id)}</small><span class="hr-t" data-home-wx="${C.esc(id)}" data-brief></span><span class="hr-f">${x?C.esc(`${x.label}: ${(x.brief||x.head).replace(/^./,(c)=>c.toLowerCase())}`):C.esc(note(id))}</span></a></li>`;};
+    const list=(ids)=>`<ul class="hrows">${ids.map(row).join('')}</ul>`;
+    drawLead(lead,news[lead]);
+    const mine=f.filter((id)=>id!==lead),rec=recents().filter((id)=>!f.includes(id)&&id!==lead).slice(0,5);
+    const rest=Object.keys(rs).filter((id)=>rs[id]?.years?.length&&id!==lead&&!f.includes(id)&&!rec.includes(id)).sort((a,b)=>(news[b]?.[0]?.score||0)-(news[a]?.[0]?.score||0));
+    let h='';
     const views=savedViews();
-    if(views.length)h=`<h2>Pinned views</h2><div class="scards">${views.map(v=>`<div class="scard">
+    if(views.length)h+=`<h2>Pinned views</h2><div class="scards">${views.map(v=>`<div class="scard">
       <a href="${C.esc(v.href)}"><span>${C.esc(v.label)}</span><small>${C.esc(v.period)}</small></a>
-      <button type="button" class="scard-x" data-remove-view="${C.esc(v.href)}" aria-label="Unpin ${C.esc(v.label)}">×</button></div>`).join('')}</div>`+h;
-    if (rec.length) h += `<h2>Recently opened</h2><div class="scards">${rec.map((id) => card(id)).join('')}</div>`;
-    if (ready.length) h += `<h2>Ready in the archive</h2><p class="pnote">These stations already have prepared hourly files. Other stations load their own IEM history when opened.</p><div class="scards">${ready.map((id) => card(id)).join('')}</div>`;
+      <button type="button" class="scard-x" data-remove-view="${C.esc(v.href)}" aria-label="Unpin ${C.esc(v.label)}">×</button></div>`).join('')}</div>`;
+    if(mine.length)h+=`<h2>My stations</h2><div class="scards live-grid">${mine.map(liveCard).join('')}</div>`;
+    if(rec.length)h+=`<h2>Recently opened</h2>${list(rec)}`;
+    if(rest.length)h+=`<h2>Around the archive</h2>${list(rest.slice(0,5))}${rest.length>5?`<details class="hmore" id="homeMore"${$('#homeMore')?.open?' open':''}><summary>${rest.length-5} more stations</summary>${list(rest.slice(5))}</details>`:''}`;
     if (Svc.present) h += `<p class="pnote">The Station Climate service is running on this PC. It downloads the whole record of every station in My stations, keeps it on disk and refreshes it each day, so those stations open at once.</p>`;
-    h += '<p class="pnote">Observations prepared by the <a href="https://github.com/dsmichaud/climate" target="_blank" rel="noopener">Station Climate archive build</a>' +
+    $('#homeSearchHint').textContent=f.length?'Try Durham, NH or KPSM.':'Try Durham, NH or KPSM. Save a station and it leads this page.';
+    $('#homeArchive').innerHTML='Observations prepared by the <a href="https://github.com/dsmichaud/climate" target="_blank" rel="noopener">Station Climate archive build</a>' +
       (repo?.updated ? '; archive published <time datetime="' + C.esc(repo.updated) + '">' + C.esc(repo.updated.replace('T', ' ').replace(/Z$/, ' UTC')) + '</time>' : '; archive status currently unavailable') +
-      '. Other stations load from the original data providers as needed.</p>';
+      '. Other stations load from the original data providers as needed.';
     const container=$('#homeLists');container.innerHTML=h;
-    const slots=[...container.querySelectorAll('[data-home-wx]')];
+    fillWeather([...$('#welcome').querySelectorAll('[data-home-wx]')].filter((el)=>!el.closest('details:not([open])')),rs);
+    $('#homeMore')?.addEventListener('toggle',(e)=>{if(e.target.open)fillWeather([...e.target.querySelectorAll('[data-home-wx]:empty')],rs);});
+  }
+  /** Current reports for the lead, the cards and the list rows, one request per state network. */
+  function fillWeather(slots,rs){
+    if(!slots.length)return;
     const bases=[...new Set(slots.map(el=>el.dataset.homeWx))].map(id=>{
       const known=Data.Stations.get(id); if(known?.net)return known;
       const candidate=Data.classifyId(id),meta={...rs[id],...known,...candidate,id};
@@ -11622,23 +11646,47 @@ const UI = (() => {
       for(const el of slots){
         if(!el.isConnected||$('#welcome').hidden)continue;
         const id=el.dataset.homeWx,obs=StationLive.latest(rows.get(id));
-        if(!obs){el.textContent=failed.has(id)?'Weather feed unavailable':'No recent report';continue;}
+        if(!obs){el.textContent='brief' in el.dataset?'':failed.has(id)?'Weather feed unavailable':'No recent report';continue;}
+        if('brief' in el.dataset){el.textContent=C.fT(obs.temp);continue;}
         const stamp=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(obs.at);
         const detail=[C.fT(obs.temp), 'dew point '+C.fT(obs.dew), Number.isFinite(obs.gust)?'gust '+C.fS(obs.gust,0):'',Number.isFinite(obs.slp)?'sea-level pressure '+obs.slp.toFixed(1)+' mb':''].filter(Boolean).join(', ');
-        el.innerHTML=`<div class="home-station-plot" role="img" aria-label="${C.esc(detail+' at '+stamp)}">${StationModel.model(obs,'',C.cT)}<span class="home-ob-time">${C.esc(stamp)}</span></div>`;
+        el.innerHTML=`<div class="home-station-plot" role="img" aria-label="${C.esc(detail+' at '+stamp)}">${StationModel.model(obs,'',C.cT)}<span class="home-ob-time">${'lead' in el.dataset?`<b>${C.fT(obs.temp)}</b> `:''}${C.esc(stamp)}</span></div>`;
       }
-    }).catch(()=>{slots.forEach(e=>{if(e.isConnected)e.textContent='Weather feed unavailable';});});
+    }).catch(()=>{slots.forEach(e=>{if(e.isConnected)e.textContent='brief' in e.dataset?'':'Weather feed unavailable';});});
+  }
+  const newsFmt={t:(v,dec)=>(dec?C.fMeanT(v):C.fT(v)),diff:(v)=>`${C.cdT(v).toFixed(1)}°`,p:(v)=>C.fP(v,2),snow:(v)=>C.fP(v,1)};
+  let homeFinds=null;
+  /** The station that leads the home page: the first saved one, else the last opened one with a prepared record, else Portsmouth. */
+  const homeLead=(rs={})=>favs()[0]||recents().find((id)=>rs[id]?.years?.length)||'KPSM';
+  function drawLead(id,finds){
+    const box=$('#homeNews'),name=C.esc(stnLabel(id)||id),[x,...more]=(finds||[]).slice(0,3).map((f)=>({...Unusual.newsText(f,newsFmt),level:f.level}));
+    const at=(p)=>openLink(id,p);
+    box.dataset.level=x?.level||'';
+    box.innerHTML=`<div class="hn-top"><a class="hn-name" href="${at('now')}"><b>${name}</b> <small>${C.esc(id)}</small></a><button type="button" class="starbtn" data-star="${C.esc(id)}"></button></div>
+      <div class="hn-body"><div>${x?`<p class="hn-k">${C.esc(x.label)}</p><h2><a href="${at(x.path)}">${C.esc(x.head)}</a></h2>`
+        :finds?`<h2><a href="${at('graphs')}">See the last 30 days</a></h2>`:'<p class="hn-k">Last 30 days</p>'}</div>
+      <div class="hn-wx" data-home-wx="${C.esc(id)}" data-lead></div>
+      <p class="hn-x">${x?C.esc(x.text):finds?'Open this page to see how it compares with past years.':'Checking the record…'}</p></div>${more.length?`<ul class="hn-more">${more.map((m)=>`<li><span>${C.esc(m.label)}</span> <a href="${at(m.path)}">${C.esc(m.brief||m.head)}</a></li>`).join('')}</ul>`:''}`;
+    $$('[data-star]',box).forEach(paintStar);
+    $$('[data-door]').forEach((a)=>{a.href=at(a.dataset.door);});
+    const hr=$('#homeHourly');hr.dataset.hourly=id;hr.href='?hourly='+encodeURIComponent(id);
+  }
+  /** Findings for the listed stations, and for the lead even when tonight's file lacks it. */
+  async function loadFinds(rs){
+    const id=homeLead(rs),[all,own]=await Promise.all([Unusual.headlines(),Unusual.stationNews(id)]);
+    homeFinds={...all,[id]:own};
   }
   async function renderHome() {
     show('#welcome'); $('#report').hidden = true; document.body.classList.remove('has-report'); document.title = 'Station Climate';
     disposeCharts();
-    const id=favs()[0]||recents()[0]||'KPSM';
+    const id=homeLead(repoSeen?.stations);
     $('#headerEvents').href=openLink(id,'events'); $('#headerEvents').removeAttribute('aria-current');
     $('#homeCompare').href=compareLink([],null,[1991,new Date().getFullYear()]);
     drawHome(repoSeen);
     await Svc.detect(); if (Svc.present) { Data.repoReset(); await Svc.refresh(); await syncFavs(); }
     repoSeen = await Data.repoIndex();
     if ($('#welcome').hidden) return; drawHome(repoSeen);
+    await loadFinds(repoSeen?.stations); if ($('#welcome').hidden) return; drawHome(repoSeen);
     clearInterval(state.homePoll);
     if (Svc.present) state.homePoll = setInterval(async () => {
       if ($('#welcome').hidden) { clearInterval(state.homePoll); return; }
