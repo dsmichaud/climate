@@ -10,6 +10,19 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## How unusual is this?, one station line, one phone menu
+
+Requested by the user on Dec 27. On the working branch until the user approves the merge.
+
+- **Panel.** `unusual.js` leads day, month, year, season and Last 30 days pages, sits after Today so far on Now, and gives storms their last and next equal. It names the rarest thing about the period, then the old record, how often, the last and next time, and the longest wait with missing years counted. Each date links to its page. Ordinary periods get one line. Days are judged against dates within a week in every year, periods against the same dates in other years. Counts only, no return periods.
+- **Station name.** The bar at the top names the station once. Page headings and introductions no longer repeat it. A test checks the headings. PNG exports and browser titles still carry the station.
+- **Menu.** Below 1,100 px the bar is one line: name, years and date. Tapping the name opens change station, data years, Save, Pin view, confidence and Cite. The section buttons that repeated the bottom bar are hidden there. Wide screens keep them. Links from the top of Now and Region moved to the foot of the page and to More.
+- **Two data faults found on the way**, both already in the published ranks. Pease was mostly observed by day in 1948–1950, so its lows ran 3 to 6°F above Boston's where they normally run 5°F below, and 1949 and 1948 ranked as its warmest years. IEM also gives 0.0 precipitation for years without a gauge (Pease 1948–1952 and 1970–2007, Manchester 1948–1997, Beverly 1975–1998, and others). `screen_daily` now blanks both (`DAILY_RULE` 3), and the page applies the part-day rule to loaded years.
+- Evidence, 19 airports: at Pease 926 lows go from 1948–1951 and 15 since 1980. Its warmest years become 2024 and 2026. At other airports modern removals are a few days per decade, except Sanford with 10 to 20.
+- The first build from main rechecks every daily file. Until then the branch preview reads the old files, so ranks that reach back to 1948 are still wrong there. After it, check that `#/KPSM/1996-2026/h/2024` reads Warmest year on record.
+- Not included: the separate storm replay pages and the regional day pages.
+- Tests: all Node and Python test files, and browser checks of 25 page and size combinations using locally screened data.
+
 ## Missing values decoded as 0°C
 
 Reported by the user on Dec 27: PSM's low on June 20, 1952 read 32°F.

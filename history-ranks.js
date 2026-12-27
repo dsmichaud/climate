@@ -92,7 +92,7 @@
     if(cache.has(id))return cache.get(id);
     if(cache.size>=3)cache.delete(cache.keys().next().value);
     const task=(async()=>{
-      const r=await fetch('./data/'+encodeURIComponent(id)+'/rank-days.json.gz',{signal:AbortSignal.timeout(12000)});
+      const r=await fetch('https://dsmichaud.github.io/climate/data/'+encodeURIComponent(id)+'/rank-days.json.gz',{signal:AbortSignal.timeout(12000)});
       if(!r.ok)throw Error();
       const b=await r.arrayBuffer(),blob=new Blob([b]);
       const data=await (new Uint8Array(b)[0]===31?new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))):new Response(blob)).json();
@@ -131,21 +131,16 @@
     else if(monthBest){label='month';tie=monthTie}
     return (tie?'Tied ':'')+label+' record '+(high?'high':'low');
   }
-  async function mount(host,R,meta,days,mode,loadedOnly,precip,until){
-    if(!host||!days.length)return;
+  // The series to compare with: the full daily record where published, else the loaded years.
+  async function prepare(R,meta,days,loadedOnly,precip,until){
     const g=R.grid,base=stamp(g,0),start=stamp(g,days[0]),end=stamp(g,days.at(-1));
     const loaded={hi:R.daily.Tmax,lo:R.daily.Tmin,p:precip,snow:g.cli?.snow};
     const read=(k,t)=>loaded[k]?.[t-base];
     const current=aggregate(read,start,end);
     const limit=Date.parse(until)/DAY;
-    const note=host.querySelector('[data-rank-note]');
     let book;
-    if(!loadedOnly){
-      note.textContent='Loading full daily history…';
-      try{book=await load(meta.id)}catch{}
-      if(!host.isConnected)return;
-    }
-    const fields={},groups=new Map();
+    if(!loadedOnly)try{book=await load(meta.id)}catch{}
+    const fields={};
     for(const k of keys){
       const a=loaded[k],f=book?.fields[k];
       if(!a&&!f)continue;
@@ -153,7 +148,15 @@
       if(a)for(let i=0;i<a.length;i++)if(finite(a[i])&&base+i<=limit)years.add(g.dayY[i]);
       fields[k]=f&&f.years>=years.size?f:{base,data:a,name:'Loaded '+g.y0+'–'+g.y1};
     }
-    const results=compute(fields,start,end,mode,current,limit);
+    return {fields,book,read,current,start,end,limit};
+  }
+  async function mount(host,R,meta,days,mode,loadedOnly,precip,until){
+    if(!host||!days.length)return;
+    const note=host.querySelector('[data-rank-note]');
+    if(!loadedOnly)note.textContent='Loading full daily history…';
+    const {fields,book,current,start,end,limit}=await prepare(R,meta,days,loadedOnly,precip,until);
+    if(!host.isConnected)return;
+    const groups=new Map(),results=compute(fields,start,end,mode,current,limit);
     for(const el of host.querySelectorAll('[data-rank]')){
       const k=el.dataset.rank,r=results[k];
       el.textContent=describe(k,r);
@@ -175,6 +178,6 @@
       (groups.size?' · '+[...groups].map(([label,v])=>v.join(', ')+' — '+label).join(' | '):' · Too few comparable periods');
   }
   const help='<details class="method"><summary>How to read the ranks</summary><div>Higher percentiles mean warmer or wetter conditions, or more snow. The lowest value is at 0 and the highest at 100. Ties share the midpoint of their positions. Each year counts once, using the displayed observation for the selected year. Comparisons use the same calendar dates, or 30 days ending on the corresponding date. A period needs 90% coverage per measurement. Temperature averages use paired highs and lows. Amounts sum reported days only. The longest series is selected for each measurement by years with data. Area records can include earlier sites. Daily temperatures tie at whole °F. A rank compares the displayed reading, even when the reference file has a different reading that day. Record badges require a matching reading in that series. Change the comparison period in Settings. Normals and graph records have separate controls.</div></details>';
-  if(typeof module==='object'&&module.exports)module.exports={pack,span,rank,aggregate,compute,describe,date};
-  else window.HistoryRanks={mount,help};
+  if(typeof module==='object'&&module.exports)module.exports={pack,span,rank,aggregate,compute,describe,date,parts};
+  else window.HistoryRanks={mount,help,prepare,date,parts,span,aggregate};
 })();

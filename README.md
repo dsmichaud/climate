@@ -148,7 +148,8 @@ Atlas 14, the Oceanic Niño Index, the Drought Monitor and SPC reports cannot be
 - **Sunshine estimate:** from sky cover, using Haurwitz clear sky with a Kasten-Czeplak cloud reduction.
 - **UTCI:** the official polynomial, with mean radiant temperature from ASHRAE 55 SolarCal.
 - **Missing values:** IEM decodes a missing temperature or dew point as 0°C in some older reports. Where nearby reports contradict it, the value is left blank and listed under Data quality.
-- **Daily extremes:** highs and lows between hourly reports are kept. An IEM daily value more than 15°F beyond every nearby hourly report, or a low that is a misread peak wind code, gives way to the hourly extreme.
+- **Daily extremes:** highs and lows between hourly reports are kept. An IEM daily value more than 15°F beyond every nearby hourly report, or a low that is a misread peak wind code, gives way to the hourly extreme. A daily low taken only from daytime reports, or a high only from night ones, is left blank, and so is zero precipitation from years with no gauge. Changes are listed in `data/ID/daily-corrected.csv`.
+- **How unusual is this?** `unusual.js` counts from the same daily series as the ranks (`history-ranks.js`): rank, how often, the last and next time, and the longest wait. These are counts of observed days, not return periods.
 - **Return periods:** GEV and Gumbel fits by L-moments with bootstrap bands, and a trend-aware maximum-likelihood GEV.
 - **Trends:** Mann-Kendall tests with Theil-Sen slopes.
 - **Drought index:** gamma fits to 3- and 12-month totals for each calendar month.

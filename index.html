@@ -249,8 +249,6 @@ dialog::backdrop { background: rgba(23,35,43,.45); }
 /* station navigation and multi-page layout */
 .snav { margin: 18px 0 0; padding: 10px 0 12px; border-bottom: 1px solid var(--rule); }
 .snav-id { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.snav-code { font-size: 20px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .03em; }
-.snav-name { color: var(--muted); font-size: 13.5px; }
 .snav-period { color: var(--muted); font-size: 12.5px; margin-left: auto; }
 .snav-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin-top: 8px; font-size: 13px; }
 .snav-tabs > a, .snav-group a { color: var(--ink); text-decoration: none; padding: 3px 8px; border-radius: 4px; }
@@ -489,7 +487,6 @@ body.has-report main { max-width: 1500px; }
 .navt .nav-basis { margin: 4px 10px 2px; } .navt .nav-basis .tbtn { flex: 1; padding: 2px 4px; font-size: 11px; }
 .nv-jump { margin: 16px 10px 0; width: calc(100% - 20px); text-align: left; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; cursor: pointer; color: var(--muted); font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
 .shead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 18px 0 12px; border-bottom: 1px solid var(--rule); }
-.shead-id { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
 .shead-tools { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .conf.per > summary { background: var(--surface); font-weight: 700; } .conf.per > summary::after { content: ' ▾'; color: var(--muted); font-weight: 400; }
 .per-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 2px 0 8px; } .per-form label { display: flex; flex-direction: column; font-size: 11.5px; color: var(--muted); gap: 2px; }
@@ -544,7 +541,6 @@ body.has-report main { max-width: 1500px; }
 @media (max-width: 720px) {
   header.bar { padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top, 0px)); gap: 8px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
   header.bar .brand { font-size: 14.5px; } .bsearch kbd, .bs-long { display: none; } .bsearch .bs-short { display: block; } header.bar .ghost { padding: 0 9px; }
-  .shead { padding-top: 12px; } .shead-tools { margin-left: 0; }
   .home { padding-top: 22px; } .hsearch { flex-wrap: wrap; } .hsearch .primary { flex: 1 0 100%; }
   .scards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
@@ -654,12 +650,26 @@ body.has-report main { max-width: 1500px; }
 .context-bar a { display:inline-flex; align-items:center; text-decoration:none; }
 .context-bar input { min-width:0; width:9.25em; font-size:16px; }
 .context-bar [aria-current="page"] { background:var(--soft); border-color:var(--accent); color:var(--accent-ink); }
-.context-station { display:inline-flex; gap:6px; align-items:center; }
+.context-bar :is(.context-station,.context-more) { display:block; text-align:left; line-height:1.2; padding-block:3px; min-width:0; overflow:hidden; }
+.context-bar :is(.context-station,.context-more) :is(b,small) { display:block; overflow:hidden; text-overflow:ellipsis; }
+.context-bar b { font-size:1rem; } .context-bar small { font-size:.75rem; font-weight:400; color:var(--muted); }
+.context-bar .context-more,.shead-small { display:none; }
+.sr { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (max-width:1099px), (max-height:540px) {
+  .context-bar .context-more { display:block; flex:1; border:0; background:none; padding-inline:2px; } .context-bar .context-more b { font-size:1.125rem; }
+  .context-bar .context-station,.context-bar .context-views.sc-primary,.context-bar [data-context-today],.context-related .in-tabbar,body.has-report header.bar #headerEvents { display:none; }
+  .context-bar .context-pickers { flex:1; flex-wrap:nowrap; }
+  .shead { display:none; }
+  .shead.open { display:block; position:fixed; z-index:20; inset:var(--top,60px) 0 auto; max-height:calc(100dvh - var(--top,60px) - 70px); overflow:auto; padding:12px 14px 16px; background:var(--paper); border-bottom:1px solid var(--rule); box-shadow:0 14px 26px rgba(23,35,43,.2); }
+  .shead .shead-tools { margin:0; gap:10px; } .shead-small { display:flex; gap:8px; flex:1 0 100%; }
+  .shead :is(.tbtn,.starbtn,.linkbtn,.conf > summary) { min-height:44px; padding-inline:12px; } .shead .conf > summary { display:flex; align-items:center; gap:.35em; }
+  .shead .conf[open] { flex:1 0 100%; } .shead .conf-p { position:static; width:auto; max-width:none !important; max-height:none !important; margin-top:6px; box-shadow:none; }
+}
 .context-bar :focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .replay-panel { scroll-margin-top:120px; }
 @media (max-width:1099px), (max-height:540px) { .context-bar { top:env(safe-area-inset-top, 0px); } .replay-panel { scroll-margin-top:102px; } }
 @media (max-width:600px) { .context-bar { gap:4px; } .context-bar button,.context-bar input,.context-bar a { min-height:44px; } .context-views { flex:1 0 100%; } .context-views a { justify-content:center; flex:1; padding-inline:4px; } }
-@media print { .context-bar { display:none; } }
+@media print { .context-bar { position:static; border:0; } .context-bar .context-station { display:block !important; border:0; padding:0; } .context-bar :is(nav,input,small,.context-more,[data-context-today]),.shead { display:none !important; } }
 
 /* Live station overview */
 .home-hero h1{font-size:clamp(24px,3.4vw,34px);max-width:none;margin-bottom:12px}
@@ -723,14 +733,19 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 .context-views.sc-primary {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 .context-views.sc-primary a {justify-content:center;min-width:0;padding-inline:4px}
 @media (max-width:600px){
-  .context-views.sc-primary{grid-template-columns:repeat(6,minmax(0,1fr));width:100%}
-  .context-views.sc-primary a{font-size:.78rem}
   .context-pickers{flex-wrap:wrap;width:100%}
-  .context-bar .context-station{font-size:.8rem;padding-inline:6px}
   .context-bar input{width:8.5em}
   .context-related{display:flex;flex-wrap:wrap}
 }
 
+.unusual {margin:14px 0 18px;padding:12px 16px 10px;border-left:4px solid var(--rule);background:var(--surface);border-radius:0 8px 8px 0;max-width:760px}
+.unusual[data-level=unusual] {border-color:#d08a2e} .unusual[data-level=rare] {border-color:var(--accent)}
+.unusual .un-k {margin:0;font-size:13px;color:var(--muted)}
+.unusual :is(h2,h3) {font:700 21px/1.25 var(--ui);margin:2px 0 8px} .unusual[data-level=ordinary] h2 {font-size:17px;font-weight:600;margin-bottom:2px}
+.un-wait {margin:4px 0;color:var(--muted);min-height:3.2em} .un-more {margin:8px 0 2px;font-size:14px}
+.unusual dl {margin:0;font-size:14.5px;line-height:1.4} .unusual dl>div {display:grid;grid-template-columns:minmax(7.5em,34%) 1fr;gap:12px;padding:5px 0;border-top:1px solid var(--rule)}
+.unusual dt {color:var(--muted)} .unusual dd {margin:0;font-variant-numeric:tabular-nums}
+.un-list {list-style:none;margin:4px 0 8px;padding:0;columns:auto 150px;font-size:13.5px} .un-list span {color:var(--ink);margin-left:4px}
 .rankNote,.rankScore {font-size:13px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
 .rankNote {margin:8px 0;overflow-wrap:anywhere}
 .periodTable {width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -780,7 +795,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./national-extremes.js?v=7"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
-<script src="./history-ranks.js?v=2"></script>
+<script src="./history-ranks.js?v=3"></script>
+<script src="./unusual.js?v=1"></script>
 <script src="./now-products.js?v=1"></script>
 <script src="./report-audit.js?v=2"></script>
 <script src="./climate-check.js?v=7"></script>
@@ -2666,7 +2682,20 @@ const DailyEvidence = (() => {
     };
     const resolve=(field,hourly,sign)=>{
       const result=new Float64Array(g.nDays).fill(NaN), source=new Uint8Array(g.nDays);
-      const summary=d=>{const v=g.iemDaily?.[field]?.[d];return contradicted(d,v,hourly[d],sign)||globalThis.FilledReports?.unsupported(g,d,v,sign)?NaN:v};
+      // A value no more extreme than the day's few reports, when none came at the time of day that extreme falls, is
+      // only a daytime low or a night-time high. Pease was mostly observed by day before 1951.
+      const partDay=(d,v)=>{
+        if(!finite(v)||finite(hourly[d])||!g.T)return false;
+        let edge=NaN;
+        for(let h=0;h<24;h++){
+          const t=g.T[d*24+h];
+          if(!finite(t))continue;
+          if(sign===1?h>=12&&h<=17:h>=3&&h<=7)return false;
+          if(!(sign*(t-edge)<=0))edge=t;
+        }
+        return finite(edge)&&sign*(v-edge)<=1;
+      };
+      const summary=d=>{const v=g.iemDaily?.[field]?.[d];return contradicted(d,v,hourly[d],sign)||partDay(d,v)||globalThis.FilledReports?.unsupported(g,d,v,sign)?NaN:v};
       const candidates=d=>[rows[d]?.[field],summary(d),hourly[d]];
       const plausible=v=>finite(v)&&v>=(meta.id==="NZSP"?-130:-90)&&v<=140;
       const ref=keys.map((_,d)=>candidates(d).find(plausible));
@@ -7446,8 +7475,8 @@ const Pages = (() => {
     const D = R.daily;
     // month summary numbers
     const mm = (arr) => { let s = 0, n = 0; for (let d = 0; d < g.nDays; d++) if (g.dayM[d] === m && !isNaN(arr[d])) { s += arr[d]; n++; } return n ? s / n : NaN; };
-    const head = pageHead(`Average weather in ${mn} at ${esc(M_().id)}`,
-      `${t ? `In ${P}, the average high temperature in ${mn} ${t.hi.mean[b] - t.hi.mean[a] >= 1 ? 'rises' : t.hi.mean[b] - t.hi.mean[a] <= -1 ? 'falls' : 'stays near'} ${Math.abs(t.hi.mean[b] - t.hi.mean[a]) >= 1 ? `from ${em(C.fT(t.hi.mean[a]))} to ${em(C.fT(t.hi.mean[b]))}` : em(C.fT((t.hi.mean[a] + t.hi.mean[b]) / 2))} and the average low ${t.lo.mean[b] - t.lo.mean[a] >= 1 ? 'rises' : t.lo.mean[b] - t.lo.mean[a] <= -1 ? 'falls' : 'stays near'} ${Math.abs(t.lo.mean[b] - t.lo.mean[a]) >= 1 ? `from ${em(C.fT(t.lo.mean[a]))} to ${em(C.fT(t.lo.mean[b]))}` : em(C.fT((t.lo.mean[a] + t.lo.mean[b]) / 2))}.` : ''}
+    const head = pageHead(`Average weather in ${mn}`,
+      `${t ? `The average high in ${mn} ${t.hi.mean[b] - t.hi.mean[a] >= 1 ? 'rises' : t.hi.mean[b] - t.hi.mean[a] <= -1 ? 'falls' : 'stays near'} ${Math.abs(t.hi.mean[b] - t.hi.mean[a]) >= 1 ? `from ${em(C.fT(t.hi.mean[a]))} to ${em(C.fT(t.hi.mean[b]))}` : em(C.fT((t.hi.mean[a] + t.hi.mean[b]) / 2))} and the average low ${t.lo.mean[b] - t.lo.mean[a] >= 1 ? 'rises' : t.lo.mean[b] - t.lo.mean[a] <= -1 ? 'falls' : 'stays near'} ${Math.abs(t.lo.mean[b] - t.lo.mean[a]) >= 1 ? `from ${em(C.fT(t.lo.mean[a]))} to ${em(C.fT(t.lo.mean[b]))}` : em(C.fT((t.lo.mean[a] + t.lo.mean[b]) / 2))}.` : ''}
        ${R.precip ? ` A day has a ${em(C.fPct(R.precip.any[mid]))} chance of measurable precipitation in mid ${mn}, ${em(`${R.precip.mAny[m].toFixed(1)} wet days`)} in a typical ${mn}.` : ''}
        ${R.wind ? ` Winds average ${em(C.fS(R.wind.monthly[m]))}.` : ''}`)
       + `<p class="pnav"><a href="${UI.link(`m/${prevM + 1}`)}">◀ ${C.MONTHS[prevM]}</a><a href="${UI.link('y')}">Year round</a><a href="${UI.link(`m/${nextM + 1}`)}">${C.MONTHS[nextM]} ▶</a></p>`
@@ -7462,7 +7491,7 @@ const Pages = (() => {
         R.solar && ['Solar energy', `${R.solar.monthly[m].toFixed(1)} kWh/m²`, 'estimated, per day']]);
     if (t) {
       const hiP90 = Math.max(...t.hi.p90.slice(a, b + 1)), hiP10 = Math.min(...t.hi.p10.slice(a, b + 1)), loP90 = Math.max(...t.lo.p90.slice(a, b + 1)), loP10 = Math.min(...t.lo.p10.slice(a, b + 1));
-      let html = prose(`The month of ${mn} in ${P} experiences ${changeWord(t.hi.mean[a], t.hi.mean[b], 1.5, (v) => C.fT(v), 'daily high temperatures')}, exceeding ${em(C.fT(hiP90))} or dropping below ${em(C.fT(hiP10))} only one day in ten.`,
+      let html = prose(`${mn} has ${changeWord(t.hi.mean[a], t.hi.mean[b], 1.5, (v) => C.fT(v), 'daily high temperatures')}, exceeding ${em(C.fT(hiP90))} or dropping below ${em(C.fT(hiP10))} only one day in ten.`,
         `Daily low temperatures show ${changeWord(t.lo.mean[a], t.lo.mean[b], 1.5, (v) => C.fT(v), 'values')}, falling below ${em(C.fT(loP10))} or exceeding ${em(C.fT(loP90))} only one day in ten.`,
         `The record high for ${mn} is ${em(C.fT(rec.monthly[m].hi.v))} on ${dayLink(rec.monthly[m].hi.d, dateText(rec.monthly[m].hi.d))}; the record low is ${em(C.fT(rec.monthly[m].lo.v))} on ${dayLink(rec.monthly[m].lo.d, dateText(rec.monthly[m].lo.d))}.`);
       html += fig('m_tempHiLo', Z('tempHiLo', () => Charts.tempHiLo(R)), `Average high and low temperature in ${mn}`, 'Daily average high and low with 25th to 75th and 10th to 90th percentile bands. Click a day for that date in every year.');
@@ -7477,7 +7506,7 @@ const Pages = (() => {
     }
     if (R.precip) {
       const p = R.precip;
-      let html = prose(`The chance of a wet day (at least 0.04 in) shows ${changeWord(p.any[a] * 100, p.any[b] * 100, 2, (v) => `${v.toFixed(0)}%`, 'values')} through ${mn}. Over the month, ${P} averages ${em(`${p.mDays[m][0].toFixed(1)} days`)} of rain alone, ${em(`${p.mDays[m][1].toFixed(1)}`)} mixed and ${em(`${p.mDays[m][2].toFixed(1)}`)} of snow alone.`,
+      let html = prose(`The chance of a wet day (at least 0.04 in) shows ${changeWord(p.any[a] * 100, p.any[b] * 100, 2, (v) => `${v.toFixed(0)}%`, 'values')} through ${mn}. The month averages ${em(`${p.mDays[m][0].toFixed(1)} days`)} of rain alone, ${em(`${p.mDays[m][1].toFixed(1)}`)} mixed and ${em(`${p.mDays[m][2].toFixed(1)}`)} of snow alone.`,
         R.rain ? `The average 31-day rainfall centered on mid ${mn} is ${em(C.fP(R.rain.s.mean[mid]))}; ${mn} totals average ${em(C.fP(R.rain.mRain[m]))} of rain.` : '');
       html += fig('m_precipProb', Z('precipProb', () => Charts.precipProb(R)), `Daily chance of precipitation in ${mn}`, 'Share of days with rain alone, mixed, or snow alone. Click a day for each year’s precipitation and weather codes.', { height: 300 });
       if (R.rain) html += fig('m_rain', Z('rain', () => Charts.rain(R)), `Rainfall in ${mn}`, 'Rain accumulated over a sliding 31-day window centered on each day, with percentile bands.', { height: 300 });
@@ -7533,7 +7562,7 @@ const Pages = (() => {
       secs.push(sec('ms-utci', 'Thermal stress', 'Outdoor thermal stress', html));
     }
     if (more.rho || more.flight) {
-      let html = prose(`${more.rhoM ? `Air density averages ${em(`${more.rhoM[m].toFixed(3)} kg/m³`)} in ${mn}. ` : ''}${more.flight ? `Instrument conditions (IFR or worse) occur in ${em(C.fPct(more.flight.mIfr[m], 1))} of hours. ` : ''}${P} averages ${em(`${n1(more.storms.thunderDays[m])} thunderstorm days`)} and ${em(`${n1(more.storms.fogDays[m])} fog days`)} in ${mn}.`);
+      let html = prose(`${more.rhoM ? `Air density averages ${em(`${more.rhoM[m].toFixed(3)} kg/m³`)} in ${mn}. ` : ''}${more.flight ? `Instrument conditions (IFR or worse) occur in ${em(C.fPct(more.flight.mIfr[m], 1))} of hours. ` : ''}The month averages ${em(`${n1(more.storms.thunderDays[m])} thunderstorm days`)} and ${em(`${n1(more.storms.fogDays[m])} fog days`)} in ${mn}.`);
       if (more.rho) html += fig('m_density', Z('density', () => C2.density(R)), `Air density in ${mn}`, 'Daily mean air density with percentile bands.', { height: 280 });
       if (more.flight) html += fig('m_flight', Z('flight', () => C2.flight(R)), `Flight categories in ${mn}`, 'Share of hours in each flight category.', { height: 280 });
       secs.push(sec('ms-more', 'Density, ceilings, storms', 'Air density, ceilings and storms', html));
@@ -7596,7 +7625,7 @@ const Pages = (() => {
     const sm = A4.BASIS_START[basis] || 0, label = MODES[basis].name(y), nav = basisRoute(basis, y);
     const allDays = seasonDays(g, y, basis).days, days = allDays.filter((d) => d <= lastD);
     if (!days.length || days.every((d) => isNaN(D.Tmax[d]))) { UI.page({ nav, head: pageHead(`${label} is outside the period loaded`), body: prose(`Load a period that includes ${label} to see its history.`) }); return; }
-    const head = pageHead(`${basis === 'calendar' ? y : label[0].toUpperCase() + label.slice(1)} weather history at ${esc(M_().id)}`)
+    const head = pageHead(`${basis === 'calendar' ? y : label[0].toUpperCase() + label.slice(1)} weather history`)
       + `<p class="pnav">${y > g.y0 ? `<a href="${UI.link(basisRoute(basis, y - 1))}">◀ ${MODES[basis].name(y - 1)}</a>` : '<span></span>'}<a href="${UI.link('records')}">Records</a>${y < g.y1 + (sm ? 1 : 0) ? `<a href="${UI.link(basisRoute(basis, y + 1))}">${MODES[basis].name(y + 1)} ▶</a>` : '<span></span>'}</p>`;
     // Monthly summary: primary numbers and anomalies occupy independent, aligned tracks.
     const tempNote = (v, baseline) => {
@@ -7638,7 +7667,7 @@ const Pages = (() => {
 
     const pm = new Date(Date.UTC(y, m - 1, 1)), nm = new Date(Date.UTC(y, m + 1, 1));
     const navL = (dt) => `h/${dt.getUTCFullYear()}/${dt.getUTCMonth() + 1}`;
-    const head = pageHead(`${mn} ${y} weather history at ${esc(M_().id)}`)
+    const head = pageHead(`${mn} ${y} weather history`)
       + `<p class="pnav">${pm.getUTCFullYear() >= g.y0 ? `<a href="${UI.link(navL(pm))}">◀ ${C.MONTHS[pm.getUTCMonth()]} ${pm.getUTCFullYear()}</a>` : '<span></span>'}<a href="${UI.link(`h/${y}`)}">${y}</a><a href="${UI.link(`m/${m + 1}`)}">${mn} climate</a>${nm.getUTCFullYear() <= g.y1 ? `<a href="${UI.link(navL(nm))}">${C.MONTHS[nm.getUTCMonth()]} ${nm.getUTCFullYear()} ▶</a>` : '<span></span>'}</p>`;
     const rows = days.map((d) => {
       const i = g.dayDoy[d], toks = new Set(); for (let k = 0; k < 24; k++) { const w = g.wxs[d * 24 + k]; if (w) w.split(/\s+/).forEach((x) => x && toks.add(x.replace(/^[-+]/, ''))); }
@@ -7713,7 +7742,7 @@ const Pages = (() => {
     const R = R_(), g = R.grid, D = R.daily, t = R.temp, rec = A2.records(R), X2 = A2.dailyX(R), meta = M_();
     const d = Data.dayIndex(g, y, m, dd);
     if (OfficialCalendar.today(meta.tz) === OfficialCalendar.date(y,m,dd)) {
-      UI.page({nav:`h/${y}`,title:`${meta.id} today`,head:pageHead(`Today at ${esc(meta.id)}`),
+      UI.page({nav:`h/${y}`,title:`${meta.id} today`,head:pageHead('Today'),
         body:`<p class="pnav"><a href="${UI.link('now')}">Current weather and forecast</a></p><div id="todayData" aria-live="polite">Loading station observations…</div>`});
       const box = $('#todayData');
       const reports=new Map();
@@ -7745,10 +7774,10 @@ const Pages = (() => {
     const isPast = OfficialCalendar.date(y,m,dd) < todayKey;
     const score=k=>' <span class="rankScore" data-rank="'+k+'"></span>';
     const prev = d > 0 ? d - 1 : null, next = d < g.nDays - 1 && OfficialCalendar.date(y,m,dd) < todayKey ? d + 1 : null, sr = R.sun.rows.find((r) => r.doy === i);
-    const head = pageHead(`${dateText(d)} at ${esc(meta.id)}`)
+    const head = pageHead(`${dateText(d)}`)
       + `<p class="pnav">${prev != null ? `<a href="${UI.dayHash(prev)}">◀ ${shortDate(prev)}</a>` : '<span></span>'}<a href="${UI.link(`h/${y}/${m + 1}`)}">${C.MONTHS[m]} ${y}</a><a href="${UI.link(`m/${m + 1}`)}">${C.MONTHS[m]} climate</a><a href="${UI.link(`region/${y}/${m + 1}/${dd}`)}">This day across the region</a>${next != null ? `<a href="${UI.dayHash(next)}">${shortDate(next)} ▶</a>` : '<span></span>'}</p>`
       + `<nav id="dayActions" class="pnav" aria-label="Related analyses"><a id="returnChart" hidden></a><a id="similarDay" hidden>Find similar weather ↗</a></nav>`
-      + '<div id="hdDailyRanks">'+ tiles([
+      + (isPast ? Unusual.box : '') + '<div id="hdDailyRanks">'+ tiles([
         ['High',C.fT(D.Tmax[d]),score('hi')],['Low',C.fT(D.Tmin[d]),score('lo')],
         ['Precipitation',C.fP(rec.precipArr[d],2),score('p')],
         g.cli&&Number.isFinite(g.cli.snow[d])&&['Snowfall',C.fP(g.cli.snow[d],1),score('snow')],
@@ -7805,6 +7834,7 @@ const Pages = (() => {
         similar.title='Compare conditions near the warmest observed hour. Adjust the time and variables in the finder.';similar.hidden=false;
       }).catch(()=>{});
     }
+    if(isPast)Pages.unusual($('[data-unusual]'),R,[d],'day');
     if(isPast)HistoryRanks.mount(rankBox,R,meta,[d],'day',UI.state.settings.ranks==='loaded',rec.precipArr,end);
     EventReplay.mount(document, meta);
     // raw METARs
@@ -7863,9 +7893,9 @@ const Pages = (() => {
     const R = R_(), g = R.grid, rec = A2.records(R), P = place(), ru = A2.runs(R);
     if (!ui.state.rpKey) ui.state.rpKey = 'gust';
     const unitFmt = (u, v) => (u === 'T' ? C.fT(v) : u === 'P' ? C.fP(v, 2) : u === 'S' ? C.fS(v, 0) : `${n1(v, 1)} ${u}`);
-    const head = pageHead(`Records and extremes at ${esc(M_().id)}`, `Daily, monthly and all-time records for ${P} from ${R.period[0]} to ${R.period[1]}, with return periods, streaks, and first and last dates. Records here cover only the period loaded, not the full history of the station.`);
+    const head = pageHead(`Records and extremes`, `Records from ${R.period[0]} to ${R.period[1]}, the years loaded.`);
     const secs = [];
-    secs.push(sec('r-daily', 'Daily records', 'Daily records', fig('recordsDaily', () => Object.assign(C2.recordsDaily(R), { detailKey: 'tempHiLo' }), `Daily temperature records in ${P}`, 'Record high and low for each date, the highest low and lowest high (dotted), and the averages. The Data button lists every daily record with its year, including precipitation, snowfall and gusts. Click a date for every year.', { height: 380 })));
+    secs.push(sec('r-daily', 'Daily records', 'Daily records', fig('recordsDaily', () => Object.assign(C2.recordsDaily(R), { detailKey: 'tempHiLo' }), `Daily temperature records`, 'Record high and low for each date, the highest low and lowest high (dotted), and the averages. The Data button lists every daily record with its year, including precipitation, snowfall and gusts. Click a date for every year.', { height: 380 })));
     const mrows = C.MONTHS.map((mn, m) => { const r = rec.monthly[m], tot = rec.monthTotals[m], cell = (x, f) => (x.d >= 0 ? `${f(x.v)}<br><small>${dayLink(x.d, shortDate(x.d))}</small>` : '–'), mt = (x, f) => (x ? `${f(x.v)}<br><small><a href="${UI.link(`h/${x.y}/${x.m + 1}`)}">${x.y}</a></small>` : '–');
       return [`<a href="${UI.link(`m/${m + 1}`)}">${mn}</a>`, cell(r.hi, (v) => C.fT(v)), cell(r.lo, (v) => C.fT(v)), cell(r.p, (v) => C.fP(v, 2)), ...(g.cli ? [cell(r.snow, (v) => C.fP(v, 1))] : []), cell(r.gust, (v) => C.fS(v, 0)),
         mt(tot.warmest, (v) => C.fT(v, 1)), mt(tot.coldest, (v) => C.fT(v, 1)), mt(tot.wettest, (v) => C.fP(v)), mt(tot.driest, (v) => C.fP(v)), ...(g.cli ? [mt(tot.snowiest, (v) => C.fP(v, 1))] : [])]; });
@@ -7888,7 +7918,7 @@ const Pages = (() => {
     const srows = Object.keys(names).filter((k) => ru.summ[k] && ru.summ[k].n > 0).map((k) => { const s = ru.summ[k]; return [names[k], C.doyLong(s.med), dayLink(s.earliest, shortDate(s.earliest)), dayLink(s.latest, shortDate(s.latest)), `${s.n}`, `${s.never}`]; });
     secs.push(sec('r-dates', 'First and last dates', 'First and last dates', prose(`Freeze means a low of 32 °F or colder. Snowfall means ${g.cli ? 'at least 0.1 in measured' : 'at least 0.01 in liquid equivalent typed as snow'}.`)
       + table(['Event', 'Median date', 'Earliest', 'Latest', 'Years with it', 'Years without'], srows)
-      + fig('firstLast', () => C2.firstLast(R), `Freeze and 90 °F dates by year in ${P}`, 'Each dot is one year’s date for that event, read on the left axis (earlier in the year at the bottom): the last spring freeze and first fall freeze (lows of 32 °F or below), and the first and last highs of 90 °F or more. Lines join consecutive years; a gap means that year had no such day or too little data, which can leave a dot on its own. Dashed lines mark the median dates. Click a dot to open that day; the Data button lists every first and last date by year.', { height: 360 })));
+      + fig('firstLast', () => C2.firstLast(R), `Freeze and 90 °F dates by year`, 'Each dot is one year’s date for that event, read on the left axis (earlier in the year at the bottom): the last spring freeze and first fall freeze (lows of 32 °F or below), and the first and last highs of 90 °F or more. Lines join consecutive years; a gap means that year had no such day or too little data, which can leave a dot on its own. Dashed lines mark the median dates. Click a dot to open that day; the Data button lists every first and last date by year.', { height: 360 })));
     secs.push(...Pages4.recordsExtra());
     UI.page({ nav: 'records', head:head+'<div id="recordProfile"></div>', secs, title: `${M_().id} records` });
     window.ClimateCheck?.mount($('#recordProfile'),R,M_(),[lastDataDay(R)],()=>Data.repoText(M_().id,'daily.csv'),[],{route:UI.link,date:UI.state.contextDate||undefined});
@@ -7902,7 +7932,7 @@ const Pages = (() => {
   function trends() {
     const R = R_(), g = R.grid, P = place(), si = ui.state.season || 0, [sName, months] = SEASONS[si], ny = g.y1 - g.y0 + 1;
     const mid = Math.floor((g.y0 + g.y1) / 2), pp = ui.state.periods || [g.y0, mid, mid + 1, g.y1];
-    const head = pageHead(`Trends at ${esc(M_().id)}`, `Year-to-year series for ${P}, ${R.period[0]} to ${R.period[1]}, with a trend test for each, a comparison of two periods, and a check against the official NWS normals. ${ny < 20 ? `With only ${ny} years loaded, trends are uncertain; load a longer period for firmer results.` : ''}`);
+    const head = pageHead(`Trends`, `Year-to-year series, ${R.period[0]} to ${R.period[1]}, with a trend test for each, a comparison of two periods, and a check against the official NWS normals. ${ny < 20 ? `With only ${ny} years loaded, trends are uncertain; load a longer period for firmer results.` : ''}`);
     const selS = `<label class="tsel">Season <select id="trSeason">${SEASONS.map(([n], k) => `<option value="${k}" ${k === si ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
     const cards = A2.SERIES.filter((s) => !s.cli || g.cli).map((s) => {
       const st = A2.series(R, s.key, months), unitL = C2.unitLabel(s.unit) || s.unit, perDec = C2.cvU(s.unit === 'dd' ? 'dd' : s.unit, st.sen.slope * 10) - (s.unit === 'T' && C.units().temp === 'C' ? C2.cvU('T', 0) : 0);
@@ -7910,7 +7940,7 @@ const Pages = (() => {
       return `<div class="card">${fig(`tr_${s.key}`, () => C2.seriesChart(R, s.key, months), s.label, `Trend ${isNaN(perDec) ? '–' : `${sign(perDec, 2)} ${unitL} per decade`}; Mann-Kendall p = ${isNaN(st.mk.p) ? '–' : st.mk.p.toFixed(3)} (${sig}); mean ${n1(C2.cvU(s.unit === 'dd' ? 'dd' : s.unit, st.mean), 1)} ${unitL}.`, { height: 190 })}</div>`;
     }).join('');
     const secs = [
-      sec('t-stripes', 'Warming stripes', 'Temperature stripes', prose(`Each stripe is one year’s average temperature, blue for cooler and red for warmer than the ${ny}-year mean.`) + fig('stripes', () => C2.stripes(R), `Annual average temperature in ${P}`, 'Years with less than 85% of days recorded are gray.', { height: 120 })),
+      sec('t-stripes', 'Warming stripes', 'Temperature stripes', prose(`Each stripe is one year’s average temperature, blue for cooler and red for warmer than the ${ny}-year mean.`) + fig('stripes', () => C2.stripes(R), `Annual average temperature`, 'Years with less than 85% of days recorded are gray.', { height: 120 })),
       sec('t-series', 'Series and trend tests', `${sName} series`, `<div class="ctl">${selS}</div>` + prose('Each panel shows the yearly values with a Theil-Sen trend line. The Mann-Kendall test asks whether the values rise or fall more consistently than chance would allow; it does not correct for autocorrelation, so treat borderline results with care. Totals and counts are scaled up when a few days are missing; years with less than 85% of days are left out.') + `<div class="cards">${cards}</div>`)];
     const periodHtml = () => {
       const [a, b, c, d] = pp, A = A2.periodClimo(R, a, b), B = A2.periodClimo(R, c, d);
@@ -7946,7 +7976,7 @@ const Pages = (() => {
         return [mn, C.fMeanT(av(t.hi.mean)), C.fMeanT(av(hi)), sign(C.cdT(av(t.hi.mean) - av(hi)), 0), C.fMeanT(av(t.lo.mean)), C.fMeanT(av(lo)), sign(C.cdT(av(t.lo.mean) - av(lo)), 0), C.fP(ix.reduce((s, i) => s + (pr[i] || 0), 0)), C.fP(R.mPrecip[m])]; });
       UI.reg('normalsCompare', () => C2.normalsCompare(R, { hi, lo }));
       box.innerHTML = prose(`The official normals (1991 to 2020 for most stations) against this report’s ${R.period[0]} to ${R.period[1]} averages. Differences mix climate change between the periods with differences in method: normals use the daily maximum and minimum from the climate report, while this report takes them from the hourly METARs, which can miss the true extreme by a degree or so.`)
-        + UI.h.figure('normalsCompare', `Station averages and NWS normals in ${place()}`, 'Solid lines are this report; dashed lines are the NWS daily normals.', { height: 320 })
+        + UI.h.figure('normalsCompare', `Station averages and NWS normals`, 'Solid lines are this report; dashed lines are the NWS daily normals.', { height: 320 })
         + table(['Month', 'High, this report', 'High, NWS normal', 'Difference', 'Low, this report', 'Low, NWS normal', 'Difference', 'Precip., NWS normal', 'Precip., this report'], mDiff);
       UI.mount(box);
     }).catch(() => { const box = $('#normBox'); if (box) box.innerHTML = prose('The NWS normals could not be loaded.'); });
@@ -7956,17 +7986,17 @@ const Pages = (() => {
   function quality() {
     const R = R_(), g = R.grid, P = place(), q = A2.quality(R), meta = M_(), tests = q.tests;
     if (!ui.state.covVar) ui.state.covVar = 'T';
-    const head = pageHead(`Data quality at ${esc(M_().id)}`, `How complete and consistent the ${R.period[0]} to ${R.period[1]} record for ${P} is: coverage by variable, reporting changes, wind homogeneity tests, comparison with neighboring stations, the station’s documented history, and individual values worth a second look.`);
+    const head = pageHead(`Data quality`, `How complete and consistent the ${R.period[0]} to ${R.period[1]} record is: coverage by variable, reporting changes, wind homogeneity tests, comparison with neighboring stations, the station’s documented history, and individual values worth a second look.`);
     const covSel = `<label class="tsel">Variable <select id="covSel">${Object.entries(C2.COV_VARS).map(([k, v]) => `<option value="${k}" ${k === ui.state.covVar ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`;
     UI.reg('coverageVar', () => C2.coverageVar(R, ui.state.covVar));
     const ta = tests.annual, tm = tests.monthly;
     const tline = (name, t, when) => `${name}: ${t.p < 0.05 ? em('likely break') : 'no clear break'}${when ? ` (most likely after ${when})` : ''}, p = ${isNaN(t.p) ? '–' : t.p.toFixed(3)}.`;
     const secs = [
-      sec('q-cov', 'Coverage', 'Coverage', prose('Share of hours in each month with a report of the chosen variable. Click a month for its day-by-day counts.') + UI.h.figure('coverageVar', `Report coverage in ${P}`, 'Green is nearly complete; orange and red mark gaps.', { tools: covSel, height: Math.max(220, 22 * (g.y1 - g.y0 + 1) + 30) })),
+      sec('q-cov', 'Coverage', 'Coverage', prose('Share of hours in each month with a report of the chosen variable. Click a month for its day-by-day counts.') + UI.h.figure('coverageVar', `Report coverage`, 'Green is nearly complete; orange and red mark gaps.', { tools: covSel, height: Math.max(220, 22 * (g.y1 - g.y0 + 1) + 30) })),
       sec('q-report', 'Reporting changes', 'Reporting changes', prose('Changes in how often a station reports calm wind, gusts or peak-wind remarks often mark new equipment, software or siting. Station history entries, when available, are drawn as dashed lines.')
-        + fig('reportingByYear', () => C2.reportingByYear(R, ui.state.homr), `Reporting by year in ${P}`, 'Share of hours that were calm or variable, carried a gust, or carried a peak-wind remark, with the annual average wind speed (right axis).', { height: 320 })),
+        + fig('reportingByYear', () => C2.reportingByYear(R, ui.state.homr), `Reporting by year`, 'Share of hours that were calm or variable, carried a gust, or carried a peak-wind remark, with the annual average wind speed (right axis).', { height: 320 })),
       sec('q-index', 'Wind index', 'Wind index', prose('Each month’s average wind speed as a share of the long-term average for that month. Persistent blocks of blue or red can be real climate variability or a change at the station; neighbors help tell them apart.')
-        + fig('windIndexHeat', () => C2.windIndexHeat(R), `Monthly wind index in ${P}`, '100% is the long-term average for the month. Click a month for its daily report counts.') + fig('annualIndex', () => C2.annualIndex(R), `Annual wind index in ${P}`, 'Average of the monthly indices in each year with at least ten complete months.', { height: 260 })),
+        + fig('windIndexHeat', () => C2.windIndexHeat(R), `Monthly wind index`, '100% is the long-term average for the month. Click a month for its daily report counts.') + fig('annualIndex', () => C2.annualIndex(R), `Annual wind index`, 'Average of the monthly indices in each year with at least ten complete months.', { height: 260 })),
       sec('q-tests', 'Homogeneity tests', 'Homogeneity tests', prose(tline('Pettitt test, annual mean wind', ta.pettitt, ta.pettitt.year), tline('Pettitt test, monthly wind anomalies', tm.pettitt, tm.pettitt.at ? `${C.MON[tm.pettitt.at.m]} ${tm.pettitt.at.y}` : null),
         `Standard normal homogeneity test (SNHT), annual: maximum ${n1(ta.snht.max, 2)} against a 95% critical value of ${n1(ta.snht.crit, 2)}${ta.snht.max > ta.snht.crit ? ` (break likely after ${ta.snht.year})` : ''}. Monthly: ${n1(tm.snht.max, 2)} against ${n1(tm.snht.crit, 2)}${tm.snht.max > tm.snht.crit && tm.snht.at ? ` (break likely after ${C.MON[tm.snht.at.m]} ${tm.snht.at.y})` : ''}.`,
         tline('Pettitt test, share of calm hours', tests.calm.pettitt, tests.calm.pettitt.year),
@@ -8066,7 +8096,7 @@ const Pages = (() => {
     const R = R_(), g = R.grid, P = place(), st = ui.state.ev || { key: 'gust', op: '>=', thr: 50, months: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] };
     const vars = A2.EVENT_VARS.filter((v) => !v.cli || g.cli), def = vars.find((v) => v.key === st.key) || vars[0];
     const ul = C2.unitLabel(def.unit);
-    const head = pageHead(`Event Catalog at ${esc(M_().id)}`, `Find every day in ${R.period[0]} to ${R.period[1]} that meets a condition, see how often it happens by year and month, and open any day.`);
+    const head = pageHead(`Event Catalog`, `Find every day in ${R.period[0]} to ${R.period[1]} that meets a condition, see how often it happens by year and month, and open any day.`);
     const form = `<div class="ctl evform"><span class="muted">Presets</span>${PRESETS.filter((p) => vars.some((v) => v.key === p[1])).map((p, k) => `<button type="button" class="tbtn" data-preset="${k}">${p[0]}</button>`).join('')}</div>
       <div class="ctl evform"><label class="tsel">Variable <select id="evVar">${vars.map((v) => `<option value="${v.key}" ${v.key === def.key ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
       <label class="tsel">Condition <select id="evOp"><option value=">=" ${st.op === '>=' ? 'selected' : ''}>at least</option><option value="<=" ${st.op === '<=' ? 'selected' : ''}>at most</option></select></label>
@@ -8192,7 +8222,7 @@ const Pages = (() => {
     UI.reg('exTemp', () => C2.histogram(tLab.filter((_, i) => keepT[i]), [...hT].map((v) => (nT ? v / nT * 100 : 0)).filter((_, i) => keepT[i]), [...hTa].map((v) => v / nTa * 100).filter((_, i) => keepT[i]), 'Matching hours', 'All hours', 'Temperature'));
     UI.reg('exWind', () => C2.histogram(wLab, [...hW].map((v) => (nW ? v / nW * 100 : 0)), [...hWa].map((v) => v / nWa * 100), 'Matching hours', 'All hours', 'Wind speed'));
     UI.reg('exHeat', () => C2.monthHourHeat(mh.map((r, m) => Array.from(r, (v, k) => (mhn[m][k] ? v / mhn[m][k] : NaN))), 'Share of hours matching'));
-    const head = pageHead(`Explore conditional climatology at ${esc(M_().id)}`, 'Filter the hourly record by month, hour, precipitation, wind, temperature, sky or flight category, then see the wind rose, distributions and timing of just those hours.');
+    const head = pageHead(`Explore conditional climatology`, 'Filter the hourly record by month, hour, precipitation, wind, temperature, sky or flight category, then see the wind rose, distributions and timing of just those hours.');
     const body = form + prose(`${em(total.toLocaleString())} hours match, ${em(C.fPct(total / Math.max(1, base), 1))} of all reported hours (${(total / Math.max(1, g.y1 - g.y0 + 1)).toFixed(0)} hours per year).`)
       + `<div class="two">${UI.h.figure('exRose', 'Wind rose for matching hours', 'Share of matching hours by direction and speed.', { height: 360 })}${UI.h.figure('exHeat', 'When matching hours happen', 'Share of all hours in each month and hour that match.', { height: 330 })}</div>`
       + `<div class="two">${UI.h.figure('exTemp', 'Temperature distribution', 'Matching hours against all hours.', { height: 280 })}${UI.h.figure('exWind', 'Wind speed distribution', 'Matching hours against all hours.', { height: 280 })}</div>`;
@@ -8216,7 +8246,7 @@ const Pages = (() => {
   function wind1min() {
     const R = R_(), g = R.grid, P = place(), meta = M_(), y0 = Math.max(2000, g.y0);
     const s = ui.state.om || { y: g.y1, m: 0 };
-    const head = pageHead(`1-minute wind at ${esc(meta.id)}`, `ASOS stations record wind every minute. Compared with the single 2-minute average in each hourly METAR, the 1-minute record gives true hourly means, the variability within each hour, and gust factors. Pick a month to load (about 44,000 rows; the ASOS 1-minute archive starts in 2000 and does not include AWOS).`);
+    const head = pageHead(`1-minute wind`, `ASOS stations record wind every minute. Compared with the single 2-minute average in each hourly METAR, the 1-minute record gives true hourly means, the variability within each hour, and gust factors. Pick a month to load (about 44,000 rows; the ASOS 1-minute archive starts in 2000 and does not include AWOS).`);
     const yrs = []; for (let y = g.y1; y >= y0; y--) yrs.push(y);
     const body = `<div class="ctl"><label class="tsel">Year <select id="omY">${yrs.map((y) => `<option ${y === s.y ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
       <label class="tsel">Month <select id="omM">${C.MONTHS.map((mn, m) => `<option value="${m}" ${m === s.m ? 'selected' : ''}>${mn}</option>`).join('')}</select></label>
@@ -8487,6 +8517,27 @@ const Pages = (() => {
       paint([...by.values()]);
     }).catch(()=>{});
   }
+  /* ---------- "How unusual is this?", shared by the day, month, year, 30-day and Now pages ---------- */
+  function unusual(host, R, days, mode, opt = {}) {
+    if (!host || !window.Unusual) return Promise.resolve(null);
+    const meta = M_(), N0 = opt.N0 || stationNormals(R), doy = (m, d) => (m === 1 && d === 29 ? 58 : C.doyOf(m, d));
+    return Unusual.mount(host, R, meta, days, mode, { loadedOnly: UI.state.settings.ranks === 'loaded', precip: A2.records(R).precipArr,
+      until: Data.ymdOf(Data.dayNum(OfficialCalendar.today(meta.tz)) - 1), normal: (m, d) => (N0.hi[doy(m, d)] + N0.lo[doy(m, d)]) / 2,
+      link: UI.historyLink, fmt: { t: (v, dec) => (dec ? C.fMeanT(v) : C.fT(v)), p: (v) => C.fP(v, 2), snow: (v) => C.fP(v, 1) }, ...opt })
+      .catch((e) => { console.error(e); host.hidden = true; return null; });
+  }
+  /** How a period is named in the panel, and the page its years link to. A period still under way is compared through the same date. */
+  function unusualNames(st, days) {
+    const g = G_(), md = (d) => `${C.MONTHS[g.dayM[d]]} ${g.dayD[d]}`, a = days[0], b = days.at(-1);
+    const whole = b + 1 >= g.nDays ? false : g.dayM[b + 1] !== g.dayM[b];
+    const ym = (span, y) => { const x = new Date(span[1] * 864e5); return `h/${y}/${x.getUTCMonth() + 1}`; };
+    if (st.view === 'month') { const mn = C.MONTHS[st.month]; return { noun: whole ? mn : `${mn} 1 to ${g.dayD[b]}`, these: `${mn} ${st.year}${whole ? '' : ' so far'}`, path: ym }; }
+    if (st.view === 'year') {
+      const kind = { calendar: 'year', water: 'water year', season: 'snow season' }[st.mode], done = whole && days.length >= 365;
+      return { noun: done ? kind : `${md(a)} to ${md(b)}`, these: `this ${kind}${done ? '' : ' so far'}`, path: (span, y) => basisRoute(st.mode, y) };
+    }
+    return { noun: `${md(a)} to ${md(b)}`, these: 'these 30 days', path: ym };
+  }
   function graphs(opts = {}) {
     const R = R_(), g = R.grid, D = R.daily, P = place(), meta = M_(), rec = A2.records(R), X = A2.dailyX(R);
     const lastD = lastDataDay(R);
@@ -8552,7 +8603,7 @@ const Pages = (() => {
       ['Wet days',wetDays,days.filter(d=>X.thunderH[d]>0).length+' thunderstorm days'],
       ['Daily records',recs.length,'set or tied against graph reference']
     ].filter(Boolean);
-    const statsHtml=`<section class="wstats" id="periodStats"><h2 class="wstats-h">Weather statistics and extremes · ${title}${days.length && days.at(-1)===lastD && st.view!=="last30"?" through "+shortDate(lastD):""}</h2>
+    const statsHtml=Unusual.box+`<section class="wstats" id="periodStats"><h2 class="wstats-h">Weather statistics and extremes · ${title}${days.length && days.at(-1)===lastD && st.view!=="last30"?" through "+shortDate(lastD):""}</h2>
       <table class="periodTable"><thead><tr><th>Measure</th><th>Observed</th><th>Normal</th><th>Rank and percentile</th></tr></thead>
       <tbody>${rows.map(([label,v,n,k])=>`<tr><th scope="row">${label}</th><td>${v}</td><td>${n}</td><td data-rank="${k}">…</td></tr>`).join('')}</tbody>
       <tbody class="peaks">${extremes.map(([label,v,when])=>`<tr><th scope="row">${label}</th><td>${v}</td><td colspan="2">${when}</td></tr>`).join('')}</tbody></table>
@@ -8570,7 +8621,7 @@ const Pages = (() => {
       ${st.view === 'year' ? `<span class="seg">${Object.entries(MODES).map(([k, v]) => `<button type="button" class="tbtn ${st.mode === k ? 'on' : ''}" data-gm="${k}">${v.label}</button>`).join('')}</span>` : ''}
       ${recordMenu}<label class="tsel">Normals <select id="gNorm"><option value="station" ${st.norm === 'station' ? 'selected' : ''}>This record’s averages</option><option value="nws" ${st.norm === 'nws' ? 'selected' : ''}>NWS 1991–2020 normals</option></select></label>
       <span class="muted" id="gNote">${st.norm === 'nws' && !R._nws ? 'Loading NWS normals' : ''}</span></div>`;
-    const head=pageHead(`Weather history at ${esc(meta.id)} · ${title}`);
+    const head=pageHead(title[0].toUpperCase()+title.slice(1));
     UI.reg('cliTemp', () => C2.cliTemp(R, days, N0, recs, graph));
     if(st.view==='month'&&g.cli)UI.reg('monthSnow',()=>Charts4.monthSnow(R,st.year,st.month,recs));
     UI.reg('cliDep', () => C2.cliDeparture(R, days, N0));
@@ -8626,6 +8677,7 @@ const Pages = (() => {
       threshold.querySelector('summary').after(counts);
       mountThresholds(R,meta,st,days);
     }};
+    unusual($('[data-unusual]'),R,days,st.view==='last30'?'rolling':st.view,{N0,...unusualNames(st,days)});
     HistoryRanks.mount($('#periodStats'),R,meta,days,st.view==='last30'?'rolling':st.view,
       UI.state.settings.ranks==='loaded',rec.precipArr,Data.ymdOf(Data.dayNum(OfficialCalendar.today(meta.tz))-1));
     const recordSelect=$('#gRecords');
@@ -8744,7 +8796,7 @@ const Pages = (() => {
     const sc = st.sort != null ? st.sort : 12;
     UI.reg('tbCol', () => (st.z ? C2.tableColumn(T.years.map((y, i) => ({ y, v: zOf(sc, T.cells[i][sc].v) })), `Standardized anomaly (z), ${cols[sc]}`, 'raw', (z) => zColor(z) || '#c7cfd5')
       : C2.tableColumn(T.years.map((y, i) => ({ y, v: T.cells[i][sc].v })), `${v.label}${v.agg === 'count' && !v.fixed ? ` ${fmtThr(v, thr)}` : ''}, ${cols[sc]}`, v.unit === 'days' ? 'raw' : v.unit, null)));
-    const head = pageHead(`Monthly tables for ${esc(meta.id)}`, 'Every month of every year for one variable, in the style of the NWS NOWData monthly summaries. Cells are shaded by where they fall among all years for that month; select a column heading to rank the years, or a value to open that month.');
+    const head = pageHead(`Monthly tables`, 'Every month of every year for one variable, in the style of the NWS NOWData monthly summaries. Cells are shaded by where they fall among all years for that month; select a column heading to rank the years, or a value to open that month.');
     const thrInput = v.agg === 'count' && !v.fixed ? `<label class="tsel">Threshold <input id="tbThr" type="number" step="any" class="yr-in" value="${+C2.cvU(v.unit, thr).toFixed(v.unit==='T'?0:2)}"> ${unitL}</label>` : '';
     const body = `<div class="ctl"><label class="tsel">Variable <select id="tbVar">${vars.map((x) => `<option value="${x.key}" ${x.key === v.key ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>${thrInput}
       <button type="button" class="tbtn" id="tbGo">Show</button><span class="seg"><button type="button" class="tbtn ${st.z ? '' : 'on'}" data-z="0">Values</button><button type="button" class="tbtn ${st.z ? 'on' : ''}" data-z="1">Standardized anomalies (z)</button></span><button type="button" class="tbtn" id="tbCsv">CSV</button></div>`
@@ -8763,7 +8815,7 @@ const Pages = (() => {
   const fromThr = (v, x) => (v.unit === 'T' ? fromDisp('T', x) : v.unit === 'P' ? fromDisp('P', x) : x);
   const mix2 = (a, b, t) => { const p = (h) => parseInt(h.slice(1), 16), A = p(a), B = p(b), ch = (s3) => Math.round(((A >> s3) & 255) * (1 - t) + ((B >> s3) & 255) * t); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
 
-  return { yearExtraSections, month, historyYear, historyMonth, historyDay, records, trends, quality, events, explore, wind1min, compare, graphs, tables, zoomMonth, parseHomr, accumulation, monthlyTable, TABLE_VARS, stationNormals, basisRoute, periodNote, state: ui.state };
+  return { yearExtraSections, month, historyYear, historyMonth, historyDay, records, trends, quality, events, explore, wind1min, compare, graphs, tables, zoomMonth, parseHomr, accumulation, monthlyTable, TABLE_VARS, stationNormals, basisRoute, periodNote, unusual, unusualNames, state: ui.state };
 })();
 
 /* ---------------------------------------------------------------------------
@@ -9038,7 +9090,7 @@ const Pages3 = (() => {
   }
   function extremes() {
     const meta=M_(), known=Data.Stations.get(meta.id), center={...known,...meta};
-    UI.page({nav:'extremes', head:pageHead('Regional observation extremes', 'Airport observations within a selected distance of '+esc(meta.id)+'.'),
+    UI.page({nav:'extremes', head:pageHead('Regional observation extremes', 'Airport observations within the distance you select.'),
       body:'<p class="pnote"><a href="#/national">Weather leaderboard</a></p><div id="regionalExtremes">'+RegionalExtremes.html()+'</div>',title:meta.id+' regional observation extremes'});
     if(!Number.isFinite(+center.lat)||!Number.isFinite(+center.lon)){
       $('#regionalExtremes').textContent='Coordinates are unavailable for this station.';return;
@@ -9050,7 +9102,7 @@ const Pages3 = (() => {
       link:id=>UI.openLink(id)});
   }
   function now() {
-    const R=R_(),meta=M_(),head=pageHead(`${esc(meta.id)} · ${UI.place()}`);
+    const R=R_(),meta=M_(),head='<h1 class="sr">Now</h1>';
     const place=Data.Stations.get(meta.id);
     const src={sid:meta.iemId||place?.sid||meta.id};
     const source=StationLive.reports([src],Data.getText).then(r=>r.rows.get(src.sid)||[]);
@@ -9073,15 +9125,19 @@ const Pages3 = (() => {
     };
     const intl=place&&place.country!=='US';
     const recap={obs:[],recent:[],forecast:[]};
+    const lastD=lastDataDay(R), last30=Array.from({length:Math.min(30,lastD+1)},(_,i)=>lastD-Math.min(30,lastD+1)+1+i);
     const secs=[
       sec('nw-obs','Conditions','Current conditions',`<div id="nowObs" aria-live="polite">Loading latest observation…</div><div id="nowAlerts"></div><div class="now-jumps"><a href="#nw-near" data-scroll>Surface &amp; radar</a>${intl?'<a href="#nw-fc" data-scroll>Forecast</a>':'<a href="#nw-afd" data-scroll>NWS discussion</a><a href="#nw-sat" data-scroll>Satellite</a>'}<a href="${UI.openLink(meta.id,'graphs')}">Full climate history</a></div>`),
       sec('nw-today','Today so far','Today so far',`<div id="nowToday" class="now-range" aria-live="polite">Loading today’s observations…</div>`),
+      {id:'nw-unusual',nav:'How unusual?',html:Unusual.box},
       sec('nw-afd','NWS discussion','NWS Area Forecast Discussion',NowProducts.afd),
       sec('nw-fc',intl?'Forecast':'Timeline',intl?'Local forecast':'Observed → Forecast',`<div id="nowFc">Loading forecast…</div>`),
       sec('nw-near','Surface & radar','Surface observations and radar',`<div id="liveNearby"><label class="tsel">Radius <select id="liveRadius">${[25,50,100,250,500].map(n=>`<option value="${n}" ${n===50?'selected':''}>${n} miles</option>`).join('')}</select></label><button class="tbtn" id="loadNearby" type="button">Show map</button><div id="liveNearbyData" aria-live="polite"></div></div>`),
       sec('nw-sat','Satellite','Satellite imagery',NowProducts.sat)
     ];
     UI.page({nav:'now',head,secs:intl?secs.filter(x=>!['nw-afd','nw-sat'].includes(x.id)):secs,title:`${meta.id} now`});
+    Pages.unusual($('[data-unusual]'),R,last30,'rolling',{...Pages.unusualNames({view:'last30'},last30),label:'How unusual are the last 30 days?',values:true,extra:`<p class="un-more"><a href="${UI.link('graphs')}">See the last 30 days</a></p>`})
+      .then(r=>{if(!r&&$('#nw-unusual'))$('#nw-unusual').hidden=true;});
     if(!intl)NowProducts.satellite($('#nowSat'),meta);
     const afd=$('#nowAfd');
     const box=$('#nowObs'),today=$('#nowToday');
@@ -9309,13 +9365,14 @@ const Pages3 = (() => {
       const pad = 12, h0 = Math.max(0, sel.h0 - pad), h1 = Math.min(g.nH - 1, Math.min(sel.h1, sel.h0 + 24 * 12) + pad);
       UI.reg('evMeteo', () => C3.meteogram(R, h0, h1, sel.h0, sel.h1));
       detail = `<div class="evhead"><span class="evtag" style="--c:${T(sel.type).color}">${T(sel.type).label}</span> <b>${esc(when(sel))}</b> <span class="muted">ranked ${sel.rank} of ${sel.of} ${T(sel.type).label.toLowerCase()}s in the record</span></div>`
+        + stormUnusual(all, sel, (e) => `<a href="${UI.link('storms')}?story=${encodeURIComponent(storyKey(e))}">${esc(when(e))}</a>`)
         + tiles([['Key measure', esc(metric(sel)), ''], ['Peak gust', C.fS(sel.peakGust, 0), isNaN(sel.maxWind) ? '' : `strongest hourly wind ${C.fS(sel.maxWind)}`], ['Lowest pressure', isNaN(sel.minSlp) ? '–' : `${sel.minSlp.toFixed(1)} mb`, ''], ['Precipitation', C.fP(sel.precip, 2), sel.snowH ? `${sel.snowH} h of snow, ${sel.rainH} h of rain` : ''],
           ['Temperature range', `${C.fT(sel.tmin)} to ${C.fT(sel.tmax)}`, ''], ['Days', `${dayLink(sel.d0, shortDate(g, sel.d0))}${sel.d1 !== sel.d0 ? ` to ${dayLink(sel.d1, shortDate(g, sel.d1))}` : ''}`, 'open the day pages for raw METARs']])
         + `<p class="pnav"><a href="${UI.link(`region/${g.dayY[sel.d0]}/${g.dayM[sel.d0] + 1}/${g.dayD[sel.d0]}${sel.d1 > sel.d0 ? `/${Math.min(7, sel.d1 - sel.d0 + 1)}` : ''}`)}">See this event across the region ▸</a></p>`
         + '<p><a href="' + UI.link('region?archive=1') + '">Find NWS alerts and text by date</a></p>'
         + UI.h.figure('evMeteo', 'Storyline', 'Hour by hour through the event (shaded) and the 12 hours either side: temperature and dew point, wind with gusts and direction arrows, sea-level pressure, and precipitation by type with visibility.', { height: 480 });
     }
-    const head = pageHead(`Event Catalog at ${esc(meta.id)}`, `Every significant weather event in ${R.period[0]} to ${R.period[1]} at ${P}, found automatically in the hourly reports: windstorms, snowstorms (with blizzard checks), ice storms, heavy rain, heat waves, cold outbreaks and dense fog. Each has a ranked severity and an hour-by-hour storyline.`);
+    const head = pageHead(`Event Catalog`, `Every significant weather event in ${R.period[0]} to ${R.period[1]}, found automatically in the hourly reports: windstorms, snowstorms (with blizzard checks), ice storms, heavy rain, heat waves, cold outbreaks and dense fog. Each has a ranked severity and an hour-by-hour storyline.`);
     UI.reg('evYear', () => C3.eventsByYear(evs, years));
     UI.reg('evMonth', () => C3.eventsByMonth(evs, years.length));
     const secs = [
@@ -9338,6 +9395,14 @@ const Pages3 = (() => {
     $$('[data-ev]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); ui.state.evSel = +a.dataset.ev; storms(); const el = document.getElementById('ev-detail'); if (el) el.scrollIntoView(); }));
   }
 
+  /** Storms of the same type at least as severe, before and after this one. */
+  function stormUnusual(all, sel, link) {
+    const g = R_().grid, s = Unusual.storm(all, sel), lab = A3.EVENT_TYPES.find((t) => t.key === sel.type).label.toLowerCase();
+    const head = sel.rank === 1 ? `Most severe ${lab} in ${g.y1 - g.y0 + 1} years` : `${ord(sel.rank)}-most severe of ${sel.of} ${lab}s in ${g.y1 - g.y0 + 1} years`;
+    const rows = sel.rank === 1 ? [] : [['Last as severe', s.before ? link(s.before) : `None earlier, back to ${g.y0}`], ['Next as severe', s.after ? link(s.after) : 'None since']];
+    return `<section class="unusual" data-level="${sel.rank <= 3 ? 'rare' : sel.rank / sel.of <= 0.1 ? 'unusual' : 'ordinary'}"><p class="un-k">How unusual is this?</p><h3>${esc(head)}</h3>${rows.length ? `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}</section>`;
+  }
+
   /* ======================= Calendar ======================= */
   function calendar() {
     const R = R_(), g = R.grid, meta = M_();
@@ -9348,7 +9413,7 @@ const Pages3 = (() => {
     const [lo, hi, fmt] = built.legendRange, grad = (kind, a, b) => `<div class="grad"><span>${a}</span><i style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map((x) => C3.seqColor(kind, x)).join(',')})"></i><span>${b}</span></div>`;
     const kind = def.div || def.unit === 'T' || def.unit === 'U' ? 'temp' : def.seq || 'wind';
     const years = []; for (let y = g.y1; y >= g.y0; y--) years.push(y);
-    const head = pageHead(`Climate calendar for ${esc(meta.id)}`, 'Every day of the record on one grid, one row per year, so streaks, seasons, extremes and gaps stand out at a glance. Below it, an hour-by-hour fingerprint of any single year against the average.');
+    const head = pageHead(`Climate calendar`, 'Every day of the record on one grid, one row per year, so streaks, seasons, extremes and gaps stand out at a glance. Below it, an hour-by-hour fingerprint of any single year against the average.');
     const body = `<div class="ctl"><label class="tsel">Variable <select id="calVar">${vars.map((v) => `<option value="${v.key}" ${v.key === def.key ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label></div>`
       + grad(kind, fmt(lo), fmt(hi)) + UI.h.figure('calGrid', `${def.label}, every day of the record`, 'Each cell is one day; click it to open that day. Blank cells have no complete record.', { height: built.height })
       + `<h2 class="sub2">Hourly fingerprint</h2>` + prose('Each cell is one hour of the chosen year, colored by how far its temperature was from the average for that hour and date. Warm and cold spells, sea breezes and inversions show up as streaks and bands.')
@@ -9366,7 +9431,7 @@ const Pages3 = (() => {
     const o = ui.state.wr || (ui.state.wr = { hub: 100, anem: 10, alpha: 0.143, vr: 11.5, density: true, view: 'cf' });
     const W = A3.windResource(R, { hub: o.hub, anem: o.anem, alpha: o.alpha, vr: o.vr, density: o.density });
     const v = (x) => `${x.toFixed(2)} m/s`;
-    const head = pageHead(`Wind resource at ${esc(meta.id)}`, `A screening-level wind resource assessment from ${P}’s own anemometer: speed distribution and Weibull fit, power density, an estimate at hub height, gross capacity factor from a generic power curve, the 12×24 pattern, year-to-year variability, and where the energy comes from by direction.`);
+    const head = pageHead(`Wind resource`, `A screening-level wind resource assessment from the station’s own anemometer: speed distribution and Weibull fit, power density, an estimate at hub height, gross capacity factor from a generic power curve, the 12×24 pattern, year-to-year variability, and where the energy comes from by direction.`);
     const ctl = `<div class="ctl wrctl"><label class="tsel">Hub height <input id="wrHub" type="number" class="yr-in" value="${o.hub}"> m</label><label class="tsel">Anemometer height <input id="wrAnem" type="number" class="yr-in" value="${o.anem}"> m</label>
       <label class="tsel">Shear exponent <select id="wrAlpha">${ALPHAS.map(([a, t]) => `<option value="${a}" ${Math.abs(a - o.alpha) < 1e-6 ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="tsel">Power curve <select id="wrPc">${A3.TURBINES.map((t) => `<option value="${t.vr}" ${t.vr === o.vr ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
@@ -9412,7 +9477,7 @@ const Pages3 = (() => {
     const yearDays = wk.monthly.reduce((a, m) => a + (m.p50 || 0), 0), best = C.argmax(wk.monthly.map((m) => m.p50)), worst = C.argmin(wk.monthly.map((m) => m.p50));
     const startLabel = `${C.MONTHS[st.start[0]]} ${st.start[1]}`;
     const finish = (days) => { if (isNaN(days)) return '–'; const t = new Date(Date.UTC(2001, st.start[0], st.start[1] + Math.round(days) - 1)); return `${C.MON[t.getUTCMonth()]} ${t.getUTCDate()}`; };
-    const head = pageHead(`Work windows at ${esc(meta.id)}`, `How often the weather at ${P} allows a given job, by month and hour, what usually stops work, and how long a campaign that needs a set number of good days takes when started on a given date. Each of the ${R.period[1] - R.period[0] + 1} years of the record is replayed in turn.`);
+    const head = pageHead(`Work windows`, `How often the weather allows a given job, by month and hour, what usually stops work, and how long a campaign that needs a set number of good days takes when started on a given date. Each of the ${R.period[1] - R.period[0] + 1} years of the record is replayed in turn.`);
     const num = (id, val, step = 'any') => `<input id="${id}" type="number" step="${step}" class="yr-in" value="${val}">`;
     const ctl = `<div class="ctl wkctl"><label class="tsel">Preset <select id="wkPreset">${A3.PRESETS.map((p) => `<option value="${p.key}" ${p.key === st.preset ? 'selected' : ''}>${p.label}</option>`).join('')}<option value="custom" ${st.preset === 'custom' ? 'selected' : ''}>Custom</option></select></label></div>
       <div class="ctl wkctl"><label class="tsel">Work height ${num('wkH', st.height)} m</label><label class="tsel">Shear exponent ${num('wkA', st.alpha)}</label>
@@ -9517,7 +9582,7 @@ const Pages4 = (() => {
     if (!s2.features) s2.features = Object.fromEntries(A4.ANALOG_FEATURES.map((f) => [f.key, f.on])); if (!s2.window) s2.window = 30;
     save('an');
     const [Y, Mo, Dd] = s2.date.split('-').map(Number), d = Data.dayIndex(g, Y, Mo - 1, Dd);
-    const head = pageHead(`Analog days at ${esc(meta.id)}`, 'Pick a day and the measures that matter to you, and find the days in the record most like it. Then see what usually came next.');
+    const head = pageHead(`Analog days`, 'Pick a day and the measures that matter to you, and find the days in the record most like it. Then see what usually came next.');
     const maxD = `${g.dayY[lastD]}-${String(g.dayM[lastD] + 1).padStart(2, '0')}-${String(g.dayD[lastD]).padStart(2, '0')}`;
     const ctl = `<div class="ctl"><label class="tsel">Day <input type="date" id="anDate" value="${s2.date}" min="${g.y0}-01-02" max="${maxD}"></label>
       <label class="tsel">Time of year <select id="anWin">${[[7, 'within a week'], [15, 'within 2 weeks'], [30, 'within a month'], [60, 'within 2 months'], [365, 'any time of year']].map(([w, t]) => `<option value="${w}" ${w === s2.window ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
@@ -9569,7 +9634,7 @@ const Pages4 = (() => {
   function region() {
     if (new URLSearchParams(location.hash.split('?')[1] || '').get('archive') === '1') {
       const meta = M_();
-      UI.page({ nav:'region', head:pageHead('NWS archive at '+esc(meta.id), 'Find past alerts or search what the local forecast office wrote.')+regionTabs('archive'), body:NwsSearch.panel(meta, UI.state.route.args.length >= 3 ? UI.state.contextDate : null, UI.state.contextLength), title:meta.id+' NWS archive' });
+      UI.page({ nav:'region', head:pageHead('NWS archive', 'Find past alerts or search what the local forecast office wrote.')+regionTabs('archive'), body:NwsSearch.panel(meta, UI.state.route.args.length >= 3 ? UI.state.contextDate : null, UI.state.contextLength), title:meta.id+' NWS archive' });
       const archivePanel = $('[data-nws-search]'); if (archivePanel) archivePanel.open = true;
       NwsSearch.mount(document,meta);
       return;
@@ -9584,7 +9649,7 @@ const Pages4 = (() => {
 
   async function regionClimate(s2) {
     const R = R_(), meta = M_(), y1 = Math.min(R.period[1], new Date().getFullYear() - 1), y0 = y1 - s2.years + 1, def = REGION_STATS.find((x) => x.key === s2.stat) || REGION_STATS[0];
-    const head = pageHead(`Region around ${esc(meta.id)}`, `Every ASOS and AWOS station within ${distTxt(s2.km)} of ${UI.place()}, on one map and ranked side by side, from IEM’s daily summaries for ${y0} to ${y1}. Click a station to open it or add it to a comparison.`) + regionTabs('climate');
+    const head = pageHead('Regional climate', `Every ASOS and AWOS station within ${distTxt(s2.km)}, on one map and ranked side by side, from IEM’s daily summaries for ${y0} to ${y1}. Click a station to open it or add it to a comparison.`) + regionTabs('climate');
     const ctl = `<div class="ctl"><label class="tsel">Statistic <select id="rgStat">${REGION_STATS.map((x) => `<option value="${x.key}" ${x.key === def.key ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
       <label class="tsel">Years <select id="rgYears">${[5, 10, 20, 30].map((n) => `<option ${n === s2.years ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${radiusSel(s2.km)}</div>`;
     UI.page({ nav: 'region', head, body: ctl + `<div id="rgOut">${UI.h.pbar(0, 'Finding stations')}</div>`, title: `${meta.id} region` }); save('rg');
@@ -9920,7 +9985,7 @@ const Pages4 = (() => {
     const when = nDays === 1 ? dayText(d0n) : `${dayText(d0n, new Date(d0n * 864e5).getUTCFullYear() !== new Date((d0n + nDays - 1) * 864e5).getUTCFullYear())} to ${dayText(d0n + nDays - 1)}`;
     const route = (n, len = nDays) => { const dt = new Date(n * 864e5); return `region/${dt.getUTCFullYear()}/${dt.getUTCMonth() + 1}/${dt.getUTCDate()}${len > 1 ? `/${len}` : ''}`; };
     const di = Data.dayIndex(g, y, m, dd), inRec = di >= 0 && di < g.nDays;
-    const head = pageHead(`${when} across the region`, `Daily reports within ${distTxt(s2.km)} of ${UI.place()}, with ranks for nearby stations.`) + regionTabs('event')
+    const head = pageHead(`${when} across the region`, `Daily reports within ${distTxt(s2.km)}, with ranks for nearby stations.`) + regionTabs('event')
       + `<p class="pnav"><a href="${UI.link(route(d0n - nDays))}">◀ ${nDays === 1 ? dayText(d0n - 1, false) : `Previous ${nDays} days`}</a>${inRec ? `<a href="${UI.link(`h/${y}/${m + 1}/${dd}`)}">${dayText(d0n, false)} at ${esc(meta.id)}</a>` : ''}${d0n + nDays <= todayN ? `<a href="${UI.link(route(d0n + nDays))}">${nDays === 1 ? dayText(d0n + 1, false) : `Next ${nDays} days`} ▶</a>` : ''}</p>`;
     const ctl = `<div class="ctl"><label class="tsel">Length <select id="evLen">${[1, 2, 3, 4, 5, 7].map((n) => `<option value="${n}" ${n === nDays ? 'selected' : ''}>${n} day${n > 1 ? 's' : ''}</option>`).join('')}</select></label>
       <label class="tsel">Measure <select id="evStat">${EV_STATS.map((x) => `<option value="${x.key}" ${x.key === def.key ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>${radiusSel(s2.km)}</div>`;
@@ -10046,7 +10111,7 @@ const Pages4 = (() => {
   /* ======================= long record (GHCN-Daily) ======================= */
   async function longrec() {
     const R = R_(), meta = M_(), s2 = S('lr', () => ({ id: '' })); save('lr');
-    const head = pageHead(`Long record for ${esc(meta.id)}`, 'The official daily record of highs, lows, precipitation and snowfall from NOAA’s Global Historical Climatology Network (GHCN-Daily), which at many airports reaches back to the late 1800s, much further than the hourly reports. Daily statistics here use that consistent record end to end.');
+    const head = pageHead(`Long record`, 'The official daily record of highs, lows, precipitation and snowfall from NOAA’s Global Historical Climatology Network (GHCN-Daily), which at many airports reaches back to the late 1800s, much further than the hourly reports. Daily statistics here use that consistent record end to end.');
     UI.page({ nav: 'longrec', head, body: `<div id="lrOut">${prose('Loading the GHCN-Daily record…')}</div>`, title: `${meta.id} long record` });
     const res = await Data.fetchGhcnd(meta, null, s2.id || null).catch((e) => ({ rows: null, error: e.message }));
     const out = $('#lrOut'); if (!out) return;
@@ -10358,7 +10423,7 @@ const UI = (() => {
     if (S.summer.length) parts.push(`the summers are ${C.listJoin(S.summer)}`);
     if (S.winter.length) parts.push(`the winters are ${C.listJoin(S.winter)}`);
     if (S.year.length) parts.push(`it is ${C.listJoin(S.year)} year round`);
-    if (parts.length) sentences.push(`In ${P}, ${parts.length > 2 ? parts.slice(0, -1).join('; ') + '; and ' + parts[parts.length - 1] : parts.join(', and ')}.`);
+    if (parts.length) { const all = parts.length > 2 ? parts.slice(0, -1).join('; ') + '; and ' + parts[parts.length - 1] : parts.join(', and '); sentences.push(`${all[0].toUpperCase()}${all.slice(1)}.`); }
     if (R.temp) sentences.push(`Temperatures usually run from ${em(C.fT(R.temp.rangeLo))} to ${em(C.fT(R.temp.rangeHi))} over the year, rarely below ${em(C.fT(R.temp.rareLo))} or above ${em(C.fT(R.temp.rareHi))}.`);
     // highlights
     const hl = [];
@@ -10375,7 +10440,7 @@ const UI = (() => {
     hl.push(['Shortest day', C.doyLabel(R.sun.shortest.doy), `${C.fHM(R.sun.shortest.day)} of daylight; longest ${C.doyLabel(R.sun.longest.doy)}`]);
 
     return `<header class="station">
-      <h1 class="st-id">${C.esc(m.name || m.id || 'Imported station')}${m.state && m.name !== m.id ? `, ${C.esc(m.state)}` : ''} climate</h1>
+      <h1 class="st-id">Climate through the year</h1>
       <p class="lede">${sentences.join(' ')}</p>
       <div class="hl">${hl.map(([k, v, x]) => `<div class="hl-i"><div class="hl-k">${k}</div><div class="hl-v">${v}</div><div class="hl-x">${x}</div></div>`).join('')}</div>
       ${figure('glance', 'The year at a glance', 'Select a day to see that date in every year.', { height: 290 })}
@@ -10701,13 +10766,21 @@ const UI = (() => {
   }
   function contextBar(nav) {
     const today = OfficialCalendar.today(state.meta.tz), date = state.contextDate || today;
-    const {active,tabs}=primaryNav(nav);
+    const {active,tabs}=primaryNav(nav), m = state.meta, years = (state.R?.period || periodOf()).join('–');
+    const name = C.esc(m.name && m.name !== m.id ? m.name + (m.state ? ', ' + m.state : '') : m.id);
     return `<div class="context-bar" role="group" aria-label="Station and date">
-      <div class="context-pickers"><button type="button" class="context-station" data-palette="station" aria-label="Change station, currently ${C.esc(state.meta.id)}">${C.esc(state.meta.id)} · Change station</button>
+      <div class="context-pickers"><button type="button" class="context-station" data-palette="station"${m.full && m.full !== m.name ? ` title="${C.esc(m.full)}"` : ''} aria-label="Change station, currently ${name}, ${C.esc(m.id)}"><b>${name}</b><small>${m.name && m.name !== m.id ? C.esc(m.id) + ' · ' : ''}Change station</small></button>
+      <button type="button" class="context-more" data-context-more aria-expanded="false" aria-controls="stationPanel" aria-label="${name}, ${C.esc(m.id)}. Station, years and saved views"><b>${name}</b><small>${m.name && m.name !== m.id ? C.esc(m.id) + ' · ' : ''}${years} <span aria-hidden="true">▾</span></small></button>
       <input id="contextDate" type="date" aria-label="Jump to a date" value="${date}" min="${FULL_FROM}-01-01" max="${today}" required>
       <button type="button" data-context-today title="Clear the selected date and return to current weather">Today</button></div>
       <nav class="context-views sc-primary" aria-label="Station sections">${tabs.map(([k,label,href])=>`<a href="${C.esc(href)}"${active===k?' aria-current="page"':''}>${label}</a>`).join('')}</nav>
     </div>`;
+  }
+  /** The station panel on phones and tablets hangs from the bar, wherever the bar is when it opens. */
+  function stationPanel(open) {
+    const panel = $('#stationPanel'), bar = $('.context-bar'); if (!panel || !bar) return;
+    panel.classList.toggle('open', open); $('[data-context-more]').setAttribute('aria-expanded', open);
+    if (open) panel.style.setProperty('--top', `${Math.max(0, bar.getBoundingClientRect().bottom)}px`);
   }
   function changeContextDate(input) {
     const day = input.value, today = OfficialCalendar.today(state.meta.tz);
@@ -10743,16 +10816,17 @@ const UI = (() => {
       ${grp('Storms &amp; events', active==='events'||active==='storms', `${L('events','Event catalog')}<a href="events/library.html">Event library</a><a href="stories/">Storm replays</a><a href="storm1993/">March 1993 replay</a><a href="events/?station=${encodeURIComponent(m.id)}">Discover events</a>`)}
       ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
       ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join(''))).join('')}
-      <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a>${L('analogs','Analog days')}</div>
+      <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a>${L('analogs','Analog days')}<a href="#/national">Weather leaderboard</a><a data-hourly="${C.esc(m.id)}" href="?hourly=${encodeURIComponent(m.id)}">Hourly climate</a></div>
       <div class="nvg"><a href="visitors/">Visitor map by country</a></div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
     </nav>`;
   }
-  /** Identity and tools shown at the top of every station page. */
+  /** Data years, saving and sources. In a row on wide screens; behind the station name in the bar on phones and tablets. */
   function stationHead(active) {
     const m = state.meta, [a, b] = state.R.period, fav = isFav(m.id), pinned=savedViews().some(v=>v.href===location.hash);
-    return `<div class="shead"><div class="shead-id"><a href="${link('now')}" class="snav-code">${C.esc(m.id)}</a><span class="snav-name"${m.full && m.full !== m.name ? ` title="${C.esc(m.full)}"` : ''}>${C.esc(m.name || '')}${m.state && m.name !== m.id ? `, ${C.esc(m.state)}` : ''}</span></div>
+    return `<div class="shead" id="stationPanel">
       <div class="shead-tools">
+        <span class="shead-small"><button type="button" class="tbtn" data-palette="station">Change station</button><button type="button" class="tbtn" data-context-today>Go to today</button></span>
         <details class="conf per"><summary title="Change the archive years used for statistics">Data years: ${a}–${b}</summary><div class="conf-p">
           <form class="per-form" id="perForm"><label>First year<input id="y0" type="number" min="1900" max="${new Date().getFullYear()}" step="1" value="${a}"></label><label>Last year<input id="y1" type="number" min="1900" max="${new Date().getFullYear()}" step="1" value="${b}"></label>
             <button class="primary" type="submit">Apply</button><button type="button" class="tbtn" id="perFull">Whole record</button></form>
@@ -10969,16 +11043,15 @@ const UI = (() => {
     if (nav==='events'||nav==='storms') eventLink.setAttribute('aria-current','page'); else eventLink.removeAttribute('aria-current');
     const qcNote = nav != null && state.R?.grid && !state.R.grid._qcDone
       ? `<p class="caveat"><strong>Quality checks off:</strong> charts and statistics may include suspect readings. <a href="${link('quality')}">Data quality</a></p>` : '';
-    const quickExtremes = ['now','region'].includes(nav) ? `<div class="subtabs sc-quick-extremes"><a href="${link('extremes')}">Regional extremes · Now &amp; last 24 hours</a><a href="#/national">Weather leaderboard</a><a data-hourly="${state.meta?.id}" href="?hourly=${state.meta?.id}">Hourly climate</a><a href="events/?station=${encodeURIComponent(state.meta?.id)}">Custom events</a></div>` : '';
-    const exploreNext = nav != null && (isHistory(nav) || ['now','region','events','storms','y','records','extremes'].includes(nav)) ? `<nav class="subtabs context-related" aria-label="Related views">${primaryNav(nav).tabs.filter(([k])=>k!=='now'&&k!==primaryNav(nav).active).map(([,label,href])=>`<a href="${C.esc(href)}">${label}</a>`).join('')}${!['extremes','now','region'].includes(nav)?`<a href="${link('extremes')}">Regional extremes</a>`:''}</nav>` : '';
+    const exploreNext = nav != null && (isHistory(nav) || ['now','region','events','storms','y','records','extremes'].includes(nav)) ? `<nav class="subtabs context-related" aria-label="Related views">${primaryNav(nav).tabs.filter(([k])=>k!=='now'&&k!==primaryNav(nav).active).map(([,label,href])=>`<a class="in-tabbar" href="${C.esc(href)}">${label}</a>`).join('')}${nav!=='extremes'?`<a href="${link('extremes')}">Regional extremes</a>`:''}${['now','region'].includes(nav)?`<a href="#/national">Weather leaderboard</a><a data-hourly="${state.meta?.id}" href="?hourly=${state.meta?.id}">Hourly climate</a>`:''}</nav>` : '';
     const inner = secs
       ? `<div class="layout"><nav class="toc" aria-label="Sections"><ol>${secs.map((x) => `<li><a href="#${x.id}" data-scroll>${x.nav}</a></li>`).join('')}</ol>
          <div class="toc-foot"><button type="button" class="linkbtn" id="permalink">Copy link to this page</button></div></nav>
          <div class="sections">${secs.map((x, i) => (x.fold && !secs[i - 1]?.fold ? foldBar(secs) : '') + `<section class="sec${x.fold ? ' fold' : ''}" id="${x.id}">${x.fold ? foldHtml(x) : x.html}</section>`).join('')}</div></div>`
       : `<div class="pagebody">${body}</div>`;
     rep.innerHTML = nav != null
-      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${head}${quickExtremes}${Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
-         <div id="navSheet" class="sheet" hidden><div class="sheet-box" role="dialog" aria-label="All pages"><div class="sheet-h"><span><b>${C.esc(state.meta.id)}</b> all pages</span><button type="button" class="tbtn" data-sheet-close>Close</button></div>${navTree(nav,true)}</div></div>`
+      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${head}${Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
+         <div id="navSheet" class="sheet" hidden><div class="sheet-box" role="dialog" aria-label="All pages"><div class="sheet-h"><b>All pages</b><button type="button" class="tbtn" data-sheet-close>Close</button></div>${navTree(nav,true)}</div></div>`
       : head + inner;
     show(null); rep.hidden = false; document.body.classList.add('has-report');
     linkHistory(rep,nav);
@@ -11078,7 +11151,7 @@ const UI = (() => {
     return entry;
   }
   /** Someone reading or using the page chooses when it changes; otherwise it updates by itself. */
-  const stageBusy = () => window.scrollY > 200 || !!state.detail || !!document.querySelector('dialog[open], #navSheet:not([hidden]), #report details.per[open]') || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+  const stageBusy = () => window.scrollY > 200 || !!state.detail || !!document.querySelector('dialog[open], #navSheet:not([hidden]), #stationPanel.open, #report details.per[open]') || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
   function applyFill() { if (!state.fill?.res) return; state.fill.apply = true; rerender(); }
   function stageText(busy) {
     const f = state.fill, [a, b] = state.R.period, p = f?.last;
@@ -11667,6 +11740,9 @@ const UI = (() => {
       if(remove){changeView(remove.dataset.removeView,false);return}
       const star = e.target.closest('[data-star]'); if (star) { toggleFav(star.dataset.star); return; }
       const un = e.target.closest('[data-unfav]'); if (un) { e.preventDefault(); toggleFav(un.dataset.unfav); return; }
+      const more = e.target.closest('[data-context-more]'), panel = $('#stationPanel');
+      if (more) { stationPanel(!panel.classList.contains('open')); return; }
+      if (panel?.classList.contains('open') && (!e.target.closest('#stationPanel') || e.target.closest('#stationPanel [data-palette]'))) stationPanel(false);
       const sheet = $('#navSheet');
       if (e.target.closest('[data-more]')) { if (sheet) sheet.hidden = false; return; }
       if (sheet && !sheet.hidden && (e.target.closest('[data-sheet-close]') || e.target === sheet || e.target.closest('.sheet a') || e.target.closest('.sheet [data-palette]'))) sheet.hidden = true;
@@ -11687,6 +11763,7 @@ const UI = (() => {
       const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
       if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); openPalette(); }
       else if (e.key === 'Escape' && !$('#palette').hidden) closePalette();
+      else if (e.key === 'Escape' && $('#stationPanel.open')) { stationPanel(false); $('[data-context-more]').focus(); }
     });
     $('#palIn').addEventListener('input', (e) => renderPalette(e.target.value));
     $('#palIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = $('#palList a'); if (a) { e.preventDefault(); go(a.getAttribute('href')); } } });
@@ -11709,6 +11786,8 @@ const UI = (() => {
     document.addEventListener('click', (e) => { if (!e.target.closest('details.nav-g, details.conf')) $$(OPEN_SEL).forEach((o) => { o.open = false; }); });
     const refit = () => $$(OPEN_SEL).forEach((o) => fitPanel(o));
     window.addEventListener('scroll', refit, { passive: true }); window.addEventListener('resize', refit);
+    const repin = () => { if ($('#stationPanel.open')) stationPanel(true); };
+    window.addEventListener('scroll', repin, { passive: true }); window.addEventListener('resize', repin);
     document.addEventListener('click', (e) => {
       const b2 = e.target.closest('[data-basis]'); if (!b2) return;
       e.preventDefault(); e.stopPropagation(); state.settings.basis = b2.dataset.basis; saveSettings();
@@ -11783,7 +11862,7 @@ const UI = (() => {
     route();
   }
 
-  return { compareCatalog: () => ({ near: nearPlace, favs: favs(), recents: recents() }), init, state, contextLink, contextView, openDetail, renderReport, rerender, page, reg, link, compareLink, go, dayHash, toast, download, place, route, ensureStation, stationNav, redrawFigure, mount, openPalette, openLink, FULL_FROM, isHistory, historyNow, historyOptions, getState, setState, climOpt, saveSettings, unitTable, alignTable,
+  return { compareCatalog: () => ({ near: nearPlace, favs: favs(), recents: recents() }), init, state, contextLink, contextView, openDetail, renderReport, rerender, page, reg, link, historyLink, compareLink, go, dayHash, toast, download, place, route, ensureStation, stationNav, redrawFigure, mount, openPalette, openLink, FULL_FROM, isHistory, historyNow, historyOptions, getState, setState, climOpt, saveSettings, unitTable, alignTable,
     h: { figure, monthTable, spanCard, em, strip, scaleLegend, M, pbar } };
 })();
 
