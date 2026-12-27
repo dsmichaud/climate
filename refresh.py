@@ -210,6 +210,17 @@ def split_years(csv_text):
     return {y: '\n'.join(v) + '\n' for y, v in out.items()}
 
 
+def read_text(path):
+    """Read a stored data file, compressed or not ('' when absent)."""
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            return f.read()
+    if os.path.exists(path + '.gz'):
+        with gzip.open(path + '.gz', 'rt', encoding='utf-8') as f:
+            return f.read()
+    return ''
+
+
 def write_text(path, s, gz=False):
     """Write a data file; with gz=True it is stored compressed as path + '.gz' (the service serves it transparently)."""
     if gz:
@@ -399,6 +410,68 @@ def oni():
     return out
 
 
+def screen_daily(data, years, read_year, limit=15, wind_gap=8):
+    """Correct IEM daily highs and lows that the station's own hourly reports rule out.
+
+    Extremes often fall between hourly reports, so only values more than `limit` degrees beyond every report from
+    10 PM the evening before to 2 AM the day after give way to that day's hourly extreme, on days with reports in at
+    least 18 hours. A low `wind_gap` or more beyond that equals the day's peak wind code goes too: PK WND 21028 (210
+    degrees at 28 kt) also reads as a 6-hour minimum of -2.8 C. The site applies the same rule.
+    Returns the corrected text and rows of (day, field, published, used)."""
+    seen = {}   # day -> [low, high, hours, early low, early high, late low, late high, peak winds]
+    inf = float('inf')
+    for y in years:
+        lines = iter((read_year(y) or '').splitlines())
+        head = next(lines, '').split(',')
+        if 'valid' not in head or 'tmpf' not in head:
+            continue
+        iv, it = head.index('valid'), head.index('tmpf')
+        ip = head.index('peak_wind_gust') if 'peak_wind_gust' in head else None
+        for line in lines:
+            f = line.split(',')
+            try:
+                day, hour = f[iv][:10], int(f[iv][11:13])
+            except (ValueError, IndexError):
+                continue
+            r = seen.setdefault(day, [inf, -inf, set(), inf, -inf, inf, -inf, set()])
+            try:
+                if ip is not None:
+                    r[7].add(round(float(f[ip])))
+            except (ValueError, IndexError):
+                pass
+            try:
+                v = float(f[it])
+            except (ValueError, IndexError):
+                continue
+            r[0] = min(r[0], v); r[1] = max(r[1], v); r[2].add(hour)
+            if hour < 2:
+                r[3] = min(r[3], v); r[4] = max(r[4], v)
+            elif hour >= 22:
+                r[5] = min(r[5], v); r[6] = max(r[6], v)
+    out, changed = [], []
+    lines = data.splitlines()
+    head = lines[0].split(',')
+    iday, ihi, ilo = head.index('day'), head.index('max_temp_f'), head.index('min_temp_f')
+    for line in lines[1:]:
+        f = line.split(',')
+        r = seen.get(f[iday]) if len(f) > max(iday, ihi, ilo) else None
+        if r and len(r[2]) >= 18:
+            day = dt.date.fromisoformat(f[iday])
+            before, after = seen.get(str(day - dt.timedelta(days=1))), seen.get(str(day + dt.timedelta(days=1)))
+            low = min(r[0], before[5] if before else inf, after[3] if after else inf)
+            high = max(r[1], before[6] if before else -inf, after[4] if after else -inf)
+            for i, name, beyond, used in ((ihi, 'high', lambda v: v - high, r[1]), (ilo, 'low', lambda v: low - v, r[0])):
+                try:
+                    v = float(f[i])
+                except ValueError:
+                    continue
+                wind = name == 'low' and beyond(v) >= wind_gap and any(abs(abs(v - 32) - .18 * kt) < .06 for kt in r[7])
+                if beyond(v) > limit or wind:
+                    changed.append((f[iday], name, f[i], used)); f[i] = str(used)
+        out.append(','.join(f))
+    return '\n'.join([lines[0], *out]) + '\n', changed
+
+
 def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, stop=None):
     """Download or refresh one station. line: 'KCON' or 'KCON 1960'. Adds the station to idx['stations'] and returns its entry.
 
@@ -531,9 +604,12 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
                         '&var=max_temp_f,min_temp_f,precip_in,snow_in,snowd_in&format=csv', stop=stop)
             if not data.startswith('station,day,') or len(data.strip().splitlines()) < 2:
                 raise ValueError('empty daily summaries')
-            files['fullDaily'] = True
+            data, changed = screen_daily(data, years, lambda y: read_text(ypath(y)))
+            write_text(os.path.join(sdir, 'daily-corrected.csv'), 'day,field,published,used\n' + ''.join('%s,%s,%s,%s\n' % c for c in changed), False)
+            log(f'  daily: {len(changed)} extreme(s) ruled out by the hourly reports')
+            files['fullDaily'] = files['dailyScreened'] = True
             return data
-        extra('daily', 'daily.csv', 12 if files.get('fullDaily') else 0, full_daily)
+        extra('daily', 'daily.csv', 12 if files.get('fullDaily') and files.get('dailyScreened') else 0, full_daily)
     if icao == 'KPSM':
         from pease import extremes
         def pease_reports():

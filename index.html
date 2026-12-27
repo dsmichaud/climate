@@ -2632,14 +2632,32 @@ const DailyEvidence = (() => {
   function temperatures(g,D,meta,asOf=OfficialCalendar.today(meta.tz)){
     const keys=Array.from(g.dayY,(y,d)=>OfficialCalendar.date(y,g.dayM[d],g.dayD[d]));
     const rows=keys.map(k=>g.officialDaily?.get(k));
+    // Highs and lows often fall between hourly reports, and the METAR 6-hour and 24-hour groups carry them, so
+    // a daily value beyond the hourly ones is normal. In 202,690 such groups at ten airports none beyond 15° was
+    // real. Set an IEM daily value aside only past that, or when a low is a misread peak wind: Pease's 27° on
+    // July 13, 2014 is wind 210° at 28 kt, "21028", which also codes a 6-hour minimum of -2.8°C.
+    // refresh.py applies the same rule to the published archive.
+    const LIMIT=15, WIND_GAP=8;
+    const contradicted=(d,v,seen,sign)=>{
+      if(!finite(v)||!finite(seen))return false; // seen is NaN unless the day is well sampled
+      let edge=seen;
+      if(g.T)for(let h=Math.max(0,d*24-2);h<Math.min(g.T.length,d*24+26);h++)if(sign*(g.T[h]-edge)>0)edge=g.T[h];
+      const gap=sign*(v-edge);
+      if(gap>LIMIT)return true;
+      return sign===-1&&gap>=WIND_GAP&&!!g.PK&&Array.from(g.PK.subarray(d*24,d*24+24)).some(mph=>{
+        const kt=Math.round(mph/1.150779);return Math.abs(Math.abs(v-32)-.18*kt)<.06;
+      });
+    };
     const resolve=(field,hourly,sign)=>{
       const result=new Float64Array(g.nDays).fill(NaN), source=new Uint8Array(g.nDays);
-      const candidates=d=>[rows[d]?.[field],g.iemDaily?.[field]?.[d],hourly[d]];
+      const summary=d=>{const v=g.iemDaily?.[field]?.[d];return contradicted(d,v,hourly[d],sign)?NaN:v};
+      const candidates=d=>[rows[d]?.[field],summary(d),hourly[d]];
       const plausible=v=>finite(v)&&v>=(meta.id==="NZSP"?-130:-90)&&v<=140;
       const ref=keys.map((_,d)=>candidates(d).find(plausible));
       for(let d=0;d<g.nDays;d++){
         if(keys[d]>=asOf)continue;
-        const values=candidates(d);
+        const values=candidates(d), dropped=g.iemDaily?.[field]?.[d];
+        if(finite(dropped)&&!finite(values[1])&&g.qc?.length<20000)g.qc.push({kind:'day',i:d,v:sign===1?'daily high':'daily low',val:dropped,reason:'ruled out by the hourly reports around that day'});
         const direct=g.directDaily?.[keys[d]]?.[sign===1?0:1];
         values.push(direct);
         // A covered, quality-checked hourly extreme bounds the daily one.
@@ -4970,17 +4988,22 @@ const Detail = (() => {
   }
   const t = () => C.tU(), sp = () => C.sU(), pu = () => C.pU();
 
+  /* The high and low the charts and records use. Highs and lows often fall between hourly
+     reports and come from the METAR 6-hour and 24-hour groups, so a time is given only when a report reached it. */
+  const dayHigh = (R, s) => (isFinite(R.daily.Tmax[s.d]) ? R.daily.Tmax[s.d] : s.tmax), dayLow = (R, s) => (isFinite(R.daily.Tmin[s.d]) ? R.daily.Tmin[s.d] : s.tmin);
+  const reached = (v, seen, k) => (isNaN(v) || isNaN(seen) ? '' : Math.round(v) === Math.round(seen) ? hhmm(k) : 'between hourly reports');
+
   /* ---------- per-chart builders ---------- */
   const B = {};
   B.temp = (R, sel) => ({
     title: 'Temperature', ...byDays(R, sel, [
-      [`High (${t()})`, (s) => T1(s.tmax)], ['Time of high', (s) => hhmm(s.tmaxH)], [`Low (${t()})`, (s) => T1(s.tmin)], ['Time of low', (s) => hhmm(s.tminH)],
-      [`Mean (${t()})`, (s) => T1(s.tmean)], [`Range (${t()})`, (s) => R1(C.cdT(s.tmax - s.tmin))], [`Perceived high (${t()})`, (s) => T1(s.flmax)],
+      [`High (${t()})`, (s) => T1(dayHigh(R, s))], ['Time of high', (s) => reached(dayHigh(R, s), s.tmax, s.tmaxH)], [`Low (${t()})`, (s) => T1(dayLow(R, s))], ['Time of low', (s) => reached(dayLow(R, s), s.tmin, s.tminH)],
+      [`Mean (${t()})`, (s) => T1(s.tmean)], [`Range (${t()})`, (s) => R1(C.cdT(dayHigh(R, s) - dayLow(R, s)))], [`Perceived high (${t()})`, (s) => T1(s.flmax)],
       [`Perceived low (${t()})`, (s) => T1(s.flmin)], ['Hours reported', (s) => s.tn]])
   });
   B.glance = (R, sel) => ({
     title: 'Day summary', ...byDays(R, sel, [
-      [`High (${t()})`, (s) => T1(s.tmax)], [`Low (${t()})`, (s) => T1(s.tmin)], [`Avg dew point (${t()})`, (s) => T1(s.tdmean)],
+      [`High (${t()})`, (s) => T1(dayHigh(R, s))], [`Low (${t()})`, (s) => T1(dayLow(R, s))], [`Avg dew point (${t()})`, (s) => T1(s.tdmean)],
       ['Sky cover (%)', (s) => pct(s.cover)], [`Precipitation (${pu()})`, (s) => P2(s.ptot)], ['Type', (s) => s.type],
       [`Avg wind (${sp()})`, (s) => S1(s.wmean)], ['Muggy hours', (s) => s.dewH[3] + s.dewH[4] + s.dewH[5]],
       ...(R.grid.cli ? [[`Snowfall (${pu()})`, (s) => P2(s.cliSnow)], [`Snow depth (${pu()})`, (s) => P2(s.cliDepth)]] : [])])
@@ -11407,6 +11430,8 @@ const UI = (() => {
     state.detail.out = out;
     const P = place(), cell = (v) => (v == null || (typeof v === 'number' && isNaN(v)) ? '–' : typeof v === 'number' ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : C.esc(v));
     const g = state.R.grid, hiDate = sel.highlight != null ? `${g.dayY[sel.highlight]}-${String(g.dayM[sel.highlight] + 1).padStart(2, '0')}-${String(g.dayD[sel.highlight]).padStart(2, '0')}` : null;
+    // a row for one day opens that day's page
+    const rowHead = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v), d = m ? Data.dayIndex(g, +m[1], +m[2] - 1, +m[3]) : -1; return d >= 0 && d < g.nDays ? `<a href="${dayHash(d)}">${C.esc(v)}</a>` : C.esc(v); };
     const stepWord = kind === 'month' || kind === 'yearMonth' ? 'month' : kind === 'monthHour' ? 'hour' : 'day';
     const win = (kind === 'day' || kind === 'cell') && !out.fixedWindow
       ? `<label class="tsel">Days <select id="dWin">${[[0, 'This date only'], [3, '±3 days'], [7, '±7 days (chart window)'], [15, '±15 days']].map(([v, t]) => `<option value="${v}" ${+sel.window === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '';
@@ -11416,7 +11441,7 @@ const UI = (() => {
         ${win}<span class="day-n">${out.rows.length} row${out.rows.length === 1 ? '' : 's'}</span><button type="button" class="tbtn" id="dCsv">CSV</button></div>
       <div class="day-body">${out.intro ? `<p>${C.esc(out.intro)}</p>` : ''}
         <div class="dt-wrap"><table class="dt day-t"><thead><tr>${out.cols.map((c) => `<th scope="col">${C.esc(c)}</th>`).join('')}</tr></thead>
-        <tbody>${out.rows.map((r) => `<tr${hiDate && r[0] === hiDate ? ' class="hi"' : ''}>${r.map((v, j) => (j === 0 ? `<th scope="row">${C.esc(v)}</th>` : `<td>${cell(v)}</td>`)).join('')}</tr>`).join('')}</tbody>
+        <tbody>${out.rows.map((r) => `<tr${hiDate && r[0] === hiDate ? ' class="hi"' : ''}>${r.map((v, j) => (j === 0 ? `<th scope="row">${rowHead(v)}</th>` : `<td>${cell(v)}</td>`)).join('')}</tr>`).join('')}</tbody>
         ${out.avg ? `<tfoot><tr>${out.avg.map((v, j) => (j === 0 ? `<th scope="row">${v}</th>` : `<td>${cell(v === '' ? null : v)}</td>`)).join('')}</tr></tfoot>` : ''}</table></div>
         <p class="cap">${out.note ? C.esc(out.note) + ' ' : ''}Station ${C.esc(state.meta.id)}, ${P}. Use the arrow keys to step through ${stepWord}s.</p></div>`;
     $('#dayClose').addEventListener('click', closeDay);

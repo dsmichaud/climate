@@ -10,7 +10,19 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
-## Staged station loading — on branch claude/modest-wozniak-26yoef, not deployed
+## False daily extremes and dated tables
+
+Reported by the user on Dec 27: Pease's record low for July 13 read 27°F (2014) while the table opened from the line showed nothing near it. The line used IEM's daily summary and the table used hourly reports.
+
+- Cause: the 1:58 PM METAR ends `PK WND 21028/31 SLP131 T03040183 21028`. The repeated peak wind (210° at 28 kt) also reads as a 6-hour minimum of −2.8°C, or 27.0°F. The older 40° neighbor-day check missed it by about a degree.
+- The user asked that highs and lows between hourly readings, carried in METAR remarks, be respected. In 202,690 valid 6-hour groups at ten airports (NOAA ISD, seven years) 315 were 5° or more beyond the hourly reports, 19 were 10° or more, and the 7 at 15° or more were errors.
+- Rule: on days with at least 18 hours, an IEM daily value goes only when it is more than 15° beyond every report from 10 PM the evening before to 2 AM the day after, or when a low at least 8° beyond equals that day's peak wind code. NOAA daily values and Pease 24-hour METAR extremes are untouched. The hourly extreme takes its place.
+- `DailyEvidence.temperatures` applies it in the browser and lists it under Data quality. `screen_daily` in `refresh.py` applies it to the published `daily.csv`, which also feeds the History record index, Seasonal milestones and event search. Originals go to `data/ID/daily-corrected.csv`. Keep the two rules in step.
+- Since 1991 it corrects 6 values at KPSM, 4 KPWM (including 118°F), 7 KALB, 15 KMHT and 5 KBOS. July 13 at Pease is now 55°F in 1999 in both views.
+- Tables opened from a chart use the chart's daily highs and lows, say when an extreme fell between hourly reports, and link each date to its day page.
+- Open: smaller misreads, such as 3–8° lows matching a peak wind code, are left alone because real lows match by chance.
+
+## Staged station loading
 
 Requested by the user on Dec 27. Now, Climate, month, Last 30 days and Region pages first load the 30 complete years behind the normals plus the current year (1996–2026), then read older years in the background. `staged-load.js` decides the first stage. Records, tables, trends, events, analogs and dated history still wait for the whole record, joining the background download if one is running.
 
@@ -19,7 +31,7 @@ Requested by the user on Dec 27. Now, Climate, month, Last 30 days and Region pa
 - `refresh.py` now publishes `emptyYears` in `data/index.json`, so browsers do not ask IEM again for years the nightly build found empty (KSFM 43, KDEN 9, KPSM 3). Takes effect after the first build from main. Without the field the app behaves as before.
 - Evidence: local browser, live archive data, IEM simulated as returning no data. First content KBOS 10.2 s to 4.1 s and KPSM 8.1 s to 4.0 s, one run each. The full record finishes about 1 s later than before. Checked automatic update, scrolled reader, joining from Records, switching station, failed background load with retry, and a custom period. All Node test files pass, including `tests/test-staged-load.cjs`.
 - Not checked: real IEM downloads for stations outside the nightly archive, real phones, and live NWS panels during the background load.
-- Next: user review of the branch, then merge and confirm `emptyYears` in the deployed index.
+- The user reviewed the branch and approved merging to main on Dec 27. Confirm `emptyYears` in the deployed index.
 
 ## Verified baseline
 
