@@ -22,7 +22,7 @@ The same `index.html` runs three ways:
 
 ## New in 3.0
 
-- **Whole record by default.** A station opens on every year it has. The period button on each station page narrows it to a range of years, or returns to the whole record.
+- **Whole record by default.** A station opens on every year it has. The period button on each station page narrows it to a range of years, or returns to the whole record. On Now, Climate, month, Last 30 days and Region pages the recent years behind the normals appear first, and the older years load in the background.
 - **Faster, steadier downloads.** IEM accepts one request at a time from an address, so hourly data are now requested in ten-year blocks, one after another, and the app waits when IEM is busy instead of failing. A 79-year record loads in about 75 seconds the first time. A progress bar shows the percentage, the years done and the time left.
 - **ERA5 check works for long records.** Each decade is kept as it arrives and the app waits out Open-Meteo's per-minute allowance, so a load never starts over.
 - **Region by distance.** The Region page finds every station within 50 to 400 km from a built-in station list. No state needs to be typed, and neighboring states and Canada are included.
@@ -147,6 +147,7 @@ Atlas 14, the Oceanic Niño Index, the Drought Monitor and SPC reports cannot be
 - **Sky cover:** ceilometers do not see cloud above about 12,000 ft, so clear-sky shares, sunshine and solar energy lean high.
 - **Sunshine estimate:** from sky cover, using Haurwitz clear sky with a Kasten-Czeplak cloud reduction.
 - **UTCI:** the official polynomial, with mean radiant temperature from ASHRAE 55 SolarCal.
+- **Daily extremes:** highs and lows between hourly reports are kept. An IEM daily value more than 15°F beyond every nearby hourly report, or a low that is a misread peak wind code, gives way to the hourly extreme.
 - **Return periods:** GEV and Gumbel fits by L-moments with bootstrap bands, and a trend-aware maximum-likelihood GEV.
 - **Trends:** Mann-Kendall tests with Theil-Sen slopes.
 - **Drought index:** gamma fits to 3- and 12-month totals for each calendar month.

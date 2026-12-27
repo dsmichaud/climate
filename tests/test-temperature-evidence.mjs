@@ -83,3 +83,30 @@ assert.equal(out.Tmax[0],67);
 assert.equal(out.Tmin[1],33.08);
 assert.equal(out.Tmin[2],32);
 assert.deepEqual([...out.lowSource],[2,4,3]);
+
+// IEM daily extremes. Between-report highs and lows stay; a peak wind read as a minimum does not.
+function oneDay({hi,lo,temps,peak=NaN,extra={}}){
+  const grid={dayY:[2014,2014,2014],dayM:[6,6,6],dayD:[12,13,14],nDays:3,qc:[],
+    iemDaily:{tmax:[NaN,hi,NaN],tmin:[NaN,lo,NaN]},T:new Float32Array(72).fill(NaN),PK:new Float32Array(72).fill(NaN)};
+  temps.forEach((t,h)=>{grid.T[24+h]=t});
+  Object.entries(extra).forEach(([h,t])=>{grid.T[h]=t});
+  grid.PK[24+14]=peak*1.150779;
+  const D={Tmax:[NaN,Math.max(...temps),NaN],Tmin:[NaN,Math.min(...temps),NaN]};
+  evidence.temperatures(grid,D,{},'2026-12-27');
+  return {hi:D.Tmax[1],lo:D.Tmin[1],flags:grid.qc.map(f=>[f.v,f.val])};
+}
+const warm=Array(24).fill(70);warm[5]=66.38;warm[14]=86.72;
+const pease=oneDay({hi:87.08,lo:26.96,temps:warm,peak:28});
+assert.ok(Math.abs(pease.lo-66.38)<.01);assert.equal(pease.hi,87.08);
+assert.deepEqual(pease.flags,[['daily low',26.96]]);
+const flat=Array(24).fill(70);
+assert.deepEqual(oneDay({hi:84,lo:56,temps:flat}),{hi:84,lo:56,flags:[]});
+assert.deepEqual(oneDay({hi:85,lo:55,temps:flat}),{hi:85,lo:55,flags:[]});
+assert.equal(oneDay({hi:70,lo:54,temps:flat}).lo,70);
+assert.equal(oneDay({hi:118,lo:70,temps:flat}).hi,70);
+// A front just after midnight supports the low. A smaller gap counts only with the wind code.
+assert.equal(oneDay({hi:70,lo:45,temps:flat,extra:{48:46}}).lo,45);
+const cool=Array(24).fill(38.3);
+assert.equal(oneDay({hi:40,lo:26.42,temps:cool,peak:40}).lo,26.42);
+assert.ok(Math.abs(oneDay({hi:40,lo:26.42,temps:cool,peak:31}).lo-38.3)<.01);
+console.log('PASS: impossible daily extremes yield to hourly reports; between-report extremes stay.');
