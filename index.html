@@ -118,6 +118,18 @@ code { font-family: Consolas, 'SFMono-Regular', monospace; background: var(--sof
 .sec { padding-top: 26px; margin-top: 30px; border-top: 1px solid var(--rule); }
 .sec:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 .sec h2 { font-size: 28px; line-height: 1.15; margin: 0 0 16px; letter-spacing: -.005em; }
+.fold-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 44px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.fold-bar h2 { font-size: 20px; margin: 0; }
+.sec.fold { margin: 0; padding: 0; border-top: 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 70px; }
+.fold > details > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 14px; align-items: center; padding: 12px 4px; cursor: pointer; list-style: none; }
+.fold > details > summary::-webkit-details-marker { display: none; }
+.fold > details > summary::after { content: ''; grid-column: 2; grid-row: 1 / span 2; width: 8px; height: 8px; margin-right: 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
+.fold > details[open] > summary::after { transform: rotate(-135deg); }
+.fold > details > summary h2 { font-size: 19px; margin: 0; }
+.fold > details > summary span { grid-column: 1; font-size: 13px; color: var(--muted); }
+.fold > details > summary:hover h2 { color: var(--blue); }
+.fold > details[open] > summary h2 { font-size: 24px; }
+.fold-b { padding: 6px 0 26px; }
 .sub { font-size: 20px; margin: 34px 0 10px; }
 .prose { max-width: 70ch; }
 .prose p { font: 17px/1.66 var(--text); margin: 0 0 12px; }
@@ -775,6 +787,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./report-audit.js?v=2"></script>
 <script src="./climate-check.js?v=7"></script>
 <script src="./staged-load.js?v=1"></script>
+<script src="./filled-reports.js?v=1"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -2650,7 +2663,7 @@ const DailyEvidence = (() => {
     };
     const resolve=(field,hourly,sign)=>{
       const result=new Float64Array(g.nDays).fill(NaN), source=new Uint8Array(g.nDays);
-      const summary=d=>{const v=g.iemDaily?.[field]?.[d];return contradicted(d,v,hourly[d],sign)?NaN:v};
+      const summary=d=>{const v=g.iemDaily?.[field]?.[d];return contradicted(d,v,hourly[d],sign)||globalThis.FilledReports?.unsupported(g,d,v,sign)?NaN:v};
       const candidates=d=>[rows[d]?.[field],summary(d),hourly[d]];
       const plausible=v=>finite(v)&&v>=(meta.id==="NZSP"?-130:-90)&&v<=140;
       const ref=keys.map((_,d)=>candidates(d).find(plausible));
@@ -2954,6 +2967,10 @@ const Analysis = (() => {
         if (why) { flag('hour', h, name, x, why); arr[h] = NaN; }
       }
     };
+    // IEM decodes a missing temperature or dew point as 0°C in some older reports (filled-reports.js)
+    globalThis.FilledReports?.flagGrid(g).forEach((f, h) => {
+      const arr = g[f]; flag('hour', h, f === 'T' ? 'temperature' : 'dew point', arr[h], 'missing in the original report and filled in as 0°C'); arr[h] = NaN;
+    });
     tempQC(g.T, 'temperature');
     tempQC(g.Td, 'dew point', (h, x) => (!isNaN(g.T[h]) && x > g.T[h] + 1.5 ? 'dew point above the temperature' : null));
     for (let h = 0; h < N; h++) {
@@ -7813,8 +7830,10 @@ const Pages = (() => {
       }
       const rows=full.filter(r=>r.valid?.slice(0,10)===key);
       if (!rows.length) { rawBox.innerHTML = prose('No reports were returned for this day.'); return; }
-      rawBox.innerHTML = prose(`${rows.length} reports, routine and special, in local time.`) + table(['Time', `Temp (${C.tU()})`, 'Direction (degrees)', `Wind (${C.sU()})`, `Gust (${C.sU()})`, 'Vis (mi)', 'Weather', 'METAR'],
-        rows.map((r) => [esc((r.valid || '').slice(11,16)),C.fT(number(r.tmpf)),n1(number(r.drct),0),C.fS(number(r.sknt)*1.150779),C.fS(number(r.gust)*1.150779,0),C.fVis(number(r.vsby),false),esc(r.wxcodes==='M'?'':r.wxcodes),`<code class="metar">${r.metar==='M'?'–':esc(r.metar||'–')}</code>`]),{cls:'metar-t'});
+      // same hour in the checked record: temperature blank beside a 32° dew point means IEM filled in the 32
+      const filled = (r) => { const h = d*24 + Math.round((+r.valid.slice(11,13)*60 + +r.valid.slice(14,16))/60); return number(r.tmpf)===32 && number(r.dwpf)===32 && g.Td[h]===32 && !Number.isFinite(g.T[h]); };
+      rawBox.innerHTML = prose(`${rows.length} reports, routine and special, in local time.`, ...(rows.some(filled) ? ['<strong>Missing temperature:</strong> the original report has a dew point but no temperature. IEM’s copy, including the METAR text, fills the gap with 0°C (32°F), so it is left blank here.'] : [])) + table(['Time', `Temp (${C.tU()})`, 'Direction (degrees)', `Wind (${C.sU()})`, `Gust (${C.sU()})`, 'Vis (mi)', 'Weather', 'METAR'],
+        rows.map((r) => [esc((r.valid || '').slice(11,16)),filled(r)?'–':C.fT(number(r.tmpf)),n1(number(r.drct),0),C.fS(number(r.sknt)*1.150779),C.fS(number(r.gust)*1.150779,0),C.fVis(number(r.vsby),false),esc(r.wxcodes==='M'?'':r.wxcodes),`<code class="metar">${r.metar==='M'?'–':esc(r.metar||'–')}</code>`]),{cls:'metar-t'});
     }).catch((e) => { if(rawBox?.isConnected) rawBox.innerHTML=prose(`The reports could not be loaded: ${esc(e.message)}`); });
     const btn = $('#load1min');
     if (btn) btn.addEventListener('click', async () => {
@@ -10154,7 +10173,7 @@ const Pages4 = (() => {
       const when = (f) => { const d = f.kind === 'hour' ? (f.i / 24) | 0 : f.i; return `<a href="${UI.dayHash(d)}">${A2.ymd(g, d)}${f.kind === 'hour' ? ` ${String(f.i % 24).padStart(2, '0')}:00` : ''}</a>`; };
       const rows = qc.slice().sort((a, b) => (b.kind === 'hour' ? b.i / 24 : b.i) - (a.kind === 'hour' ? a.i / 24 : a.i)).slice(0, 400).map((f) => [when(f), esc(f.v), fmtV(f), esc(f.reason)]);
       out.push(sec('q-qc', 'Values set aside', 'Values set aside by quality checks', prose(qc.length ? `${qc.length.toLocaleString()} values were set aside before any statistic was computed: ${Object.entries(byVar).map(([k, n]) => `${n.toLocaleString()} ${k}`).join(', ')}. They stay in the downloaded data; switch quality checks off in Settings to include them.` : 'No values failed the quality checks.',
-        '<p class="caveat">The checks are deliberately conservative so that real extremes survive: a reading is set aside only if it is physically impossible, more than six robust standard deviations from the usual value for its month and hour, an isolated spike that the hours either side contradict, a gust unsupported by the winds around it, or a snow depth larger than all the snow that fell that season. Rare genuine events can still be caught; check the hourly reports on the day page.</p>') + (rows.length ? table(['When', 'Variable', 'Value', 'Why'], rows) : '')));
+        '<p class="caveat">The checks are deliberately conservative so that real extremes survive: a reading is set aside only if it is physically impossible, more than six robust standard deviations from the usual value for its month and hour, an isolated spike that the hours either side contradict, a missing temperature or dew point that IEM filled in as 0°C, a gust unsupported by the winds around it, or a snow depth larger than all the snow that fell that season. Rare genuine events can still be caught; check the hourly reports on the day page.</p>') + (rows.length ? table(['When', 'Variable', 'Value', 'Why'], rows) : '')));
     }
     const globalQc = UI.state.settings.qc !== false;
     out.push(sec('q-mode', 'Quality mode', 'Quality mode', prose(R.grid._qcDone
@@ -10995,6 +11014,15 @@ const UI = (() => {
     });
     timeLinks.observe(rep,{childList:true,subtree:true});
   }
+  // Specialist sections of the Climate page start closed. What a reader opens stays open in this browser.
+  const FOLD_KEY = 'sc-open-sections';
+  const openFolds = () => { try { return new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]')); } catch (e) { return new Set(); } };
+  function rememberFold(id, open) { const s = openFolds(); if (open) s.add(id); else s.delete(id); try { localStorage.setItem(FOLD_KEY, JSON.stringify([...s])); } catch (e) { /* private browsing */ } }
+  function foldHtml(x) {
+    const m = x.html.match(/^\s*<h2>([\s\S]*?)<\/h2>/);
+    return `<details data-fold="${x.id}"${openFolds().has(x.id) ? ' open' : ''}><summary><h2>${m ? m[1] : x.nav}</h2><span>${x.fold}</span></summary><div class="fold-b">${m ? x.html.slice(m[0].length) : x.html}</div></details>`;
+  }
+  const foldBar = (secs) => { const f = secs.filter((x) => x.fold), all = f.every((x) => openFolds().has(x.id)); return `<div class="fold-bar"><h2>More detail</h2><button type="button" class="tbtn" data-fold-all>${all ? 'Close all' : 'Open all'}</button></div>`; };
   function page({ nav = null, head = '', secs = null, body = '', title = '' }) {
     disposeCharts();
     const rep = $('#report');
@@ -11008,7 +11036,7 @@ const UI = (() => {
     const inner = secs
       ? `<div class="layout"><nav class="toc" aria-label="Sections"><ol>${secs.map((x) => `<li><a href="#${x.id}" data-scroll>${x.nav}</a></li>`).join('')}</ol>
          <div class="toc-foot"><button type="button" class="linkbtn" id="permalink">Copy link to this page</button></div></nav>
-         <div class="sections">${secs.map((x) => `<section class="sec" id="${x.id}">${x.html}</section>`).join('')}</div></div>`
+         <div class="sections">${secs.map((x, i) => (x.fold && !secs[i - 1]?.fold ? foldBar(secs) : '') + `<section class="sec${x.fold ? ' fold' : ''}" id="${x.id}">${x.fold ? foldHtml(x) : x.html}</section>`).join('')}</div></div>`
       : `<div class="pagebody">${body}</div>`;
     rep.innerHTML = nav != null
       ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${head}${quickExtremes}${Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
@@ -11031,10 +11059,19 @@ const UI = (() => {
     });
     if (title) document.title = title;
   }
+  const FOLD_NOTES = {
+    'sec-clouds': 'Clear and cloudy skies through the year', 'sec-sun': 'Daylight, sunrise, sunset and sun angles', 'sec-moon': 'Moonrise, moonset and phases',
+    'sec-humid': 'Dew point and muggy hours', 'sec-heat': 'How hot or cold it feels', 'sec-utci': 'Heat and cold stress outdoors (UTCI)',
+    'sec-press': 'Sea-level pressure and air density', 'sec-vis': 'Low visibility, ceilings and flight categories', 'sec-storms': 'Thunder, fog, freezing rain and rain intensity',
+    'sec-dd': 'Heating and cooling degree days', 'sec-icing': 'Hours with icing weather', 'sec-best': 'Tourism and beach scores',
+    'sec-grow': 'Freeze-free season and growing degree days', 'sec-solar': 'Estimated solar energy through the year', 'sec-data': 'Sources, coverage and definitions'
+  };
   /** The year-round climate page. */
   function renderYear() {
     const extra = Pages.yearExtraSections();
-    const secs = [secTemp(), secClouds(), secPrecip(), secSun(), secMoon(), secHumid(), secWind(), secHeat(), secUtci(), ...extra, Pages4.icingSection(), secBest(), secGrowing(), secSolar(), secData()].filter(Boolean);
+    const all = [secTemp(), secPrecip(), secWind(), secClouds(), secSun(), secMoon(), secHumid(), secHeat(), secUtci(), ...extra, Pages4.icingSection(), secBest(), secGrowing(), secSolar(), secData()].filter(Boolean);
+    // Temperature, precipitation with snow, and wind stay open. Everything else is one tap away, in the same order as before.
+    const secs = all.map((x) => (['sec-temp', 'sec-precip', 'sec-wind'].includes(x.id) ? x : { ...x, fold: FOLD_NOTES[x.id] || 'Show this section' }));
     page({ nav: 'y', head: secSummaryHead(), secs, title: `${state.meta.id} climate, ${state.R.period[0]} to ${state.R.period[1]}` });
   }
   function rerender() { const y = window.scrollY; route().then(() => window.scrollTo({ top: y })); }
@@ -11752,6 +11789,11 @@ const UI = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
     Svc.detect();
     document.addEventListener('click', (e) => { const pal = e.target.closest('[data-palette]'); if (pal) { e.preventDefault(); openPalette(pal.dataset.palette === 'station'); } const d = e.target.closest('.nav-p a'); if (d) { const det = d.closest('details'); if (det) det.open = false; } });
+    document.addEventListener('toggle', (e) => {
+      const d = e.target; if (!d.matches?.('details[data-fold]')) return;
+      rememberFold(d.dataset.fold, d.open);
+      const b = $('[data-fold-all]'); if (b) b.textContent = $$('#report details[data-fold]').every((x) => x.open) ? 'Close all' : 'Open all';
+    }, true);
     document.addEventListener('change', (e) => { if (e.target.matches('select[data-nav]') && e.target.value) go(e.target.value); });
     document.addEventListener('click', (e) => {
       const qc = e.target.closest('[data-qc-station]');
@@ -11761,7 +11803,8 @@ const UI = (() => {
         qc.disabled = true; rerender(); return;
       }
       const t = e.target.closest('[data-open]'); if (t) { e.preventDefault(); if (t.dataset.open === 'settings') $('#settings').showModal(); }
-      const sc = e.target.closest('a[data-scroll]'); if (sc) { e.preventDefault(); const t = document.getElementById(sc.getAttribute('href').slice(1)); if(t?.matches("details"))t.open=true; if (t) t.scrollIntoView({ behavior: 'smooth' }); }
+      const sc = e.target.closest('a[data-scroll]'); if (sc) { e.preventDefault(); const t = document.getElementById(sc.getAttribute('href').slice(1)); if(t?.matches("details"))t.open=true; const fold=t?.querySelector(':scope > details[data-fold]'); if(fold)fold.open=true; if (t) t.scrollIntoView({ behavior: 'smooth' }); }
+      const fa = e.target.closest('[data-fold-all]'); if (fa) { const list = $$('#report details[data-fold]'), open = !list.every((d) => d.open); list.forEach((d) => { d.open = open; }); }
       const b = e.target.closest('.fig .tbtn'); if (b) figAction(b.closest('.fig'), b.dataset.act);
     });
     document.addEventListener('change', (e) => {
@@ -11773,7 +11816,7 @@ const UI = (() => {
         state.utciMode = e.target.value; const y = window.scrollY;
         const sec = $('#sec-utci'); const fresh = secUtci();
         ['utciHourly', 'utciBands'].forEach((k) => { const r = state.charts.get(k); if (r) { r.chart.dispose(); state.charts.delete(k); } });
-        sec.innerHTML = fresh.html; $$('.fig', sec).forEach((f) => state.observer.observe(f)); window.scrollTo({ top: y });
+        sec.innerHTML = foldHtml({ ...fresh, fold: FOLD_NOTES['sec-utci'] }); $('details', sec).open = true; $$('.fig', sec).forEach((f) => state.observer.observe(f)); window.scrollTo({ top: y });
       }
     });
     $('#cancel').addEventListener('click', () => {

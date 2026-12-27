@@ -147,6 +147,7 @@ Atlas 14, the Oceanic Niño Index, the Drought Monitor and SPC reports cannot be
 - **Sky cover:** ceilometers do not see cloud above about 12,000 ft, so clear-sky shares, sunshine and solar energy lean high.
 - **Sunshine estimate:** from sky cover, using Haurwitz clear sky with a Kasten-Czeplak cloud reduction.
 - **UTCI:** the official polynomial, with mean radiant temperature from ASHRAE 55 SolarCal.
+- **Missing values:** IEM decodes a missing temperature or dew point as 0°C in some older reports. Where nearby reports contradict it, the value is left blank and listed under Data quality.
 - **Daily extremes:** highs and lows between hourly reports are kept. An IEM daily value more than 15°F beyond every nearby hourly report, or a low that is a misread peak wind code, gives way to the hourly extreme.
 - **Return periods:** GEV and Gumbel fits by L-moments with bootstrap bands, and a trend-aware maximum-likelihood GEV.
 - **Trends:** Mann-Kendall tests with Theil-Sen slopes.

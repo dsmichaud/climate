@@ -10,6 +10,24 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Missing values decoded as 0°C — on branch claude/modest-wozniak-26yoef, not merged
+
+Reported by the user on Dec 27: PSM's low on June 20, 1952 read 32°F.
+
+- Cause: NOAA's original (ISD 999999-94735) has a dew point of 0.0°C and no temperature. IEM fills the missing one with 0°C, so it reads 32/32. All 50 cases at Pease have a missing temperature in NOAA's file; 48 fall from September 1951 to June 1952, when the file has no temperatures. The reverse, a missing dew point read as 32, is more common (Pease 1948–1951, KSFM 1992, KMLB 1970s–1990s, KCON 1984).
+- Rule in `filled-reports.js`, shared by the page and `clean-reports.cjs`. A value goes only when nearby reports contradict it. Against NOAA originals for 49 station-years at ten airports: temperatures 51 of 51 found and 0 of 236 real ones removed, dew points 961 of 1,139 found and 7 of 5,810 real ones removed.
+- The page checks the loaded hourly record, so years already saved in a browser are covered. Removals are listed under Data quality, and the day page explains a blank beside the raw reports.
+- `refresh.py` cleans stored years once (`reportsChecked` in station.json), logs originals in `data/ID/hourly-corrected.csv`, and drops daily values of 32 that rested on them. The first build from main rechecks every stored year and daily file.
+- Tests: `tests/test-filled-reports.cjs`, `tests/test_screen_daily.py`. The raw-report note was checked with a simulated IEM response because IEM is blocked in the development environment.
+- Open: dew points still missed sit close to a neighboring value, between a drier and a moister one, or more than a day from any other. NOAA's file could supply real dew points for 1951–1952 if wanted.
+
+## Climate page sections — same branch, not merged
+
+Second item of the site review list, after faster loading. The summary, temperature, precipitation with snow, and wind stay open. The other 15 sections close under **More detail** with a one-line description and **Open all**. Opened sections are remembered in the browser. Contents links and summary links open their section. No chart was removed.
+
+- Evidence: KPSM 1991–2026 on a 390 px phone went from 38,531 to 13,552 px, and on desktop from 29,257 to 10,360 px. All 33 charts draw after Open all. Month pages are unchanged.
+- Next on that list: rebuild the home page around Now, Climate, Storms and Compare cards.
+
 ## False daily extremes and dated tables
 
 Reported by the user on Dec 27: Pease's record low for July 13 read 27°F (2014) while the table opened from the line showed nothing near it. The line used IEM's daily summary and the table used hourly reports.
@@ -31,7 +49,7 @@ Requested by the user on Dec 27. Now, Climate, month, Last 30 days and Region pa
 - `refresh.py` now publishes `emptyYears` in `data/index.json`, so browsers do not ask IEM again for years the nightly build found empty (KSFM 43, KDEN 9, KPSM 3). Takes effect after the first build from main. Without the field the app behaves as before.
 - Evidence: local browser, live archive data, IEM simulated as returning no data. First content KBOS 10.2 s to 4.1 s and KPSM 8.1 s to 4.0 s, one run each. The full record finishes about 1 s later than before. Checked automatic update, scrolled reader, joining from Records, switching station, failed background load with retry, and a custom period. All Node test files pass, including `tests/test-staged-load.cjs`.
 - Not checked: real IEM downloads for stations outside the nightly archive, real phones, and live NWS panels during the background load.
-- The user reviewed the branch and approved merging to main on Dec 27. Confirm `emptyYears` in the deployed index.
+- The user reviewed the branch and approved merging to main on Dec 27. The [deployment](https://github.com/dsmichaud/climate/actions/runs/52109479016) succeeded and the live index carries `emptyYears` for all 19 stations.
 
 ## Verified baseline
 
