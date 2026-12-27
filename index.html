@@ -181,6 +181,25 @@ code { font-family: Consolas, 'SFMono-Regular', monospace; background: var(--sof
 .dtn-wet { color: #245836; background: #e7f2e9; } .dtn-dry { color: #704721; background: #f8efe2; }
 .dtn-even { color: #4c5960; background: #edf0f1; }
 
+/* leaderboards: a table, or a card per row on phones */
+.lb-wrap { border:1px solid var(--rule); border-radius:8px; background:var(--surface); overflow:hidden; max-width:1000px; margin:0 0 10px; }
+.lb { width:100%; font-size:13.5px; } .lb th, .lb td { text-align:left; white-space:normal; padding:7px 12px; vertical-align:baseline; } .lb tbody tr:last-child > * { border-bottom:0; }
+.dt.lb tbody th { position:static; } .lb .linkbtn { font-size:inherit; } .lb small { color:var(--muted); white-space:nowrap; } .lb .lb-v { font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.lb-rank .lb-k { width:3.5em; } .lb-line { display:block; padding:2px 0; } .lb-line small + small::before { content:'· '; } .lb-wx .lb-v { font-weight:400; white-space:normal; } .lb-wx .lb-k { width:32%; } .lb thead th { font-weight:700; } .lb :is(.lb-k .linkbtn,.lb-t a) { text-decoration:none; } .lb :is(.lb-k .linkbtn,.lb-t a):is(:hover,:focus-visible) { text-decoration:underline; }
+.lb-opt { display:flex; flex-wrap:wrap; gap:6px 16px; } .lb-opt [hidden] { display:none; } .lb-more { display:flex; flex-wrap:wrap; gap:8px 20px; margin:18px 0; font-size:14px; }
+#nationalExtremes h2 { scroll-margin-top:70px; }
+@media (max-width:700px) {
+  .lb, .lb tbody { display:block; } .lb thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .lb tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; row-gap:2px; padding:11px 14px; border-bottom:1px solid var(--soft); } .lb tbody tr:last-child { border-bottom:0; }
+  .lb tbody tr > * { display:block; padding:0; border:0; background:none; grid-column:1; } .lb .lb-k, .lb .lb-t, .lb .lb-n { font-size:13px; color:var(--muted); }
+  .lb .lb-v { grid-column:2; grid-row:1 / span 4; align-self:center; font-size:22px; } .lb .lb-p { font-size:16px; } .lb-n:has(.lb-all) { display:none !important; }
+  .lb-rank tbody tr { grid-template-columns:1.6em minmax(0,1fr) auto; } .lb-rank tbody tr > .lb-k { grid-row:1 / span 2; font-size:16px; } .lb-rank tbody tr > :is(.lb-p,.lb-t) { grid-column:2; } .lb-rank tbody tr > .lb-v { grid-column:3; grid-row:1 / span 2; font-size:19px; }
+  .lb-wx tbody tr { grid-template-columns:minmax(0,1fr); } .lb-wx tbody tr > :is(.lb-k,.lb-v) { grid-column:1; grid-row:auto; font-size:15px; } .lb-wx tbody tr > .lb-k { width:auto; font-weight:700; color:var(--ink); } .lb-line { padding:5px 0; } .lb-line small + small { display:block; } .lb-line small + small::before { content:none; } .dt.lb tbody tr:hover > * { background:none; }
+  .ctl.lb-ctl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:end; } .lb-ctl > .tsel { display:block; } .lb-ctl > .tsel select { display:block; width:100%; min-height:44px; font-size:16px; margin-top:2px; } .lb-ctl > .ext-switch { order:1; display:flex; } .lb-ctl > .ext-switch .tbtn { flex:1; }
+  .lb-ctl > .lb-one { grid-column:1 / -1; } .lb-ctl > .tbtn { order:2; } .lb-ctl > .lb-opt { order:3; grid-column:1 / -1; gap:0 14px; } .lb-ctl .tbtn { min-height:44px; } .lb-opt label { min-height:40px; display:flex; align-items:center; gap:5px; font-size:12.5px; } .lb-opt input { margin:0; }
+}
+@media (min-width:701px) { .lb-u { display:none; } }
+
 /* month tables */
 .mt-wrap { overflow-x: auto; margin: 4px 0 18px; }
 .mt { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 640px; }
@@ -788,11 +807,11 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./station-weather.js?v=1"></script>
 <script src="./live-stations.js?v=15"></script>
 <script src="./observation-snapshots.js?v=1"></script>
-<script src="./regional-extremes.js?v=7"></script>
+<script src="./regional-extremes.js?v=8"></script>
 <script src="./city-names.js?v=1"></script>
 <script src="./world-stations.js?v=1"></script>
 <script src="./world-weather.js?v=2"></script>
-<script src="./national-extremes.js?v=7"></script>
+<script src="./national-extremes.js?v=8"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
 <script src="./history-ranks.js?v=3"></script>
@@ -9090,14 +9109,14 @@ const Pages3 = (() => {
   }
   function extremes() {
     const meta=M_(), known=Data.Stations.get(meta.id), center={...known,...meta};
-    UI.page({nav:'extremes', head:pageHead('Regional observation extremes', 'Airport observations within the distance you select.'),
-      body:'<p class="pnote"><a href="#/national">Weather leaderboard</a></p><div id="regionalExtremes">'+RegionalExtremes.html()+'</div>',title:meta.id+' regional observation extremes'});
+    UI.page({nav:'extremes', head:pageHead('Regional extremes', 'Airport reports within the distance you choose.'),
+      body:'<div id="regionalExtremes">'+RegionalExtremes.html()+'</div><p class="lb-more"><a href="#/national">Weather leaderboard</a></p>',title:meta.id+' regional observation extremes'});
     if(!Number.isFinite(+center.lat)||!Number.isFinite(+center.lon)){
       $('#regionalExtremes').textContent='Coordinates are unavailable for this station.';return;
     }
     RegionalExtremes.mount($('#regionalExtremes'), {center,
       stationsNear:miles=>Data.Stations.near(+center.lat,+center.lon,miles*1.609344,6000),
-      live:StationLive,getText:Data.getText,esc,table,
+      live:StationLive,getText:Data.getText,esc,
       fmt:{temp:v=>C.fT(v,1),dew:v=>C.fT(v,1),wind:v=>C.fS(v,0),gust:v=>C.fS(v,0),slp:v=>v.toFixed(1)+' mb',visibility:v=>C.fVis(v)},
       link:id=>UI.openLink(id)});
   }
@@ -11226,11 +11245,12 @@ const UI = (() => {
     if(r.kind==='national'){
       const from=state.meta?.id||favs()[0]||recents()[0]||'KPSM';
       state.route=r;state.figBuilders=new Map();state.R=null;state.meta=null;
-      page({head:'<header class="phead"><h1>Weather leaderboard</h1><p>Airport and land SYNOP observations by country and continent · <a href="rankings/">Historical climate rankings →</a></p></header>',
-        body:'<p class="pnote"><a href="#/">Find a station</a> · <a href="'+C.esc(openLink(from,'extremes'))+'">Regional extremes near '+C.esc(from)+'</a></p><div id="nationalExtremes"></div>',
+      const near=Data.Stations.get(from)?.name||from;
+      page({head:'<header class="phead"><h1>Weather leaderboard</h1></header>',
+        body:'<div id="nationalExtremes"></div><p class="lb-more"><a href="'+C.esc(openLink(from,'extremes'))+'">Extremes near '+C.esc(near)+'</a> <a href="rankings/">Historical climate rankings</a> <a href="#/">Find a station</a></p>',
         title:'Weather leaderboard'});
-      NationalExtremes.mount($('#nationalExtremes'),{stations:Data.Stations.all(),getText:Data.getText,heat:C.heatIndexF,chill:C.windChillF,rank:RegionalExtremes.rank,table:Pages.table||((cols,rows)=>'<div class="dt-wrap"><table class="dt"><thead><tr>'+cols.map(x=>'<th scope="col">'+C.esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>i===0?'<th scope="row">'+x+'</th>':'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'),
-        fmt:{temp:v=>C.fT(v,1),dew:v=>C.fT(v,1),heat:v=>C.fT(v,0),chill:v=>C.fT(v,0),wind:v=>C.fS(v,0),gust:v=>C.fS(v,0),slp:v=>v.toFixed(1)+' mb',visibility:v=>C.fVis(v),precip:v=>C.fP(v,2)},
+      NationalExtremes.mount($('#nationalExtremes'),{stations:Data.Stations.all(),getText:Data.getText,heat:C.heatIndexF,chill:C.windChillF,rank:RegionalExtremes.rank,
+        fmt:{exact:{temp:C.fMeanT,dew:C.fMeanT},temp:v=>C.fT(v),dew:v=>C.fT(v),heat:v=>C.fT(v,0),chill:v=>C.fT(v,0),wind:v=>C.fS(v,0),gust:v=>C.fS(v,0),slp:v=>v.toFixed(1)+' mb',visibility:v=>C.fVis(v),precip:v=>C.fP(v,2)},
         esc:C.esc,link:id=>link("now",id,[new Date().getFullYear()-1,new Date().getFullYear()])});
       window.scrollTo({top:0});return;
     }

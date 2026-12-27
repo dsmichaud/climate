@@ -10,9 +10,20 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Leaderboards on phones
+
+Requested by the user on Dec 27.
+
+- The national board and Regional extremes share `board()` in `regional-extremes.js`. It writes one table, which `.lb` styles turn into a card per station at 700 px and below, with the place name first and the station ID after it.
+- Area now lists states. A state's readings are still checked against neighbors in every state (`only` in `rank` and `screen`), so an outlier hidden nationally stays hidden there.
+- The address keeps area, window and category, for example `#/national?area=state-NH&hours=24&show=wind`. Back from a station returns to the same view.
+- The status line holds the station count and time. Report ages, SYNOP share and hidden readings moved to Coverage and methods. Measures without readings take one line. Report times keep date and zone.
+- `sw.js` listed old versions of four scripts, so the offline copy missed them. `tests/test-offline-files.cjs` now compares it with the page.
+- Tests: `tests/test-leaderboard-view.cjs` and browser checks at 390, 820 and 1280 px with made-up airport reports at real stations. IEM was not reachable from the session. Next: confirm with live reports after the merge.
+
 ## How unusual is this?, one station line, one phone menu
 
-Requested by the user on Dec 27. On the working branch until the user approves the merge.
+Requested by the user on Dec 27. Merged as bb04f82.
 
 - **Panel.** `unusual.js` leads day, month, year, season and Last 30 days pages, sits after Today so far on Now, and gives storms their last and next equal. It names the rarest thing about the period, then the old record, how often, the last and next time, and the longest wait with missing years counted. Each date links to its page. Ordinary periods get one line. Days are judged against dates within a week in every year, periods against the same dates in other years. Counts only, no return periods.
 - **Station name.** The bar at the top names the station once. Page headings and introductions no longer repeat it. A test checks the headings. PNG exports and browser titles still carry the station.
