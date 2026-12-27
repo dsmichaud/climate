@@ -524,7 +524,7 @@ body.has-report main { max-width: 1500px; }
 .home { max-width: 940px; margin: 0 auto; padding-top: 28px; }
 .hn { background:var(--surface); border:1px solid var(--rule); border-left:5px solid var(--rule); border-radius:10px; padding:14px 20px 16px; margin-bottom:16px; } .hn[data-level=unusual] { border-left-color:#d08a2e; } .hn[data-level=rare] { border-left-color:var(--accent); }
 .hn-top { display:flex; justify-content:space-between; align-items:center; gap:12px; } .hn-name { color:var(--ink); text-decoration:none; font-size:17px; } .hn-name:hover { text-decoration:underline; } .hn-name small { color:var(--muted); font-size:13px; }
-.hn-body { display:grid; grid-template-columns:minmax(0,1fr) 130px; gap:6px 16px; align-items:start; min-height:140px; } .hn-k { margin:10px 0 2px; font-size:14px; color:var(--muted); } .hn-x { grid-column:1 / -1; margin:0; font-size:16px; line-height:1.45; } .hn .home-ob-time b { display:block; color:var(--ink); font-size:17px; } .hn-wx { font-size:13px; color:var(--muted); }
+.hn-body { display:grid; grid-template-columns:minmax(0,1fr) 130px; gap:6px 16px; align-items:start; min-height:140px; } .hn-k { margin:10px 0 2px; font-size:14px; color:var(--muted); } .hn-x { grid-column:1 / -1; margin:0; font-size:16px; line-height:1.45; } .hn-wx { font-size:13px; color:var(--muted); }
 .home .hn h2 { margin:0; font:700 clamp(23px,3.4vw,32px)/1.18 var(--ui); letter-spacing:-.01em; } .hn h2 a { color:var(--ink); text-decoration:none; } .hn h2 a:hover { text-decoration:underline; }
 .hn-more { list-style:none; margin:12px 0 0; padding:0; border-top:1px solid var(--soft); font-size:14.5px; } .hn-more li { padding:7px 0 0; } .hn-more span { color:var(--muted); margin-right:6px; }
 .doors { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:20px 0 8px; } .doors > div { display:flex; flex-direction:column; } .doors > div > a { padding:5px 14px; font-size:14px; } .doors > div > a.door { background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:12px 14px; margin-bottom:6px; color:var(--ink); text-decoration:none; } .door:hover { border-color:#9fb1b5; box-shadow:0 4px 16px rgba(23,35,43,.12); } .door b { display:block; font-size:18px; color:var(--accent-ink); } .door span { font-size:13px; color:var(--muted); }
@@ -11650,7 +11650,7 @@ const UI = (() => {
         if('brief' in el.dataset){el.textContent=C.fT(obs.temp);continue;}
         const stamp=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(obs.at);
         const detail=[C.fT(obs.temp), 'dew point '+C.fT(obs.dew), Number.isFinite(obs.gust)?'gust '+C.fS(obs.gust,0):'',Number.isFinite(obs.slp)?'sea-level pressure '+obs.slp.toFixed(1)+' mb':''].filter(Boolean).join(', ');
-        el.innerHTML=`<div class="home-station-plot" role="img" aria-label="${C.esc(detail+' at '+stamp)}">${StationModel.model(obs,'',C.cT)}<span class="home-ob-time">${'lead' in el.dataset?`<b>${C.fT(obs.temp)}</b> `:''}${C.esc(stamp)}</span></div>`;
+        el.innerHTML=`<div class="home-station-plot" role="img" aria-label="${C.esc(detail+' at '+stamp)}">${StationModel.model(obs,'',C.cT)}<span class="home-ob-time">${C.esc(stamp)}</span></div>`;
       }
     }).catch(()=>{slots.forEach(e=>{if(e.isConnected)e.textContent='brief' in e.dataset?'':'Weather feed unavailable';});});
   }
@@ -11665,7 +11665,7 @@ const UI = (() => {
     box.innerHTML=`<div class="hn-top"><a class="hn-name" href="${at('now')}"><b>${name}</b> <small>${C.esc(id)}</small></a><button type="button" class="starbtn" data-star="${C.esc(id)}"></button></div>
       <div class="hn-body"><div>${x?`<p class="hn-k">${C.esc(x.label)}</p><h2><a href="${at(x.path)}">${C.esc(x.head)}</a></h2>`
         :finds?`<h2><a href="${at('graphs')}">See the last 30 days</a></h2>`:'<p class="hn-k">Last 30 days</p>'}</div>
-      <div class="hn-wx" data-home-wx="${C.esc(id)}" data-lead></div>
+      <div class="hn-wx" data-home-wx="${C.esc(id)}"></div>
       <p class="hn-x">${x?C.esc(x.text):finds?'Open this page to see how it compares with past years.':'Checking the record…'}</p></div>${more.length?`<ul class="hn-more">${more.map((m)=>`<li><span>${C.esc(m.label)}</span> <a href="${at(m.path)}">${C.esc(m.brief||m.head)}</a></li>`).join('')}</ul>`:''}`;
     $$('[data-star]',box).forEach(paintStar);
     $$('[data-door]').forEach((a)=>{a.href=at(a.dataset.door);});

@@ -12,7 +12,7 @@ The old site queried IEM airports only. The downloaded feed decoded to 35,582 re
 
 ## Home page that opens with news
 
-Second item in the roadmap's build order. On the working branch until the user approves the merge.
+Third item built from the roadmap. The user approved the merge on 2026-12-27, with the larger temperature beside the lead's station plot taken out.
 
 - **Lead.** The first saved station, else the last opened one with a prepared record, else Portsmouth. Saving from the card makes that station the lead.
 - **Findings.** `news()` in `unusual.js` looks at the last 30 days, the year so far (after 90 days) and record days in the last two weeks, and sorts them by score. The last 30 days wins over a record day unless that day is recent or an all-time record. Averages use 1991–2020 where the record holds at least 20 of those years, else the whole record.
@@ -20,7 +20,7 @@ Second item in the roadmap's build order. On the working branch until the user a
 - **Layout.** News, search, four doors, pinned views, saved stations, recent stations, archive. Each station appears once. All ten tool links are kept under the doors. Station plots stay on the lead and saved stations; other rows show the temperature.
 - **Size.** 184 words against 468, and about 1,600 pixels on a phone against 2,900.
 - Tests: `tests/test-home.cjs`, one real run of the build step on two stations with outside sources off, and browser checks for a new visitor, saved stations, desktop, no nightly file and no connection.
-- Next action: merge, then check `data/headlines.json` and the archive rows on the live home page.
+- Next action: once the build finishes, check `data/headlines.json` and the archive rows on the live home page.
 
 ## Leaderboards on phones
 
