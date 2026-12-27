@@ -1,5 +1,7 @@
 # Station Climate
 
+**Development** — Read the [current handoff](HANDOFF.md) and [contributor instructions](AGENTS.md) before making changes. Update the handoff at each milestone.
+
 ## GitHub Pages port of Station Climate v16
 
 This branch ports the interface from Station Climate v16 as published on December 16, 2026 (source snapshot `94a0fff321a77a9d1a3cc131f4a248a0c1b097a8`). It carries over the station dashboard, hourly temperature/dew-point timeline and records, climate and history views, regional radar and station models, U.S. and regional leaderboards, event and historical NWS text search, and station comparison.
