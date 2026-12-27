@@ -97,6 +97,8 @@
     }
     return {count,oldest};
   }
+  // Kept between visits to the page: one download serves every area for three minutes.
+  const feeds=new Map();let synFeed;
   const clock=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
   function mount(el,{stations,getText,fmt,link,esc,rank,heat,chill}){
     const {place,board,conditions,missing}=regional;
@@ -104,7 +106,6 @@
     const countries=[...new Set(stations.map(s=>s.country))].map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
     const options=(type,list)=>list.map(([code,name])=>'<option value="'+type+'-'+code+'">'+esc(name)+'</option>').join('');
     const areas='<label class="tsel">Area <select data-area><option value="us">United States</option><option value="48">Lower 48 + DC</option><option value="world">Worldwide</option><optgroup label="State">'+options('state',Object.entries(stateNames).filter(([c])=>stations.some(s=>s.country==='US'&&s.region===c)))+'</optgroup><optgroup label="Continent">'+options('continent',Object.entries({AF:'Africa',AN:'Antarctica',AS:'Asia',EU:'Europe',NA:'North America',OC:'Oceania',SA:'South America'}))+'</optgroup><optgroup label="Country or territory">'+options('country',countries)+'</optgroup></select></label>';
-    const feeds=new Map();let synFeed;
     el.innerHTML='<div class="ctl lb-ctl">'+areas+'<div class="ext-switch" role="group" aria-label="Observation window"><button class="tbtn on" type="button" data-nat-window="3" aria-pressed="true">Current</button><button class="tbtn" type="button" data-nat-window="24" aria-pressed="false">Past 24 hours</button></div>'
       +'<label class="tsel">Category <select data-nat-category><option value="-1">Overview</option>'+categories.map(([s],i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select></label><button class="tbtn" type="button" data-nat-refresh>Refresh</button>'
       +'<div class="lb-opt"><label data-nat-summit><input type="checkbox" checked data-nat-mwn> Mount Washington</label><label><input type="checkbox" checked data-nat-qc> Hide outliers</label><label><input type="checkbox" checked data-nat-syn> SYNOP stations</label></div></div>'
@@ -139,7 +140,7 @@
       }
       result.innerHTML='<p class="pnote"><button type="button" class="linkbtn" data-nat-metric="-1">◀ All measures</button></p>'+(cat===5?notable():
         data.leaders.filter(l=>categories[cat][1].includes(l.key)).map(l=>'<h2 id="'+anchor(l)+'" tabindex="-1">'+l.label+'</h2>'+(l.top.length?board(['Rank','Reading','Station','Local report time'],l.top.map(x=>[String(l.top.findIndex(v=>v.value===x.value)+1),value(l,x,true),station(x.s),stamp(x)]),'lb-rank')
-          +'<p class="pnote">Top '+l.top.length+' of '+l.n.toLocaleString()+' stations'+(l.tied>1?' · '+l.tied.toLocaleString()+' tied for first':'')+'</p>':'<p>No readings in this window.</p>')).join(''));
+          +'<p class="pnote">'+(l.n===1?'Only 1 station':l.n>l.top.length?'Top '+l.top.length+' of '+l.n.toLocaleString()+' stations':'All '+l.n+' stations')+' reporting this'+(l.tied>1?' · '+l.tied.toLocaleString()+' tied for first':'')+'</p>':'<p>No readings in this window.</p>')).join(''));
     }
     result.addEventListener('click',async e=>{
       const b=e.target.closest('[data-synop-history]');if(!b)return;
@@ -192,7 +193,7 @@
       if(data)render();else result.innerHTML='';
       const coverage=r=>{
         el.querySelector('[data-nat-coverage]').textContent=r.count.toLocaleString()+' reports from '+r.reporting.toLocaleString()+' stations. '+(win===24?'Rolling 24 hours.':'Airport reports are at most 3 hours old'+(useSyn?' and SYNOP reports at most 7':'')+'.')+(qc?' '+r.flagged+' suspect readings hidden.':'')+' '+r.detail;
-        return r.note+r.reporting.toLocaleString()+' stations · updated '+clock.format(r.asOf);
+        return r.note+r.reporting.toLocaleString()+(r.reporting===1?' station':' stations')+' · updated '+clock.format(r.asOf);
       };
       status.textContent=data?'Checking for new reports. Showing saved results: '+coverage(data):(win===24?'Loading a day of reports…':'Loading airport reports…');status.setAttribute('aria-busy','true');
       const usable=()=>el.isConnected&&seq===run;
@@ -201,7 +202,7 @@
         const r=await cache.load(key,async()=>{
           let feed=feeds.get(win);
           if(force||!feed||now-feed.time>=180000){
-            feed={time:now,asOf,text:getText(url(asOf,win),{timeout:55000,retries:0})};
+            feed={time:now,asOf,text:getText(url(asOf,win),{timeout:55000,retries:1})};
             feeds.set(win,feed);
             feed.text.catch(()=>{if(feeds.get(win)===feed)feeds.delete(win)});
           }
@@ -209,6 +210,8 @@
           const [raw,land]=await Promise.all([feed.text.catch(()=>null),useSyn?synFeed.data:null]);
           let d;
           try{if(raw)d=decode(raw,allowed,{now:asOf,hours:win,scoped:true,heat,chill})}catch{}
+          // A partial answer never replaces a fuller saved one.
+          if(!d&&data&&!data.note)throw Error('partial');
           let note=d?'':'Airport reports unavailable. ',detail='';
           d??={stations:[],rows:new Map()};
           if(land){
@@ -219,7 +222,7 @@
           const value={...rank(d.stations,d.rows,{now:asOf,hours:win===3&&useSyn?7:win,latest:win===3,limit:10,extras,qc,only}),asOf,note,detail};
           if(!value.reporting)throw Error('empty');
           return value;
-        },{force});
+        },{force:force||!!data?.note});
         if(!usable())return;
         data=r;status.textContent=coverage(r);render();
       }catch(error){

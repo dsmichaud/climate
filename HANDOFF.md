@@ -19,7 +19,10 @@ Requested by the user on Dec 27.
 - The address keeps area, window and category, for example `#/national?area=state-NH&hours=24&show=wind`. Back from a station returns to the same view.
 - The status line holds the station count and time. Report ages, SYNOP share and hidden readings moved to Coverage and methods. Measures without readings take one line. Report times keep date and zone.
 - `sw.js` listed old versions of four scripts, so the offline copy missed them. `tests/test-offline-files.cjs` now compares it with the page.
-- Tests: `tests/test-leaderboard-view.cjs` and browser checks at 390, 820 and 1280 px with made-up airport reports at real stations. IEM was not reachable from the session. Next: confirm with live reports after the merge.
+- Tests: `tests/test-leaderboard-view.cjs` and browser checks at 390, 820 and 1280 px with made-up reports, then with live IEM reports: 2,564 US stations, 12 in New Hampshire, 35 of 37 near Pease.
+- IEM refuses a full download for a moment after a burst of requests. The board retries once, keeps one download for three minutes across visits, and keeps a fuller saved result when a refresh fails.
+- The panel release (bb04f82, [build](https://github.com/dsmichaud/climate/actions/runs/52118981159)) was checked live: 2024 reads Warmest year on record at Pease.
+- On the working branch until the user approves the merge. Next action: merge, then check `#/national` on the live site.
 
 ## How unusual is this?, one station line, one phone menu
 

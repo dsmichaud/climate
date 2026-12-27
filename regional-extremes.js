@@ -212,7 +212,7 @@
       const method=latest?'Latest METAR per airport, no more than 3 hours old as of the time shown.':'Routine and special METARs in a rolling 24-hour window; one best reading per airport for each measure.';
       out.innerHTML='<p class="pnote">'+coverage+'</p>'
         +board(['Measure','Reading','Airport','Local report time','Airports with a reading'],r.leaders.filter(l=>l.top.length).map(l=>{
-          const x=l.top[0];return [l.label,esc(rendered(l)(x.value)),a(x.s)+(l.tied>1?' <small>+'+(l.tied-1)+' tied</small>':''),esc(localTime(x.at,x.s.tz)),'<span'+(l.n===r.reporting?' class="lb-all"':'')+'>'+l.n+'<span class="lb-u"> airports report this</span></span>'];
+          const x=l.top[0];return [l.label,esc(rendered(l)(x.value)),a(x.s)+(l.tied>1?' <small>+'+(l.tied-1)+' tied</small>':''),esc(localTime(x.at,x.s.tz)),'<span'+(l.n>=r.reporting*.9?' class="lb-all"':'')+'>'+l.n+'<span class="lb-u">'+(l.n===1?' airport reports':' airports report')+' this</span></span>'];
         }))+missing(r.leaders)
         +'<h2>Notable weather</h2>'
         +(r.wx.length?conditions(r.wx,5,x=>a(x.s)+' <small>'+esc(localTime(x.at,x.s.tz))+' · '+esc(x.code)+'</small>'):'<p class="pnote">No matching weather codes in the reports received.</p>')
