@@ -766,7 +766,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./regional-extremes.js?v=7"></script>
 <script src="./world-stations.js?v=1"></script>
 <script src="./world-weather.js?v=2"></script>
-<script src="./national-extremes.js?v=6"></script>
+<script src="./national-extremes.js?v=7"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
 <script src="./history-ranks.js?v=2"></script>
@@ -804,6 +804,10 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
       <div><h2>The station itself</h2><p>Hourly weather comes from the station’s Iowa Environmental Mesonet archive. Daily records also use NOAA where available, with snowfall and snow depth kept separate. City lookup uses <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener noreferrer">Open-Meteo / GeoNames</a>.</p></div>
       <div><h2>And its neighbors</h2><p>The Region pages rank every station within a chosen distance, for the climate and for any single day or storm, with storm reports, warnings and radar.</p></div>
     </div></details>
+    <footer class="pnote" data-traffic hidden style="border-top:1px solid var(--rule);padding:16px 0;margin-top:24px">
+      <strong>Station Climate visitors</strong> · <span id="traffic-total">Loading totals…</span>
+      <br><a href="visitors/">Visitor map by country and privacy controls →</a>
+    </footer>
   </section>
 
   <section id="loading" class="panel" hidden aria-live="polite">
@@ -10755,6 +10759,7 @@ const UI = (() => {
       ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
       ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join(''))).join('')}
       <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a>${L('analogs','Analog days')}</div>
+      <div class="nvg"><a href="visitors/">Visitor map by country</a></div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
     </nav>`;
   }
@@ -11707,5 +11712,6 @@ UI.init();
 </script>
 <script src="./bias.js"></script>
 <script src="./hourly.js?v=1"></script>
+<script defer src="./visitors/traffic.js?v=1"></script>
 </body>
 </html>

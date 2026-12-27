@@ -109,7 +109,7 @@
     const status=el.querySelector('[data-nat-status]'), result=el.querySelector('[data-nat-results]'), area=el.querySelector('[data-area]'),category=el.querySelector('[data-nat-category]');
     const controls=[...el.querySelectorAll('[data-nat-window]')];let hours=3,seq=0,data=null;
     const check=el.querySelector('[data-nat-qc]'),syn=el.querySelector('[data-nat-syn]'),mwn=el.querySelector('[data-nat-mwn]');
-    const station=s=>s.synop?esc(s.id)+' <small>'+esc(s.name+', '+regional.countryName(s.country))+'</small>':'<a href="'+esc(link(s.id))+'">'+esc(s.id)+'</a> <small>'+esc([s.name,s.region===s.country?'':s.region,regional.countryName(s.country)].filter(Boolean).join(', '))+'</small>';
+    const station=s=>s.synop?'<button type="button" class="linkbtn" data-synop-history="'+esc(s.id.slice(4))+'">'+esc(s.id)+'</button>'+' <small>'+esc(s.name+', '+regional.countryName(s.country))+'</small>':'<a href="'+esc(link(s.id))+'">'+esc(s.id)+'</a> <small>'+esc([s.name,s.region===s.country?'':s.region,regional.countryName(s.country)].filter(Boolean).join(', '))+'</small>';
     const stamp=x=>{
       const label=esc(regional.localTime(x.at,x.s.tz))+(x.r?.synop?' · SYNOP':'');
       if(!x.s.tz||x.s.synop)return label;
@@ -134,6 +134,21 @@
       } else if(cat===5){result.innerHTML='<h2>Notable weather</h2>'+notable();}
       else result.innerHTML=data.leaders.filter(l=>categories[cat][1].includes(l.key)).map(l=>'<h2>'+l.label+'</h2>'+(l.top.length?table(['Rank','Reading','Station','Local report time'],l.top.map((x,i)=>[String(l.top.findIndex(v=>v.value===x.value)+1),value(l,x),station(x.s),stamp(x)]))+'<p class="pnote">'+l.n.toLocaleString()+' stations reported this measure'+(l.tied>1?' · '+l.tied+' tied for first':'')+'.</p>':'<p>No matching readings in this window.</p>')).join('');
     }
+    result.addEventListener('click',async e=>{
+      const b=e.target.closest('[data-synop-history]');if(!b)return;
+      const dialog=document.createElement('dialog');
+      dialog.style.cssText='width:min(94vw,760px);max-height:80vh;overflow:auto;color:inherit;background:var(--paper,#fff);border:1px solid var(--rule);border-radius:12px;padding:18px;';
+      dialog.setAttribute('aria-label','Recent SYNOP reports');
+      dialog.innerHTML='<form method="dialog"><button class="tbtn" style="float:right">Close</button></form><div>Loading reports…</div>';
+      dialog.addEventListener('close',()=>dialog.remove());el.append(dialog);dialog.showModal();
+      const box=dialog.querySelector('div'),code=b.dataset.synopHistory;
+      try{
+        const feed=(await synFeed?.data)||await snapshot();
+        const [m,obs]=feed.stations[code],value=(k,v)=>Number.isFinite(v)?esc(fmt[k](v)):'–';
+        box.innerHTML='<h2>'+esc(m[0])+'</h2><p class="pnote">WMO '+esc(code)+' · '+esc(regional.countryName(m[1]))+' · Raw SYNOP reports in the latest daily feed. Times are station-local with UTC fallback.</p>'+
+          table(['Reported','Temperature','Dew point','Pressure','Wind'],obs.slice().reverse().map(([t,v,d,p,w])=>[esc(regional.localTime(t*1000,m[5])),value('temp',v),value('dew',d),value('slp',p),value('wind',w)]));
+      }catch{box.textContent='Recent SYNOP reports unavailable. Try refreshing the leaderboard.'}
+    });
     result.addEventListener('click',e=>{const b=e.target.closest('[data-nat-metric]');if(b){category.value=b.dataset.natMetric;render();category.focus();}});
     for(const input of [syn,mwn,check])input.addEventListener('change',()=>show());
     area.addEventListener('change',()=>show());

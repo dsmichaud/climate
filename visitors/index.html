@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visitor geography · Station Climate</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:22px;color:#162f42;font:16px/1.55 system-ui,sans-serif}
+a{color:#195f90}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(28px,5vw,44px) Georgia,serif;margin:28px 0 0}
+#totals{font-size:19px;margin:12px 0 18px}#map{background:#f4f8fb;border:1px solid #dce6ec;border-radius:10px;overflow:auto;margin:12px 0 0}
+svg{display:block;width:100%;min-width:540px}button{font:inherit;border:1px solid #a8bbcb;border-radius:6px;background:white;padding:6px 12px;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#174c67;color:white}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #dce6ec;padding:9px 4px;text-align:right}th:first-child{text-align:left}
+p,small{color:#4b6578}#key{display:inline-block;background:linear-gradient(to right,#a7e0d4,#006076);height:10px;width:92px;margin:0 6px}
+@media(prefers-color-scheme:dark){body{background:#12202b;color:#eef6ff}a,small,p{color:#bad7e9}button{background:#263b4a}}
+</style>
+<header><a href="../#/">← Station Climate</a><a href="../#/national">Weather leaderboard</a></header>
+<h1>Visitor geography</h1>
+<div id="totals" role="status">Checking traffic data…</div>
+<nav><div><button data-key="views" aria-pressed="true">Page views</button> <button data-key="visitors" aria-pressed="false">Unique browsers</button></div><small>Fewer <span id="key"></span> More</small></nav>
+<div id="map"></div>
+<p id="detail" aria-live="polite">Select a shaded country for details. Small territories are listed below.</p>
+<table><thead><tr><th>Country</th><th>Page views</th><th>Unique browsers</th></tr></thead><tbody></tbody></table>
+<p>Views count page loads and changes of station or report in the main app, plus this map. A browser is counted once, in the first country seen. Each view is attributed to its approximate network country. Separate devices, private windows, proxies and cleared storage can change these counts. Browsers with tracking disabled or unavailable storage may be missing.</p>
+<p>The counter uses a random browser ID stored on this site. It keeps a hash of that ID and country-level counts, without storing IP addresses or browsing history in its database. <button id="opt">Disable counting</button></p>
+<small>Map boundaries from <a href="https://www.naturalearthdata.com/">Natural Earth</a> · Simplified world map · Color intensity uses a logarithmic scale.</small>
+<script src="./traffic.js"></script>
+</html>
