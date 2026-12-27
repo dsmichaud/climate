@@ -10,6 +10,22 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## One Events page
+
+Fifth item built from the roadmap. On the working branch until the user approves the merge.
+
+- **Overview** (`#/STATION/years/events`): a question box, famous storms (New England stations) and the worst storm of each type at the station. Famous storms show this station's own reading, or the strongest archived airport reading when the station has no reports for those days. Names open the replay and dates open the region page.
+- **Four tabs** on every event page: Overview, Storms here, Find days, Similar days. `find` is a new route for the old threshold finder, which was at `events`. All other addresses are unchanged.
+- **Standalone tools** (`events/`, `events/library.html`, `events/analogs.html`, `stories/`, `storm1993/`) keep their addresses and features. `events/shell.js` and `events/shell.css` give them the site's bar, tabs, type and colors. `refresh.py` adds the same bar to the 1993 replay when it builds the site. Plain names replace "Event discovery" and "Historical analog finder".
+- **`events/data.js`** lets previews and copies without a data folder read the published files. It does nothing on the live site.
+- **Questions** about whole months, seasons and years ("coldest winter", "driest summer") are answered as such. Before, they ranked single days. A season cut off by either end of the record is not ranked.
+- **Lone wind spikes.** `qcGrid` sets aside an hourly wind of 35 mph or more when the hours around it are calm, no gust was reported and no thunder was near. At Pease it removes 75 kt on 2010-05-04 (next hour 8 kt), which led the storm list, and 57 kt on 2003-04-03 (between 6 and 7).
+- **Similar stretches** leaves out a measure with too few reports and names it. The December 2008 ice storm used to stop with an error.
+- Storms here hides fog, warm nights and wind chill until they are ticked. Links to those storms still open.
+- Open question: Boston's worst windstorm is a gust of 85 kt at 00:54 on 2013-02-09. It is in the report itself, but the hours around it had 44 and 37 kt. Not changed; it needs a check against NWS records.
+- Tests: `tests/test-events-page.cjs`, plus phone and desktop browser checks of all ten pages for Pease, and Overview for Boston and Phoenix.
+- Next action: merge when approved, then check the Overview, a replay, the 1993 page and both searches on the live site. The next roadmap item is the whole archive and digest.
+
 ## Short month pages and small fixes
 
 Fourth item built from the roadmap. The user approved the merge on 2026-12-27.
@@ -22,7 +38,7 @@ Fourth item built from the roadmap. The user approved the merge on 2026-12-27.
 - **Calendar.** The hour-by-hour year is now a month by day grid for the chosen variable, in the same colors as the whole-record grid. The hourly version is gone.
 - **City names in Rankings and the Atlas.** `noaa-names.js`, with a town list built by `tools/noaa-names.py`. The airport or distance from town moves to the small line. Search still finds NOAA's name, and the CSV has both.
 - Tests: `tests/test-month-page.cjs`, and browser checks for Pease, Boston, Miami and Phoenix, °C, Rankings, the Atlas and the calendar.
-- Next action: once the build finishes, check July, Calendar, Rankings and the Atlas on the live site. The next roadmap item is one Events page.
+- Merged as 937d006. July, Calendar, Rankings and the Atlas were checked on the live site on 2026-12-27: no errors, no sideways scrolling.
 
 ## Home page that opens with news
 

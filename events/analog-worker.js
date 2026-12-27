@@ -1,5 +1,5 @@
 'use strict';
-importScripts('engine.js?v=3','analog-core.js');
+importScripts('engine.js?v=4','analog-core.js?v=2');
 (()=>{
  const blocks=new Map();
  async function read(path,size){

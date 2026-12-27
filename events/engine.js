@@ -1,4 +1,5 @@
 'use strict';
+if(typeof importScripts==='function')importScripts('data.js?v=1');
 const hourly={T:'Temperature °F',Td:'Dew point °F',RH:'Humidity %',W:'Wind mph',G:'Gust mph',wind:'Wind or gust mph',D:'Wind direction °',V:'Visibility mi',SLP:'Sea level mb',P:'Hourly precip in',HI:'Heat index °F',WC:'Wind chill °F',C:'Sky cover',wx:'Weather code'};
 const daily={high:'Daily high °F',low:'Daily low °F',precip:'Daily precip in',snow:'Snowfall in',depth:'Snow depth in',maxwind:'Peak wind or gust mph',minvis:'Minimum visibility mi',hours:'Hours reporting'};
 Object.assign(hourly,{pct:'Temperature percentile',contrast:'Absolute ΔT vs KCON °F (vs KPSM at KCON)',priorRain:'Prior 3h precip in'});

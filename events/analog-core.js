@@ -15,17 +15,19 @@ const AnalogCore=(()=>{
   if(k==='wx')return pop[flags(x)^flags(y)]/Math.max(1,pop[flags(x)|flags(y)]);
   return Math.abs(x-y)
  }
- function rank(data,{center,radius,keys,season=0,clock=false,n}){
+ function rank(data,{center,radius,keys,season=0,clock=false,partial=false,n}){
   const len=radius*2+1,lo=center-radius;
   if(lo<0||center+radius>=n)throw Error('The reference window crosses the archive boundary. Choose a shorter window or another date.');
   if(!keys.length)throw Error('Choose at least one measurement.');
-  const cols=keys.map(k=>{
+  const skipped=[],cols=keys.map(k=>{
    const values=data[k],target=values.slice(lo,lo+len);
    let have=0;
    for(const x of target)if(Number.isFinite(x))have++;
+   if(have<.8*len&&partial){skipped.push(k);return null}
    if(have<.8*len)throw Error(fields[k][0]+' has only '+have+' of '+len+' reference hours. Uncheck it or change the window.');
    return {k,values,target,have,scale:fields[k][2]}
-  });
+  }).filter(Boolean);
+  if(!cols.length)throw Error('Too few reports in this window. Try another date or a shorter window.');
   const refDay=day(center),spacing=Math.max(72,len),candidates=[];
   const allowed=new Uint8Array(Math.ceil(n/24));
   for(let d=0;d<allowed.length;d++){
@@ -66,7 +68,7 @@ const AnalogCore=(()=>{
    c.fields={};compare(c.at,c);c.series=series(c.at);matches.push(c);
    if(matches.length===10)break
   }
-  return {reference:series(center),matches,count:candidates.length}
+  return {reference:series(center),matches,count:candidates.length,skipped}
  }
  return {fields,profiles,codes,rank,diff};
 })();

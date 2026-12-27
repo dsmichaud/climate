@@ -101,7 +101,7 @@ GitHub pauses scheduled workflows in public repositories after 60 days without c
 | **History** | Last 30 days; every year (calendar, water or snow year), month and day, with raw METARs and 1-minute wind |
 | **Region** | Climate averages within a distance; a day or event across the region |
 | **Records** | Records and extremes, return periods, NOAA Atlas 14; monthly tables; long record (GHCN-Daily) |
-| **Events** | Storm catalog; event finder; analog days |
+| **Events** | Overview (ask the record, famous storms, worst storms here); storms here; find days; similar days. Replays, the condition search and hour-by-hour matching share the same tabs |
 | **Analysis** | Trends and variability; explore conditions; climate calendar; data quality with the ERA5 check; 1-minute wind |
 | **Applications** | Wind resource screening; work windows |
 | **Compare** | Up to four stations side by side |

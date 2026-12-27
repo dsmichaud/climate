@@ -26,7 +26,7 @@ function link(){
 }
 function clear(){
  if(busy){worker.terminate();worker=null;busy=false}
- $('status').textContent='Choose Find analogs to compare these settings.';
+ $('status').textContent='Choose Find similar to compare these settings.';
  $('go').disabled=false;$('progress').hidden=$('copy').hidden=$('results').hidden=true;
  data=null
 }
@@ -34,11 +34,11 @@ function error(message){clear();$('status').textContent=message}
 function run(initial=false){
  clear();
  if(!$('query').reportValidity())return;
- q={station:val('station'),keys:selected(),radius:+val('radius'),center:(Date.parse(val('date'))-epoch)/H + +val('hour'),last:manifest.eventLast,to:manifest.eventThrough,season:+val('season'),clock:$('clock').checked};
+ q={station:val('station'),keys:selected(),radius:+val('radius'),center:(Date.parse(val('date'))-epoch)/H + +val('hour'),last:manifest.eventLast,to:manifest.eventThrough,season:+val('season'),clock:$('clock').checked,partial:true};
  if(!q.keys.length)return error('Choose at least one measurement.');
  $('go').disabled=busy=true;$('progress').hidden=false;$('progress').removeAttribute('value');
  $('status').textContent='Reading '+q.station+' observations…';
- if(!worker)worker=new Worker('analog-worker.js');
+ if(!worker)worker=new Worker('analog-worker.js?v=2');
  worker.onerror=()=>error('Search interrupted. Retry the search.');
  worker.onmessage=({data:r})=>{
   if(r.error)return error(r.error);
@@ -48,8 +48,9 @@ function run(initial=false){
    return
   }
   busy=$('go').disabled=false;$('progress').hidden=true;data=r.result;
+  const skipped=data.skipped||[];q.keys=q.keys.filter(k=>!skipped.includes(k));
   if(!data.matches.length)return error('No other windows met the coverage rules. Try fewer measurements or a wider calendar range.');
-  $('status').textContent=q.station+' · '+(2*q.radius+1)+' hours · '+data.count.toLocaleString()+' eligible windows. Select a match below. Lower distance is closer.';
+  $('status').textContent=q.station+' · '+(2*q.radius+1)+' hours · '+data.count.toLocaleString()+' eligible windows. Lower distance is closer.'+(skipped.length?' Left out for too few reports: '+skipped.map(k=>fields[k][0].toLowerCase()).join(', ')+'.':'');
   $('results').hidden=$('copy').hidden=false;
   $('metric').replaceChildren();
   for(const k of q.keys)$('metric').add(new Option(fields[k][0],k));

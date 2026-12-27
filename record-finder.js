@@ -3,7 +3,7 @@ const RecordFinder=(()=>{
   const MONTHS='January February March April May June July August September October November December'.split(' ');
   const MN=MONTHS.map(m=>m.slice(0,3).toLowerCase());
   const seasons={winter:[11,0,1],spring:[2,3,4],summer:[5,6,7],fall:[8,9,10],autumn:[8,9,10]};
-  const examples=['top 10 warmest December at 7 am','lowest dewpoint December 10–31','highest 20 wind gusts between January 1 and February 15','most anomalous high temperatures ever','most negatively anomalous low in summer','highest heat index in May','largest diurnal range in autumn'];
+  const examples=['coldest winter','wettest month since 2000','highest 20 wind gusts','warmest low in July','most anomalous high temperatures ever','top 10 warmest December at 7 am'];
   const finite=Number.isFinite, esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const reMonth='(?:'+MONTHS.map(m=>m.length===3?m:m.slice(0,3)+'(?:'+m.slice(3)+')?').join('|')+')';
   const md=(m,d)=>{let i=MN.indexOf(m.slice(0,3).toLowerCase());if(d<1||d>new Date(Date.UTC(2000,i+1,0)).getUTCDate())throw Error('That calendar day is not valid.');return 100*i+d;};
@@ -23,7 +23,7 @@ const RecordFinder=(()=>{
     const q=raw.toLowerCase().replace(/[–—]/g,'-').replace(/[?!,]/g,' ').replace(/a\.m\./g,'am').replace(/p\.m\./g,'pm').replace(/\s+/g,' ').trim();
     const lo=/\b(lowest|coldest|coolest|driest|least|smallest|calmest|chilliest)\b|negative(?:ly)?|below (?:the )?(?:average|normal)/.test(q);
     const an=/anomal|\bdepartures?\b|(?:above|below|from) (?:the )?(?:climatological )?(?:average|normal)/.test(q);
-    if(/(?:>=|<=|at least|at most|greater than|less than)/.test(q))throw Error('For numeric cutoffs, use the threshold event finder below. This search ranks the matching days or hours.');
+    if(/(?:>=|<=|at least|at most|greater than|less than)/.test(q))throw Error('For numeric cutoffs, use Find days. This search ranks the matching days or hours.');
     const unitless=q.replace(/\b(highest|lowest|negative|negatively|positive|positively|top|bottom)\b/g,'');
     const day=unitless.match(/\b(?:daily|day)\s+(high|low)/)||unitless.match(/\b(high|low)\s+temp/);
     const mm=metrics.find(x=>x[3].test(day?.[1]&&!(metrics[0][3].test(q))?day[1]+' temperature '+unitless:unitless));
@@ -127,10 +127,10 @@ const RecordFinder=(()=>{
   }
   const chartLabels={temperature:'Temperature',dew:'Dew point',gust:'Gust',wind:'Sustained wind',precip:'Hourly precipitation',pressure:'Sea-level pressure'};
   function panel(){
-    return '<section class="rf-panel" data-record-finder><form class="ctl"><label>Ask the historical record <input name="query" required maxlength="180" placeholder="e.g. warmest December at 7 am"></label><button class="primary" type="submit">Search record</button></form><div class="ctl rf-examples" aria-label="Example searches">'+examples.map(x=>'<button class="tbtn" type="button" data-rf-example="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div><div data-rf-result aria-live="polite"></div></section>';
+    return '<section class="rf-panel" data-record-finder><form class="ctl"><label>Ask the record <input name="query" required maxlength="180" placeholder="e.g. hottest summer"></label><button class="primary" type="submit">Ask</button></form><div class="ctl rf-examples" aria-label="Example searches">'+examples.map(x=>'<button class="tbtn" type="button" data-rf-example="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div><div data-rf-result aria-live="polite"></div></section>';
   }
   const saved=new Map();
-  function mount(root,R,meta,eventLinks=()=>'',fetchLive=null){
+  function mount(root,R,meta,eventLinks=()=>'',fetchLive=null,periods=()=>null){
     const el=root.querySelector('[data-record-finder]');if(!el||el.dataset.bound)return;el.dataset.bound='1';
     const form=el.querySelector('form'), field=form.elements.query, out=el.querySelector('[data-rf-result]'),g=R.grid;
     const fmt=(v,u,delta=false)=>{
@@ -146,6 +146,7 @@ const RecordFinder=(()=>{
     const run=async()=>{
       const id=++runId;
       saved.set(meta.id,field.value);
+      const whole=periods(field.value);if(whole){out.innerHTML=whole;return;}
       try{
         const q=parse(field.value);
         const today=OfficialCalendar.today(meta.tz), d=Date.parse(today+'T00:00:00Z')/864e5-g.t0;
