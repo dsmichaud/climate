@@ -118,6 +118,7 @@ APP_FILES = [
     'station-symbols.js',
     'station-time-compare.js',
     'station-weather.js',
+    'staged-load.js',
     'thresholds.js',
 ]
 IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
@@ -553,7 +554,7 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
     meta.update({'ghcn': ghcn, 'wban': wban})
     json.dump({'tz': tz, 'iemId': iem_id, 'emptyYears': sorted(known_empty), 'years': years, 'updated': stamp, 'files': files, 'ghcn': ghcn, 'wban': wban, 'meta': meta},
               open(spath, 'w', encoding='utf-8'))
-    entry = {'iemId': iem_id, 'years': years, 'meta': meta, 'files': files}
+    entry = {'iemId': iem_id, 'years': years, 'emptyYears': sorted(known_empty), 'meta': meta, 'files': files}   # emptyYears: the site need not ask IEM for these again
     idx['stations'][icao] = entry
     say(total, total, 'Ready')
     log(f'  {icao}: {len(years)} years ({years[0]} to {years[-1]}), files {files}')

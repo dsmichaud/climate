@@ -488,6 +488,7 @@ body.has-report main { max-width: 1500px; }
 .starbtn { border: 1px solid var(--rule); background: var(--surface); border-radius: 12px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
 .starbtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); background: #fbf1f7; font-weight: 700; }
 .tabbar { display: none; }
+.stage-note { position: sticky; top: 108px; z-index: 11; margin: 10px 0 0; padding: 7px 12px; font-size: 13.5px; line-height: 1.45; background: var(--soft); border-left: 3px solid var(--accent); border-radius: 0 5px 5px 0; }
 .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(23,35,43,.45); display: flex; align-items: flex-end; }
 .sheet-box { background: var(--paper); width: 100%; max-height: 88vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 6px 12px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 40px rgba(23,35,43,.3); }
 .sheet-h { position: sticky; top: -6px; background: var(--paper); display: flex; justify-content: space-between; align-items: center; padding: 12px 8px 8px; z-index: 1; font-size: 16px; }
@@ -773,6 +774,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./now-products.js?v=1"></script>
 <script src="./report-audit.js?v=2"></script>
 <script src="./climate-check.js?v=7"></script>
+<script src="./staged-load.js?v=1"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -1760,6 +1762,7 @@ const Data = (() => {
     const thisYear = new Date().getFullYear(); let done = 0;
     const perYear = {};
     const repoYears = new Set(rst && rst.years ? rst.years : []);
+    const repoEmpty = new Set(rst && rst.emptyYears ? rst.emptyYears : []); // the nightly build already asked IEM for these
     let fromRepo = 0, fromBin = 0, fromLive = 0;
     const total = years.length + 1, t0 = Date.now();
     const report = (msg, extra) => onProgress && onProgress(Object.assign({ msg, done, total, years: years.length, t0 }, extra || {}));
@@ -1784,7 +1787,9 @@ const Data = (() => {
           if (!text && repoYears.has(y)) { text = await repoText(icao, `${y}.csv`); if (text) { how = 'from the GitHub archive'; fromRepo++; } }
           if (text) { src = ingestYear(text, y); if (y < thisYear) await cachePut(binKey, src); }
         }
-        if (src) record(y, src, how); else need.push(y);
+        if (src) record(y, src, how);
+        else if (repoEmpty.has(y)) record(y, ingestYear('', y), 'no reports in the archive');
+        else need.push(y);
       }
     };
     report(`Reading saved years for ${icao}`);
@@ -10983,7 +10988,7 @@ const UI = (() => {
          <div class="sections">${secs.map((x) => `<section class="sec" id="${x.id}">${x.html}</section>`).join('')}</div></div>`
       : `<div class="pagebody">${body}</div>`;
     rep.innerHTML = nav != null
-      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${dateTrail()}${qcNote}${head}${quickExtremes}${Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
+      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${head}${quickExtremes}${Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
          <div id="navSheet" class="sheet" hidden><div class="sheet-box" role="dialog" aria-label="All pages"><div class="sheet-h"><span><b>${C.esc(state.meta.id)}</b> all pages</span><button type="button" class="tbtn" data-sheet-close>Close</button></div>${navTree(nav,true)}</div></div>`
       : head + inner;
     show(null); rep.hidden = false; document.body.classList.add('has-report');
@@ -11028,6 +11033,68 @@ const UI = (() => {
     }
     return null;
   }
+  const stationKey = (id, y0, y1, qc) => `${id}|${y0}|${y1}|${qc ? 'qc' : 'unchecked'}`;
+  const cachedStation = (key) => state.stations.get(key) || (state.aliases && state.stations.get(state.aliases.get(key))) || null;
+  async function readStation(id, y0, y1, qc, signal, onProgress) {
+    const res = await Data.loadMetar(id, y0, y1, { signal, onProgress });
+    signal.throwIfAborted();
+    await Analysis.prepare(res.grid, res.meta, (msg) => onProgress({ msg }), { qc });
+    signal.throwIfAborted();
+    return res;
+  }
+  function storeStation(id, res, y0, y1, qc) {
+    const R = Analysis.run(res.grid, res.meta, { clim: climOpt() }), key = stationKey(id, y0, y1, qc);
+    const entry = { id, meta: res.meta, R, grid: res.grid };
+    // keep at most four stations in memory
+    if (state.stations.size >= 4) state.stations.delete(state.stations.keys().next().value);
+    const [la, lb] = R.period, realKey = stationKey(id, la, lb, qc);
+    state.stations.set(realKey, entry);
+    if (realKey !== key) { (state.aliases || (state.aliases = new Map())).set(key, realKey); entry.clamped = { requested: [y0, y1], loaded: [la, lb] }; }
+    return entry;
+  }
+  /* ---------- staged loading: recent years first, the older years in the background ---------- */
+  /** The first year to show now, or null when this page should wait for the whole period. */
+  async function stageFor(r) {
+    const cls = Data.classifyId(r.id); if (cls.kind === 'unknown') return null;
+    const qc = state.settings.qc !== false && !state.qcStationRaw.has(cls.id), key = stationKey(cls.id, r.y0, r.y1, qc);
+    if (cachedStation(key) || (state.fill && state.fill.key === key && state.fill.res && state.fill.apply)) return null;
+    const known = Data.Stations.get(cls.id), rst = (await Data.repoIndex())?.stations?.[cls.id];
+    const firsts = [known?.y0, rst?.years?.[0]].filter(Number.isFinite);
+    const from = StagedLoad.start({ page: r.page, y0: r.y0, y1: r.y1, first: firsts.length ? Math.min(...firsts) : undefined, clim: climOpt(), thisYear: new Date().getFullYear() });
+    return from == null || (known?.y1 && known.y1 <= from) ? null : { from, id: cls.id, qc, key };
+  }
+  function stopFill() { const f = state.fill; state.fill = null; if (f && !f.res) f.ctl.abort(); }
+  function startFill(r, stage) {
+    const old = state.fill;
+    if (old && old.key === stage.key && !old.error) return;
+    stopFill();
+    const fill = state.fill = { key: stage.key, id: stage.id, y0: r.requestedY0, y1: r.requestedY1, qc: stage.qc, ctl: new AbortController(), res: null, error: null, last: null, watch: null, apply: false };
+    fill.promise = readStation(fill.id, fill.y0, fill.y1, fill.qc, fill.ctl.signal, (p) => { if (p.total) fill.last = p; if (fill.watch) fill.watch(p); if (state.fill === fill) drawStage(); })
+      .then((res) => { fill.res = res; }, (err) => { fill.error = err; })
+      .then(() => { if (state.fill !== fill) return; drawStage(); if (fill.res && !fill.watch && !stageBusy()) applyFill(); });
+  }
+  async function finishFill(fill) {
+    drawStage('Working out records and ranks'); await new Promise((done) => setTimeout(done, 30));
+    const entry = cachedStation(fill.key) || storeStation(fill.id, fill.res, fill.y0, fill.y1, fill.qc);
+    if (state.fill === fill) state.fill = null;
+    return entry;
+  }
+  /** Someone reading or using the page chooses when it changes; otherwise it updates by itself. */
+  const stageBusy = () => window.scrollY > 200 || !!state.detail || !!document.querySelector('dialog[open], #navSheet:not([hidden]), #report details.per[open]') || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+  function applyFill() { if (!state.fill?.res) return; state.fill.apply = true; rerender(); }
+  function stageText(busy) {
+    const f = state.fill, [a, b] = state.R.period, p = f?.last;
+    if (busy) return `${busy}…`;
+    if (!f || f.error) return `Showing ${a} to ${b}. The older years could not be loaded, so records and ranks cover only these years. <button type="button" class="tbtn" data-stage-retry>Try again</button>`;
+    if (f.res) return `The whole record is ready. <button type="button" class="tbtn" data-stage-apply>Update this page</button>`;
+    const pc = p && p.total ? ` (${Math.min(99, Math.floor(p.done / p.total * 100))}%)` : '';
+    return `Showing ${a} to ${b} while older years load${pc}. Records, ranks and a few averages, such as pressure and rain intensity, may change.`;
+  }
+  const stageNote = () => (state.route?.stage ? `<p class="stage-note" id="stageNote" role="status">${stageText()}</p>` : '');
+  function drawStage(busy) {
+    const el = $('#stageNote'); if (!el || !state.route?.stage || !state.R) return;
+    const html = stageText(busy); if (el.dataset.text !== html) { el.dataset.text = html; el.innerHTML = html; }
+  }
   /** Load (or reuse) a station's record and analysis for a period. */
   async function ensureStation(id, y0, y1) {
     const cls = Data.classifyId(id);
@@ -11035,9 +11102,9 @@ const UI = (() => {
     if (!(y0 <= y1)) throw new Error('The first year must not be later than the last year.');
     if (y1 - y0 > 160) throw new Error('Choose a period of 160 years or less.');
     const qc = state.settings.qc !== false && !state.qcStationRaw.has(cls.id);
-    const key = `${cls.id}|${y0}|${y1}|${qc ? 'qc' : 'unchecked'}`;
-    if (state.stations.has(key)) return state.stations.get(key);
-    if (state.aliases && state.aliases.has(key) && state.stations.has(state.aliases.get(key))) return state.stations.get(state.aliases.get(key));
+    const key = stationKey(cls.id, y0, y1, qc), ready = cachedStation(key);
+    if (ready) return ready;
+    if (state.fill && state.fill.key === key && state.fill.res) return finishFill(state.fill); // read in the background: only the statistics remain
     if (state.abort) state.abort.abort();
     const ctl = (state.abort = new AbortController());
     smooth={fraction:0,seconds:null,last:0};
@@ -11062,20 +11129,19 @@ const UI = (() => {
         livePanel.textContent=[cls.id+' now',Number.isFinite(o.temp)?C.fT(o.temp):'',Number.isFinite(o.dew)?'dew point '+C.fT(o.dew):'',o.weather||o.sky||'',at].filter(Boolean).join(' · ');
       }).catch(()=>{if(active())livePanel.textContent='Current observation unavailable.';});
     }
-    const res = await Data.loadMetar(cls.id, y0, y1, { signal: ctl.signal, onProgress: (p) => { if (active()) progress(p); } });
-    ctl.signal.throwIfAborted();
-    await Analysis.prepare(res.grid, res.meta, (m) => { if (active()) $('#loadMsg').textContent = m; }, { qc });
+    let res;
+    if (state.fill && state.fill.key === key && !state.fill.error) {
+      // the background download is already part of the way there: wait for it instead of starting again
+      const fill = state.fill; fill.watch = (p) => { if (active()) progress(p); }; if (fill.last) progress(fill.last);
+      const stopped = new Promise((_, no) => ctl.signal.addEventListener('abort', () => no(new DOMException('Cancelled', 'AbortError')), { once: true }));
+      try { await Promise.race([fill.promise, stopped]); } finally { fill.watch = null; }
+      if (fill.error) throw fill.error;
+      res = fill.res; if (state.fill === fill) state.fill = null;
+    } else res = await readStation(cls.id, y0, y1, qc, ctl.signal, (p) => { if (active()) progress(p); });
     ctl.signal.throwIfAborted();
     $('#loadMsg').textContent = 'Computing the climatology'; await new Promise((r) => setTimeout(r, 30));
     ctl.signal.throwIfAborted();
-    const R = Analysis.run(res.grid, res.meta, { clim: climOpt() });
-    const entry = { id: cls.id, meta: res.meta, R, grid: res.grid };
-    // keep at most four stations in memory
-    if (state.stations.size >= 4) state.stations.delete(state.stations.keys().next().value);
-    const [la, lb] = R.period, realKey = `${cls.id}|${la}|${lb}|${qc ? 'qc' : 'unchecked'}`;
-    state.stations.set(realKey, entry);
-    if (realKey !== key) { (state.aliases || (state.aliases = new Map())).set(key, realKey); entry.clamped = { requested: [y0, y1], loaded: [la, lb] }; }
-    return entry;
+    return storeStation(cls.id, res, y0, y1, qc);
     } finally { if (state.abort === ctl) state.abort = null; }
   }
   async function route() {
@@ -11083,6 +11149,7 @@ const UI = (() => {
     state.abort = null;
     const r = parseHash();
     if (state.detail) closeDay();
+    if (state.fill && (r?.kind !== 'station' || state.fill.id !== Data.classifyId(r.id).id)) stopFill();
     if (!r) { state.route = null; return renderHome(); }
     clearInterval(state.homePoll);
     if(r.kind==='national'){
@@ -11121,8 +11188,11 @@ const UI = (() => {
         r.failed=failed;
         Pages.compare(entries, r);
       } else {
-        const e = await ensureStation(r.id, r.y0, r.y1);
+        const stage = await stageFor(r);
         if (state.route !== r) return;
+        const e = await ensureStation(r.id, stage ? stage.from : r.y0, r.y1);
+        if (state.route !== r) return;
+        r.stage = stage;
         const graphRoute=r.page==='graphs'||(r.page==='h'&&[1,2].includes(r.args.length))||['hw','hs'].includes(r.page);
         if(graphRoute&&window.ClimateCheck?.loadBook){
           const previous=Pages.state.gr;
@@ -11134,7 +11204,7 @@ const UI = (() => {
             if(state.route!==r)return;
           }
         }
-        if (e.R.period[0] !== r.y0 || e.R.period[1] !== r.y1) {
+        if (!stage && (e.R.period[0] !== r.y0 || e.R.period[1] !== r.y1)) {
           // only part of the requested period exists: show the years that do, everywhere
           const [pa, pb] = e.R.period, asked = r.y0; state.period = [pa, pb]; r.y0 = pa; r.y1 = pb; if (asked <= FULL_FROM) e.notified = true;
           const h = location.hash, qi = h.indexOf('?');
@@ -11161,6 +11231,7 @@ const UI = (() => {
         else if (Pages3[r.page]) Pages3[r.page]();
         else if (Pages[r.page]) Pages[r.page]();
         else renderYear();
+        if (stage) { startFill(r, stage); drawStage(); }
       }
       if (!state.keepScroll) {
         const focus=hashQuery().get('focus');
@@ -11587,6 +11658,8 @@ const UI = (() => {
       go(r.kind === 'compare' ? compareLink(r.ids, r.month, [a, b]) : link([r.page, ...r.args].join('/'), state.meta.id, [a, b]));
     });
     document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-stage-apply]')) { applyFill(); return; }
+      if (e.target.closest('[data-stage-retry]')) { if (state.route?.stage) { startFill(state.route, state.route.stage); drawStage(); } return; }
       if (e.target.closest('#perFull')) { const r = state.route, yN = new Date().getFullYear(); if (r && state.meta) go(r.kind === 'compare' ? compareLink(r.ids, r.month, [FULL_FROM, yN]) : link([r.page, ...r.args].join('/'), state.meta.id, [FULL_FROM, yN])); return; }
       const pin=e.target.closest('[data-pin-view]');
       if(pin){changeView(location.hash,!savedViews().some(v=>v.href===location.hash));return}

@@ -10,6 +10,17 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Staged station loading — on branch claude/modest-wozniak-26yoef, not deployed
+
+Requested by the user on Dec 27. Now, Climate, month, Last 30 days and Region pages first load the 30 complete years behind the normals plus the current year (1996–2026), then read older years in the background. `staged-load.js` decides the first stage. Records, tables, trends, events, analogs and dated history still wait for the whole record, joining the background download if one is running.
+
+- Why 31 years: a shorter stage is faster but changes the normals. Fields built on the whole record (pressure, air density, rain intensity, records, ranks) still change, so the page carries a note until the full record is shown.
+- The page updates itself when idle at the top. Once someone has scrolled, focused a field or opened a dialog it offers **Update this page** instead, which also defers the heaviest computation.
+- `refresh.py` now publishes `emptyYears` in `data/index.json`, so browsers do not ask IEM again for years the nightly build found empty (KSFM 43, KDEN 9, KPSM 3). Takes effect after the first build from main. Without the field the app behaves as before.
+- Evidence: local browser, live archive data, IEM simulated as returning no data. First content KBOS 10.2 s to 4.1 s and KPSM 8.1 s to 4.0 s, one run each. The full record finishes about 1 s later than before. Checked automatic update, scrolled reader, joining from Records, switching station, failed background load with retry, and a custom period. All Node test files pass, including `tests/test-staged-load.cjs`.
+- Not checked: real IEM downloads for stations outside the nightly archive, real phones, and live NWS panels during the background load.
+- Next: user review of the branch, then merge and confirm `emptyYears` in the deployed index.
+
 ## Verified baseline
 
 | Component | Evidence | Remaining uncertainty |
