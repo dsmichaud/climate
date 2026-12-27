@@ -763,10 +763,10 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./station-weather.js?v=1"></script>
 <script src="./live-stations.js?v=15"></script>
 <script src="./observation-snapshots.js?v=1"></script>
-<script src="./regional-extremes.js?v=6"></script>
+<script src="./regional-extremes.js?v=7"></script>
 <script src="./world-stations.js?v=1"></script>
 <script src="./world-weather.js?v=2"></script>
-<script src="./national-extremes.js?v=5"></script>
+<script src="./national-extremes.js?v=6"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
 <script src="./history-ranks.js?v=2"></script>
@@ -7429,13 +7429,20 @@ const Pages = (() => {
     }
     {
       const S = R.sun, rows = S.rows.filter((r) => r.m === m && !r.polar);
+      let html;
+      if(!rows.length){
+        const days=S.rows.filter(r=>r.m===m),light=days.filter(r=>r.polar==='up').length;
+        html=prose(light===days.length?'Continuous daylight throughout '+mn+'.':!light?'Polar night throughout '+mn+'.':'The Sun shifts between polar night and continuous daylight during '+mn+'.',
+          'There are no ordinary daily sunrise and sunset times to compare this month.');
+      }else{
       const er = rows.reduce((x, y) => (y.rise < x.rise ? y : x)), lr = rows.reduce((x, y) => (y.rise > x.rise ? y : x)), es = rows.reduce((x, y) => (y.set < x.set ? y : x)), ls = rows.reduce((x, y) => (y.set > x.set ? y : x));
       const first = S.rows.find((r) => r.doy === a), last = S.rows.find((r) => r.doy === b);
-      let html = prose(`Over the course of ${mn} in ${S.year}, the length of the day is ${last.day > first.day ? 'increasing' : 'decreasing'}, from ${em(C.fHM(first.day))} to ${em(C.fHM(last.day))}.`,
+      html = prose(`Over the course of ${mn} in ${S.year}, the length of the day is ${last.day === first.day ? 'unchanged' : last.day > first.day ? 'increasing' : 'decreasing'}, from ${em(C.fHM(first.day))} to ${em(C.fHM(last.day))}.`,
         `The earliest sunrise is at ${em(C.fClock(er.rise))} on ${C.MON[m]} ${er.d} and the latest at ${em(C.fClock(lr.rise))} on ${C.MON[m]} ${lr.d}. The earliest sunset is at ${em(C.fClock(es.set))} on ${C.MON[m]} ${es.d} and the latest at ${em(C.fClock(ls.set))} on ${C.MON[m]} ${ls.d}.`
         + (S.dstStart && S.dstStart.m === m ? ` Daylight saving time starts on ${C.MON[m]} ${S.dstStart.d}.` : '') + (S.dstEnd && S.dstEnd.m === m ? ` Daylight saving time ends on ${C.MON[m]} ${S.dstEnd.d}.` : ''));
+      }
       html += fig('m_daylight', Z('daylight', () => Charts.daylight(R)), `Hours of daylight and twilight in ${mn}`, 'Daylight, the three twilights, and night.', { height: 300 });
-      html += fig('m_sunTimes', Z('sunTimes', () => Charts.sunTimes(R)), `Sunrise and sunset in ${mn}`, 'Sunrise, solar noon and sunset with twilight bands, in local clock time.', { height: 320 });
+      if(rows.length)html += fig('m_sunTimes', Z('sunTimes', () => Charts.sunTimes(R)), `Sunrise and sunset in ${mn}`, 'Sunrise, solar noon and sunset with twilight bands, in local clock time.', { height: 320 });
       const ph = R.moon.phases.filter((x) => x.m === m);
       html += prose(ph.length ? `Moon phases in ${mn} ${S.year}: ${ph.map((x) => `${x.kind} moon on ${C.MON[m]} ${x.d}`).join(', ')}.` : '');
       html += fig('m_moon', Z('moon', () => Charts.moon(R)), `Moonrise, moonset and phases in ${mn}`, 'When the moon is above the horizon (blue), with new and full moons marked.', { height: 320 });
@@ -10489,13 +10496,14 @@ const UI = (() => {
     html += figure('daylight', `Hours of daylight and twilight in ${P}`, 'The number of hours during which the sun is visible (black line). From bottom (most yellow) to top (most gray), the color bands indicate: full daylight, twilight (civil, nautical, and astronomical), and full night.', { height: 320 });
     html += monthTable([['Daylight', s.monthly, (v) => `${v.toFixed(1)}h`]], { corner: 'Hours of' });
     const er = s.earliestRise, lr = s.latestRise, es = s.earliestSet, ls = s.latestSet;
-    html += `<div class="prose"><p>The ${em('earliest sunrise')} is at ${em(C.fClock(er.rise))} on ${em(C.doyLong(er.doy))}, and the ${em('latest sunrise')} is ${em(C.fHM(lr.rise - er.rise).replace(' hours, ', ' h ').replace(' minutes', ' min'))} later at ${em(C.fClock(lr.rise))} on ${em(C.doyLong(lr.doy))}. The ${em('earliest sunset')} is at ${em(C.fClock(es.set))} on ${em(C.doyLong(es.doy))}, and the ${em('latest sunset')} is ${em(C.fHM(ls.set - es.set).replace(' hours, ', ' h ').replace(' minutes', ' min'))} later at ${em(C.fClock(ls.set))} on ${em(C.doyLong(ls.doy))}.</p>`;
+    if(er&&lr&&es&&ls)html += `<div class="prose"><p>The ${em('earliest sunrise')} is at ${em(C.fClock(er.rise))} on ${em(C.doyLong(er.doy))}, and the ${em('latest sunrise')} is ${em(C.fHM(lr.rise - er.rise).replace(' hours, ', ' h ').replace(' minutes', ' min'))} later at ${em(C.fClock(lr.rise))} on ${em(C.doyLong(lr.doy))}. The ${em('earliest sunset')} is at ${em(C.fClock(es.set))} on ${em(C.doyLong(es.doy))}, and the ${em('latest sunset')} is ${em(C.fHM(ls.set - es.set).replace(' hours, ', ' h ').replace(' minutes', ' min'))} later at ${em(C.fClock(ls.set))} on ${em(C.doyLong(ls.doy))}.</p>`;
+    else html += '<div class="prose"><p>Polar day and polar night replace the daily cycle here. The daylight chart shows the seasonal transition. Daily sunrise and sunset extremes are unavailable.</p>';
     if (s.dstStart && s.dstEnd) {
       const len = ((s.dstEnd.doy - s.dstStart.doy + 365) % 365);
       html += `<p>Daylight saving time (DST) is observed in ${P} during ${y}, starting ${em(C.doyLong(s.dstStart.doy))}, lasting ${em(C.monthsText(len))}, and ending ${em(C.doyLong(s.dstEnd.doy))}.</p>`;
     } else html += `<p>Daylight saving time is not observed in ${P} during ${y}${state.meta.tzApprox ? ' (or the time zone could not be determined)' : ''}.</p>`;
     html += `</div>`;
-    html += figure('sunTimes', `Sunrise and sunset with twilight and daylight saving time in ${P}`, `The solar day over the course of ${y}. From bottom to top, the black lines are sunrise, solar noon, and sunset. The day, twilights (civil, nautical, and astronomical), and night are indicated by the color bands from yellow to gray. Transitions to and from daylight saving time are marked DST.`, { height: 360 });
+    if(er&&lr&&es&&ls)html += figure('sunTimes', `Sunrise and sunset with twilight and daylight saving time in ${P}`, `The solar day over the course of ${y}. From bottom to top, the black lines are sunrise, solar noon, and sunset. The day, twilights (civil, nautical, and astronomical), and night are indicated by the color bands from yellow to gray. Transitions to and from daylight saving time are marked DST.`, { height: 360 });
     html += `<div class="prose"><p>The figure below presents a compact representation of the sun’s elevation (the angle of the sun above the horizon) and azimuth (its compass bearing) for every hour of every day. The color shows the direction of the sun, and its strength shows the elevation; gray hours are night.</p></div>`;
     html += figure('solarElev', `Solar elevation and azimuth in ${P}`, `Solar elevation and azimuth over the course of ${y}, evaluated at the middle of each local hour. Blue: sun in the north; purple: east; orange: south; green: west. Lighter tints mark the intermediate directions.`, { height: 360 });
     return { id: 'sec-sun', nav: 'Sun', html: `<h2>Sun</h2>${html}` };
