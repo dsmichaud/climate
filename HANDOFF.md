@@ -21,6 +21,7 @@ Fifth item built from the roadmap. On the working branch until the user approves
 - **Questions** about whole months, seasons and years ("coldest winter", "driest summer") are answered as such. Before, they ranked single days. A season cut off by either end of the record is not ranked.
 - **Lone wind spikes.** `qcGrid` sets aside an hourly wind of 35 mph or more when the hours around it are calm, no gust was reported and no thunder was near. At Pease it removes 75 kt on 2010-05-04 (next hour 8 kt), which led the storm list, and 57 kt on 2003-04-03 (between 6 and 7).
 - **Similar stretches** leaves out a measure with too few reports and names it. The December 2008 ice storm used to stop with an error.
+- Find days presets follow the units setting.
 - Storms here hides fog, warm nights and wind chill until they are ticked. Links to those storms still open.
 - Open question: Boston's worst windstorm is a gust of 85 kt at 00:54 on 2013-02-09. It is in the report itself, but the hours around it had 44 and 37 kt. Not changed; it needs a check against NWS records.
 - Tests: `tests/test-events-page.cjs`, plus phone and desktop browser checks of all ten pages for Pease, and Overview for Boston and Phoenix.

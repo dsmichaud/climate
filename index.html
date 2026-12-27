@@ -8150,8 +8150,8 @@ const Pages = (() => {
   }
 
   /* ======================= find days ======================= */
-  const PRESETS = [['Gusts of 50 mph or more', 'gust', '>=', 50], ['Highs of 95 °F or more', 'tmax', '>=', 95], ['Lows of 0 °F or below', 'tmin', '<=', 0], ['2 in or more of rain', 'precip', '>=', 2],
-    ['6 in or more of snow', 'snow', '>=', 6], ['Freezing rain days', 'fz', '>=', 1], ['Thunderstorm days', 'thunder', '>=', 1], ['Heat index of 100 °F or more', 'hi', '>=', 100], ['Wind chill of −20 °F or below', 'wc', '<=', -20], ['Dense fog (under 1/4 mile)', 'vis', '<=', 0.25]];
+  const PRESETS = [[() => `Gusts of ${C.fS(50, 0)} or more`, 'gust', '>=', 50], [() => `Highs of ${C.fT(95)} or more`, 'tmax', '>=', 95], [() => `Lows of ${C.fT(0)} or below`, 'tmin', '<=', 0], [() => `${C.fP(2, 0)} or more of rain`, 'precip', '>=', 2],
+    [() => `${C.fP(6, 0)} or more of snow`, 'snow', '>=', 6], [() => 'Freezing rain days', 'fz', '>=', 1], [() => 'Thunderstorm days', 'thunder', '>=', 1], [() => `Heat index of ${C.fT(100)} or more`, 'hi', '>=', 100], [() => `Wind chill of ${C.fT(-20)} or below`, 'wc', '<=', -20], [() => 'Dense fog (under 1/4 mile)', 'vis', '<=', 0.25]];
   const toDisp = (unit, v) => (unit === 'T' ? C.cT(v) : unit === 'P' ? C.cP(v) : unit === 'S' ? C.cS(v) : unit === 'U' ? (C.units().temp === 'C' ? v : v * 1.8 + 32) : v);
   const fromDisp = (unit, v) => { const U = C.units(); if (unit === 'T') return U.temp === 'C' ? v * 1.8 + 32 : v; if (unit === 'P') return U.precip === 'mm' ? v / 25.4 : v;
     if (unit === 'S') return U.speed === 'kt' ? v * 1.150779 : U.speed === 'm/s' ? v / 0.44704 : U.speed === 'km/h' ? v / 1.609344 : v; if (unit === 'U') return U.temp === 'C' ? v : (v - 32) / 1.8; return v; };
@@ -8188,7 +8188,7 @@ const Pages = (() => {
     const vars = A2.EVENT_VARS.filter((v) => !v.cli || g.cli), def = vars.find((v) => v.key === st.key) || vars[0];
     const ul = C2.unitLabel(def.unit);
     const head = pageHead('Find days', `Every day in ${R.period[0]} to ${R.period[1]} that meets a condition.`);
-    const form = `<div class="ctl evform"><span class="muted">Presets</span>${PRESETS.filter((p) => vars.some((v) => v.key === p[1])).map((p, k) => `<button type="button" class="tbtn" data-preset="${k}">${p[0]}</button>`).join('')}</div>
+    const form = `<div class="ctl evform"><span class="muted">Presets</span>${PRESETS.filter((p) => vars.some((v) => v.key === p[1])).map((p, k) => `<button type="button" class="tbtn" data-preset="${k}">${p[0]()}</button>`).join('')}</div>
       <div class="ctl evform"><label class="tsel">Variable <select id="evVar">${vars.map((v) => `<option value="${v.key}" ${v.key === def.key ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
       <label class="tsel">Condition <select id="evOp"><option value=">=" ${st.op === '>=' ? 'selected' : ''}>at least</option><option value="<=" ${st.op === '<=' ? 'selected' : ''}>at most</option></select></label>
       <label class="tsel">Value <input id="evThr" type="number" step="any" value="${+n1(toDisp(def.unit, st.thr), 2)}" class="yr-in"> <span>${ul}</span></label>
