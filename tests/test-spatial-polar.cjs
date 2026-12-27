@@ -22,10 +22,10 @@ assert.equal(compare(near,{gust:120,weather:'TSRA'},{gust:10}).gust,120);
 assert.equal(countryName('GL'),'Greenland');assert.equal(countryName('GB'),'UK');
 const html=fs.readFileSync(require('path').join(__dirname,'../index.html'),'utf8');
 for(const [,src] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(src);
-const block=html.slice(html.indexOf('      const S = R.sun, rows ='),html.indexOf("      html += fig('m_daylight'"));
+const block=html.slice(html.indexOf('      const S = R.sun, all ='),html.indexOf("      html += fig('m_daylight'"));
 for(const polar of ['up','down']){
- const result=vm.runInNewContext(block+';html',{m:0,mn:'January',R:{sun:{rows:[{m:0,polar}]}},prose:s=>s});
- assert.match(result,/Continuous daylight|Polar night/);
+ const result=vm.runInNewContext(block+';note',{m:0,mn:'January',R:{sun:{rows:[{m:0,polar}]}},prose:s=>s});
+ assert.match(result,polar==='up'?/Continuous daylight/:/Polar night/);
 }
 const sunFn=html.slice(html.indexOf('  function secSun() {'),html.indexOf('  function secMoon() {'));
 const stub={state:{R:{sun:{year:2026,monthly:[]}},meta:{}},C:{},em:x=>x,facts:(...x)=>x.filter(Boolean).join(' '),figure:k=>'['+k+']',monthTable:()=>''};
