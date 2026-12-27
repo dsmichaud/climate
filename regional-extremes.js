@@ -30,6 +30,14 @@
     if(has(/^(?:[+-])?VA$/))a.push(['Volcanic ash reported','VA']);
     return a;
   }
+  const clocks=new Map();
+  function localTime(at,tz){
+    const zone=tz||'UTC';
+    try{
+      if(!clocks.has(zone))clocks.set(zone,new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:zone}));
+      return clocks.get(zone).format(at);
+    }catch{return new Date(at).toISOString().slice(0,16).replace('T',' ')+' UTC'}
+  }
   function rank(stations,raw,{now=Date.now(),hours=3,latest=true,limit=3,extras=[]}={}){
     const start=now-hours*H;
     const leaders=[...metrics,...extras].map(([label,key,high,check])=>({label,key,high,n:0,top:[],check:check||valid[key]}));
@@ -66,7 +74,7 @@
   function html(){
     return '<div class="ctl"><label class="tsel">Radius <select data-ext-radius><option value="50">50 mi</option><option value="100" selected>100 mi</option><option value="250">250 mi</option><option value="500">500 mi</option></select></label>'
       +'<div class="ext-switch" role="group" aria-label="Observation window"><button class="tbtn on" type="button" data-ext-window="3" aria-pressed="true">Current</button><button class="tbtn" type="button" data-ext-window="24" aria-pressed="false">Past 24 hours</button></div>'
-      +'<button class="tbtn" type="button" data-ext-refresh>Refresh</button></div><p class="pnote" data-ext-status role="status"></p><div data-ext-data></div>';
+      +'<label><input type="checkbox" checked data-ext-mwn> Include Mount Washington</label><button class="tbtn" type="button" data-ext-refresh>Refresh</button></div><p class="pnote" data-ext-status role="status"></p><div data-ext-data></div>';
   }
   function mount(el,{center,stationsNear,live,getText,fmt,link,esc,table}){
     if(!el)return;
@@ -80,16 +88,17 @@
         +(r.excluded?' · '+r.excluded+' farther airports not queried (nearest '+MAX+' shown)':'')+' · as of '+clock.format(r.asOf));
       const method=latest?'Latest METAR per airport, no more than 3 hours old as of the time shown.':'Routine and special METARs in a rolling 24-hour window; one best reading per airport for each measure.';
       out.innerHTML='<p class="pnote"><strong>'+coverage+'</strong><br>'+method+'</p>'
-        +table(['Measure','Value','Airport','Report time','Airports with value'],r.leaders.map(l=>{
-          const x=l.top[0];return [l.label,x?esc(rendered(l)(x.value)):'–',x?a(x.s)+(l.tied>1?' <small>('+l.tied+' tied)</small>':''):'–',x?esc(clock.format(x.at)):'–',String(l.n)];
+        +table(['Measure','Value','Airport','Local report time','Airports with value'],r.leaders.map(l=>{
+          const x=l.top[0];return [l.label,x?esc(rendered(l)(x.value)):'–',x?a(x.s)+(l.tied>1?' <small>('+l.tied+' tied)</small>':''):'–',x?esc(localTime(x.at,x.s.tz)):'–',String(l.n)];
         }))
         +'<h2>Notable weather reported</h2>'
-        +(r.wx.length?table(['Reported condition','Airports and newest report'],r.wx.map(w=>[esc(w.label),w.stations.slice(0,5).map(x=>a(x.s)+' <small>'+esc(clock.format(x.at))+' · '+esc(x.code)+'</small>').join('<br>')+(w.stations.length>5?'<br><small>+'+(w.stations.length-5)+' more reporting airports</small>':'')])):'<p class="pnote">No matching weather codes in the reports received.</p>')
-        +'<p class="pnote">Source: <a target="_blank" rel="noopener" href="https://mesonet.agron.iastate.edu/ASOS/">Iowa Environmental Mesonet</a>. Pressure is measured sea-level pressure, not altimeter setting. Gusts use the reported gust; times are the selected station’s time zone when known, otherwise your browser’s. A single blizzard-like observation does not establish a blizzard or a warning. Missing reports do not rule out hazardous conditions.</p>';
+        +(r.wx.length?table(['Reported condition','Airports and newest report'],r.wx.map(w=>[esc(w.label),w.stations.slice(0,5).map(x=>a(x.s)+' <small>'+esc(localTime(x.at,x.s.tz))+' · '+esc(x.code)+'</small>').join('<br>')+(w.stations.length>5?'<br><small>+'+(w.stations.length-5)+' more reporting airports</small>':'')])):'<p class="pnote">No matching weather codes in the reports received.</p>')
+        +'<p class="pnote">Source: <a target="_blank" rel="noopener" href="https://mesonet.agron.iastate.edu/ASOS/">Iowa Environmental Mesonet</a>. Pressure is measured sea-level pressure, not altimeter setting. Gusts use the reported gust; times are each reporting station’s local time, with UTC fallback. A single blizzard-like observation does not establish a blizzard or a warning. Missing reports do not rule out hazardous conditions.</p>';
     }
     async function show(force=false){
       const seq=++job,latest=hours===3,win=hours,miles=+radius.value,now=Date.now();
-      const key=[center.id,Number(center.lat).toFixed(3),Number(center.lon).toFixed(3),miles,win].join('|');
+      const include=el.querySelector('[data-ext-mwn]').checked;
+      const key=[include,center.id,Number(center.lat).toFixed(3),Number(center.lon).toFixed(3),miles,win].join('|');
       const active=()=>el.isConnected&&seq===job;
       const previous=cache.get(key);
       if(previous)display(previous,latest);else out.innerHTML='';
@@ -98,6 +107,7 @@
       try{
         const seen=new Set(), cutoff=new Date(now).getUTCFullYear();
         const candidates=stationsNear(miles).filter(s=>{
+          if(!include&&s?.id==="KMWN")return false;
           if(!s?.id||!s.sid||!s.net||seen.has(s.id)||(s.y1&&s.y1<cutoff)||(s.y0&&s.y0>cutoff))return false;
           seen.add(s.id);return true;
         });
@@ -123,9 +133,10 @@
       buttons.forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',String(on));x.classList.toggle('on',on);});
       show();
     }));
+    el.querySelector('[data-ext-mwn]').addEventListener('change',()=>show());
     radius.addEventListener('change',()=>show()); el.querySelector('[data-ext-refresh]').addEventListener('click',()=>show(true));
     show();
   }
-  const api={rank,mount,html,phenomena,MAX,snapshot};
+  const api={localTime,rank,mount,html,phenomena,MAX,snapshot};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RegionalExtremes=api;
 })(globalThis);

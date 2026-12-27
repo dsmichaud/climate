@@ -4,19 +4,19 @@ Updated 2026-12-27 · [Development instructions](AGENTS.md) · [Application guid
 
 ## Resume here
 
-The worldwide SYNOP collector ran successfully. The website still needs integration and validation. First inspect the latest feed schema, station IDs, timestamps and coverage. Trace the worldwide leaderboard's input and freshness filter, then test one airport and one SYNOP-only station across a UTC date boundary. Reuse the existing collector.
+SYNOP integration implemented. Next validate live Pages and add optional consistency checks, polar recovery and international historical comparisons. The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
 ## Verified baseline
 
 | Component | Evidence | Remaining uncertainty |
 | --- | --- | --- |
-| Website | [f581fec](https://github.com/dsmichaud/climate/commit/f581fec1ce6b0c3e4c369bdfac342fbfde4ce7e9) added global airport weather, history and leaderboard filters, reconciled Pease extremes and moved audits to More. | No subsequent website implementation from the interrupted session was found on main at recovery. |
+| Website | [f581fec](https://github.com/dsmichaud/climate/commit/f581fec1ce6b0c3e4c369bdfac342fbfde4ce7e9) added global airport weather, history and leaderboard filters, reconciled Pease extremes and moved audits to More. | Baseline before mixed-source integration. |
 | Observation feed | [b5021b8](https://github.com/dsmichaud/climate-data/commit/b5021b8a91033103cc02b7230c89a26e97133723) collected DWD land SYNOP reports. [6a38c9d](https://github.com/dsmichaud/climate-data/commit/6a38c9d112fac85b30512a583d4cbf5e6d22df1b) added US region information and rejected geopotential height groups. [Run 2 passed](https://github.com/dsmichaud/climate-data/actions/runs/52094633531). | Verify ongoing refresh and live consumption separately. |
 | Continuity | Added a single handoff and repository instructions. | No weather feature changes in this documentation checkpoint. |
 
 ## Active priorities and decisions
 
-### 1. Worldwide observations and leaderboards — collector complete, integration open
+### 1. Worldwide observations and leaderboards — integrated, live validation pending
 
 - Determine whether missing SYNOP stations are excluded by source selection, matching, observation age or another filter. Report the cause with examples. Do not assume uniform six-hour reporting.
 - Show every leaderboard's observation dates and times in each station's local time. This supersedes Eastern time. Label the zone and test calendar rollover. Keep comparisons aligned by UTC instant.
