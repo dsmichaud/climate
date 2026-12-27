@@ -52,4 +52,6 @@ Future priorities include linking archived warnings and local forecast discussio
 
 ## 7. How unusual was it?
 
-Add an event detail showing its place among comparable events, previous occurrences and the longest gap between them. Use a common period with adequate observations, clearly separate empirical counts from modeled return periods and link every claim back to observed dates.
+Built for days, months, years, seasons, the last 30 days and storms in the catalog (`unusual.js`). Next: storm replays, regional day pages, and the home page's lead line.
+
+Original goal: add an event detail showing its place among comparable events, previous occurrences and the longest gap between them. Use a common period with adequate observations, clearly separate empirical counts from modeled return periods and link every claim back to observed dates.

@@ -42,6 +42,7 @@ APP_FILES = [
     'comfort/app.js',
     'climate-check.js',
     'history-ranks.js',
+    'unusual.js',
     'now-products.js',
     'report-audit.js',
     'stories/plots.js',
@@ -124,7 +125,7 @@ APP_FILES = [
     'thresholds.js',
 ]
 IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
-DAILY_RULE = 2         # raise when screen_daily changes, so daily summaries are checked again
+DAILY_RULE = 3         # raise when screen_daily changes, so daily summaries are checked again
 BLOCK_YEARS = 10       # hourly years per request
 _last_iem = [0.0]
 
@@ -440,6 +441,9 @@ def screen_daily(data, years, read_year, limit=15, wind_gap=8, filled=()):
     least 18 hours. A low `wind_gap` or more beyond that equals the day's peak wind code goes too: PK WND 21028 (210
     degrees at 28 kt) also reads as a 6-hour minimum of -2.8 C. The site applies the same rule.
     On `filled` days (see clean_reports) a daily value of 32 that no remaining report supports goes as well.
+    A value taken from part of a day goes too: a low no lower than the day's reports when none came from 3 to 7 AM,
+    or a high no higher than them when none came from noon to 5 PM. Pease was mostly observed by day before 1951.
+    Precipitation from years with no gauge is blanked by no_gauge.
     Returns the corrected text and rows of (day, field, published, used)."""
     seen = {}   # day -> [low, high, hours, early low, early high, late low, late high, peak winds]
     inf = float('inf')
@@ -496,8 +500,53 @@ def screen_daily(data, years, read_year, limit=15, wind_gap=8, filled=()):
                 wind = name == 'low' and beyond(v) >= wind_gap and any(abs(abs(v - 32) - .18 * kt) < .06 for kt in r[7])
                 if beyond(v) > limit or wind:
                     changed.append((f[iday], name, f[i], used)); f[i] = str(used)
-        out.append(','.join(f))
-    return '\n'.join([lines[0], *out]) + '\n', changed
+        elif r and r[2]:
+            for i, name, need, inside in ((ihi, 'high', range(12, 18), lambda v: v <= r[1] + 1), (ilo, 'low', range(3, 8), lambda v: v >= r[0] - 1)):
+                try:
+                    partial = not r[2] & set(need) and inside(float(f[i]))
+                except ValueError:
+                    continue
+                if partial:
+                    changed.append((f[iday], name, f[i], None)); f[i] = 'None'
+        out.append(f)
+    if 'precip_in' in head:
+        ip = head.index('precip_in')
+        dry = no_gauge([(f[iday], f[ip]) for f in out if len(f) > ip])
+        for f in out:
+            if len(f) > ip and f[iday] in dry:
+                changed.append((f[iday], 'precip', f[ip], None)); f[ip] = 'None'
+    return '\n'.join([lines[0], *(','.join(f) for f in out)]) + '\n', changed
+
+
+def no_gauge(rows, run=200, share=.25):
+    """Days whose zero precipitation means no gauge, from (day, amount) rows.
+
+    IEM's daily summaries give 0.0 for years when a station sent no precipitation at all (Pease 1948 to 1955 and 1970 to
+    2007). Flags zeros in any run of `run` dry days or more (Phoenix's longest is 160), and in nearly complete years with
+    under `share` of the station's usual count of wet days."""
+    vals = []
+    for day, v in rows:
+        try:
+            vals.append((day, float(v)))
+        except ValueError:
+            pass
+    vals.sort()
+    dry, streak, years = set(), [], {}
+    for day, v in [*vals, ('', 1)]:
+        if v > 0:
+            if len(streak) >= run:
+                dry.update(streak)
+            streak = []
+        else:
+            streak.append(day)
+        if day:
+            y = years.setdefault(day[:4], [0, 0]); y[0] += 1; y[1] += v >= .01
+    wet = sorted(w for n, w in years.values() if n >= 300 and w)
+    if wet:
+        usual = wet[len(wet) * 3 // 4]
+        low = {y for y, (n, w) in years.items() if n >= 300 and w < share * usual}
+        dry.update(day for day, v in vals if v == 0 and day[:4] in low)
+    return dry
 
 
 def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, stop=None):
