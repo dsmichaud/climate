@@ -10,7 +10,7 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
-## Missing values decoded as 0°C — on branch claude/modest-wozniak-26yoef, not merged
+## Missing values decoded as 0°C
 
 Reported by the user on Dec 27: PSM's low on June 20, 1952 read 32°F.
 
@@ -21,12 +21,16 @@ Reported by the user on Dec 27: PSM's low on June 20, 1952 read 32°F.
 - Tests: `tests/test-filled-reports.cjs`, `tests/test_screen_daily.py`. The raw-report note was checked with a simulated IEM response because IEM is blocked in the development environment.
 - Open: dew points still missed sit close to a neighboring value, between a drier and a moister one, or more than a day from any other. NOAA's file could supply real dew points for 1951–1952 if wanted.
 
-## Climate page sections — same branch, not merged
+## Shorter Climate page, city names, daily yearly plot
 
-Second item of the site review list, after faster loading. The summary, temperature, precipitation with snow, and wind stay open. The other 15 sections close under **More detail** with a one-line description and **Open all**. Opened sections are remembered in the browser. Contents links and summary links open their section. No chart was removed.
+Requested by the user on Dec 27, with approval to merge to main.
 
-- Evidence: KPSM 1991–2026 on a 390 px phone went from 38,531 to 13,552 px, and on desktop from 29,257 to 10,360 px. All 33 charts draw after Open all. Month pages are unchanged.
-- Next on that list: rebuild the home page around Now, Climate, Storms and Compare cards.
+- **Climate page.** The summary, temperature, precipitation with snow, and wind stay open. The other 15 sections close under **More detail**, with **Open all**, and opened ones are remembered. Each section now has its season cards, at most a short paragraph of facts not shown elsewhere, one-line captions and its table. Station details and methods text moved to closed entries in Data and methods. No chart or table was removed. Month climate pages keep their longer text.
+- Evidence, KPSM 1991–2026 with every section open: paragraphs 3,324 to 381 words, captions 1,103 to 460. As first shown on a 390 px phone: 38,531 px on the old live site to about 8,960. All 33 charts draw.
+- **City names.** `city-names.js` maps station identifiers to a city, built by `tools/city-names.py` from airportsdata and GeoNames, with cases decided by hand in `tools/city-overrides.json`. All 7,210 listed stations were processed. A town in the station's own listing wins, then the airport's city. Cities with several airports keep a short qualifier (Chicago O'Hare, Chicago Midway). Remote sites with no town keep their place name. Some smaller cities have two stations with the same name, told apart by identifier.
+- The full name stays in Data and methods, the text export and the header tooltip, and search still finds it ("pease"). Run the tool again after adding a line to `stations.txt`. Rankings and Atlas list NOAA climate stations under NOAA's names and were not changed.
+- **Yearly history.** Calendar, water and snow years show daily mean temperature and dew point with their averages. Months and Last 30 days keep the hourly plot. The hour-by-day anomaly grid on the Calendar page is unchanged.
+- Tests: all Node test files, `tests/test_screen_daily.py`, `seasons/test_build.py`, and browser checks of six stations, search and five side tools.
 
 ## False daily extremes and dated tables
 

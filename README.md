@@ -166,3 +166,5 @@ Atlas 14, the Oceanic Niño Index, the Drought Monitor and SPC reports cannot be
 | `station_climate_service.py` | The PC service: serves the app, keeps My stations on disk, relays blocked sources |
 | `install.ps1`, `Install Station Climate.cmd`, `Uninstall Station Climate.cmd`, `StationClimate.ico` | Desktop icon, Start menu entry and start at sign-in |
 | `build_station_index.py` | Rebuilds the station list inside `index.html` (run once or twice a year) |
+
+City names for stations come from [GeoNames](https://www.geonames.org/) (CC BY 4.0) and [airportsdata](https://github.com/mborsetti/airportsdata) (MIT), built by `tools/city-names.py`.

@@ -70,7 +70,7 @@ async function open(id){
  manifest=await r.json();
  const last=manifest.last;
  for(let station of Object.keys(manifest.stations).sort()){
- opt('s',station+' · '+manifest.stations[station].name,station);opt('b',station,station)
+ opt('s',station+' · '+(globalThis.CityNames?.[station]||manifest.stations[station].name),station);opt('b',station,station)
  }
  for(let p of ['1991-2020','1991-'+last,(last-9)+'-'+last])opt('p',p.replace('-','–'),p);
  initialized=true

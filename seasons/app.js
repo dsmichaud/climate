@@ -111,6 +111,7 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.hre
 $('station').onchange=()=>load($('year').value);$('year').onchange=$('base').onchange=render;
 window.addEventListener('resize',()=>{if(data&&!$('content').hidden)graph(stats(key))});
 get('hourly.json').then(m=>{
+ for(const [id,s] of Object.entries(m.stations))s.name=globalThis.CityNames?.[id]||s.name;
  stations=m.stations;
  for(const id of Object.keys(stations).sort())$('station').add(new Option(id+' · '+stations[id].name,id));
  const id=params.get('station');$('station').value=Object.hasOwn(stations,id)?id:'KPSM';

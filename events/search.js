@@ -266,6 +266,7 @@ $('csv').onclick=()=>{
 };
 async function init(){
  manifest=await (await fetch('../data/hourly.json',{cache:'no-cache'})).json();
+ for(const [id,s] of Object.entries(manifest.stations))s.name=globalThis.CityNames?.[id]||s.name;
  const params=new URLSearchParams(location.search),id=params.get('station')||'KPSM';
  if(manifest.eventVersion!==2)throw Error('Reload archive');
  for(let k of Object.keys(manifest.stations).sort()){
