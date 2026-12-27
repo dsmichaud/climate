@@ -70,3 +70,16 @@ assert.equal(colors.size,6);
 D.Tmax[3]=41;
 assert.ok(recordsSet(R,days).some(r=>r.d===3&&r.kind==='loHi'));
 console.log('PASS: six distinct record markers, ties, trace amounts and dry days.');
+
+// Reject a sampled low above the observed minimum. A reported 24-hour
+// extreme can go beyond all the routine hourly readings.
+const demo={dayY:[2026,2026,2026],dayM:[10,10,10],dayD:[15,16,17],nDays:3,
+  iemDaily:{tmax:[67,58,55],tmin:[56.7,33.8,51]},
+  officialDaily:new Map([['2026-11-15',{tmax:66.38,tmaxHourly:true}],['2026-11-16',{tmin:50.72}],['2026-11-17',{tmin:51}]]),
+  directDaily:{'2026-11-16':[58.28,33.08]}};
+const out={Tmax:[66,58,55],Tmin:[57,33.8,32]};
+evidence.temperatures(demo,out,{},'2026-12-18');
+assert.equal(out.Tmax[0],67);
+assert.equal(out.Tmin[1],33.08);
+assert.equal(out.Tmin[2],32);
+assert.deepEqual([...out.lowSource],[2,4,3]);

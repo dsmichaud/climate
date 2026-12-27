@@ -67,13 +67,13 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 22px 80px; }
 .how h2 { font-size: 15px; margin: 0 0 4px; }
 .how p { font-size: 15px; margin: 0; color: #2b3a42; }
 #bar { height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; margin: 18px 0 10px; }
-#bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+#bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1s linear; }
 #loadMsg { color: var(--muted); }
 #bar { height: 10px; border-radius: 5px; }
 #loadStat { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 0 0 6px; font-size: 13.5px; color: var(--muted); }
 #loadStat b { font-size: 22px; color: var(--ink); min-width: 3.2em; }
 .pbar { height: 8px; background: var(--soft); border-radius: 4px; overflow: hidden; margin: 10px 0 6px; max-width: 560px; }
-.pbar i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.pbar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
 .pbar.busy i { background: linear-gradient(90deg, var(--soft) 0%, var(--accent) 50%, var(--soft) 100%); background-size: 200% 100%; animation: pbusy 1.2s linear infinite; }
 @keyframes pbusy { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .pbar-m { font-size: 13px; color: var(--muted); margin-bottom: 10px; } .pbar-m b { color: var(--ink); }
@@ -763,14 +763,16 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./station-weather.js?v=1"></script>
 <script src="./live-stations.js?v=14"></script>
 <script src="./observation-snapshots.js?v=1"></script>
-<script src="./regional-extremes.js?v=3"></script>
-<script src="./national-extremes.js?v=2"></script>
+<script src="./regional-extremes.js?v=4"></script>
+<script src="./world-stations.js?v=1"></script>
+<script src="./world-weather.js?v=1"></script>
+<script src="./national-extremes.js?v=3"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
-<script src="./history-ranks.js?v=1"></script>
+<script src="./history-ranks.js?v=2"></script>
 <script src="./now-products.js?v=1"></script>
 <script src="./report-audit.js?v=2"></script>
-<script src="./climate-check.js?v=6"></script>
+<script src="./climate-check.js?v=7"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -793,7 +795,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
         <input id="hq" type="search" placeholder="City, state/province, airport name, or ID" autocomplete="off" spellcheck="false" aria-label="Search for a station" aria-describedby="homeSearchHint" aria-controls="hres">
         <button type="button" class="primary" id="nearBtn">Near me</button>
       </div>
-      <p class="pnote" id="homeSearchHint">Try Durham, NH; Toronto, ON; or a station ID like KPSM. <a id="homeCompare" href="#/compare/1991-2026">Compare stations by date</a> · <a href="#/national">U.S. weather leaderboard</a> · <a href="rankings/">Historical climate rankings</a> · <a href="?hourly=KPSM" data-hourly>Hourly climate</a> · <a href="comfort/">Outdoor comfort</a> · <a href="stories/">New England storm replays</a> · <a href="coast/">Coast vs. inland</a> · <a href="seasons/">Seasonal milestones</a> · <a href="events/">Historical event search</a> · <a href="forecast-history/">Forecast accuracy</a></p>
+      <p class="pnote" id="homeSearchHint">Try Durham, NH, Toronto, ON, London Heathrow or an airport ID like KPSM. <a id="homeCompare" href="#/compare/1991-2026">Compare stations by date</a> · <a href="#/national">Weather leaderboard</a> · <a href="rankings/">Historical climate rankings</a> · <a href="?hourly=KPSM" data-hourly>Hourly climate</a> · <a href="comfort/">Outdoor comfort</a> · <a href="stories/">New England storm replays</a> · <a href="coast/">Coast vs. inland</a> · <a href="seasons/">Seasonal milestones</a> · <a href="events/">Historical event search</a> · <a href="forecast-history/">Forecast accuracy</a></p>
       <ul id="hres" class="hres" aria-live="polite" hidden></ul>
     </div>
     <div id="homeLists"></div>
@@ -1534,7 +1536,7 @@ const Data = (() => {
   const repoRoot = new URL('https://dsmichaud.github.io/climate/');
   let repoIdx, repoChecked = 0, repoPending;
   async function repoFetch(path, timeout=16000) {
-    if (!/^data\/(?:index\.json|oni\.json|[A-Z0-9]{3,4}\/(?:\d{4}\.csv|daily\.csv|ghcnd\.csv|usdm\.json|pfds\.json|spc\.json))$/.test(path)) return null;
+    if (!/^data\/(?:index\.json|oni\.json|[A-Z0-9]{3,4}\/(?:\d{4}\.csv|daily\.csv|ghcnd\.csv|usdm\.json|pfds\.json|extrema24\.json|spc\.json))$/.test(path)) return null;
     const response = await fetchWithTimeout(new URL(path, repoRoot).href, timeout);
     return response.ok ? response : null;
   }
@@ -1668,7 +1670,7 @@ const Data = (() => {
       const key = `iemdaily|${net}|${meta.iemId}|${g.y0}|${g.y1}`;
       let text = await cacheGet(key);
       if (!text) {
-        try { text = await getText(iemDailyUrl(net, meta.iemId, g.y0, g.y1), { signal, timeout: 90000, retries: 2 }); }
+        try { text = await getText(iemDailyUrl(net, meta.iemId, g.y0, g.y1), { signal, timeout: 90000, retries: meta.country&&meta.country!=='US'?0:2 }); }
         catch (e) { if (e.name === 'AbortError') throw e; continue; }
       }
       const cli = ingestDaily(g, text);
@@ -1687,14 +1689,14 @@ const Data = (() => {
     onProgress && onProgress({ msg: `Looking up ${icao}` });
     const rix = await repoIndex(), rst = rix && rix.stations ? rix.stations[icao] : null;
     const known = Stations.get(icao);
-    let meta = known?.country === 'CA' ? null : await nwsStation(icao, signal);
+    let meta = rst?.meta?.tz ? {...rst.meta} : known && known.country!=='US' ? (known.tz?{...known,src:'IEM'}:null) : await nwsStation(icao, signal);
     if (known && (!meta?.tz || !Astro.validTz(meta.tz) || !Number.isFinite(meta.lat))) {
-      const network = await fetchNetworkRaw(known.region, signal, known.net);
+      const network = known.tz ? [] : await fetchNetworkRaw(known.region, signal, known.net);
       const station = network.find(x => x.id === known.sid || x.id === known.id);
       meta = { ...meta, name: meta?.name || known.name, lat: Number.isFinite(meta?.lat) ? meta.lat : known.lat,
         lon: Number.isFinite(meta?.lon) ? meta.lon : known.lon, elevM: Number.isFinite(meta?.elevM) ? meta.elevM : known.elevM,
         state: meta?.state || (known.country === 'US' ? known.region : null), net: known.net, src: meta?.src || 'IEM',
-        tz: meta?.tz && Astro.validTz(meta.tz) ? meta.tz : station?.props?.tzname };
+        tz: meta?.tz && Astro.validTz(meta.tz) ? meta.tz : known.tz||station?.props?.tzname };
     }
     if (rst && rst.meta) meta = Object.assign({}, rst.meta, meta || {}, { ghcn: rst.meta.ghcn, wban: rst.meta.wban, countyFips: (meta && meta.countyFips) || rst.meta.countyFips });
     let tz = meta && meta.tz && Astro.validTz(meta.tz) ? meta.tz : null;
@@ -1702,7 +1704,7 @@ const Data = (() => {
     const thisYear0 = new Date().getFullYear(); y1 = Math.min(y1, thisYear0); y0 = Math.min(y0, y1);
     const tzUse = tz || 'UTC';
     // Resolve the IEM identifier using the most recent year that returns data.
-    let iemId = null, firstText = null, firstYear = null;
+    let iemId = known?.sid && tz && known.y0 ? known.sid : null, firstText = null, firstYear = null;
     if (rst && rst.iemId) { iemId = rst.iemId; }
     const probeEnd = Math.min(y1, known?.y1 || y1), probeStart = Math.max(y0, known?.y0 || y0, probeEnd - 3);
     if (!iemId && probeStart > probeEnd) throw new Error(`${icao} has no catalog coverage for the requested period. Try ${known.y0}${known.y1 ? ' to ' + known.y1 : ' onward'}.`);
@@ -1726,8 +1728,9 @@ const Data = (() => {
       meta.tzApprox = true;
     }
     meta.tz = tz; meta.iemId = iemId; meta.id = icao;
-    if (known) { meta.net = known.net; if (!meta.name || meta.name === icao) meta.name = known.name; if (!meta.state && known.country === 'US') meta.state = known.region; if (!isFinite(meta.lat)) { meta.lat = known.lat; meta.lon = known.lon; } }
-    const officialReq = OfficialCalendar.load(meta); // start the independent daily record while the hourly years load
+    if (known) { meta.net = known.net; meta.country=known.country; if (!meta.name || meta.name === icao) meta.name = known.name; if (!meta.state && known.country === 'US') meta.state = known.region; if (!isFinite(meta.lat)) { meta.lat = known.lat; meta.lon = known.lon; } }
+    const directReq=icao==='KPSM'?repoText(icao,'extrema24.json').then(t=>JSON.parse(t||'{}')).catch(()=>({})):null;
+    const officialReq = known&&known.country!=='US'?null:OfficialCalendar.load(meta); // start the independent daily record while the hourly years load
     // which years exist: IEM's station metadata gives the archive start; the site's own files list theirs
     const req = [y0, y1];
     let archBegin = null, archEnd = null;
@@ -1781,7 +1784,7 @@ const Data = (() => {
     //    years per request, one request at a time, and wait patiently when it says it is busy.
     need.sort((a, b) => b - a);
     const blocks = [];
-    for (const y of need) { const b = blocks[blocks.length - 1]; if (b && b[b.length - 1] === y + 1 && b.length < 10 && b[0] !== thisYear) b.push(y); else blocks.push([y]); }
+    for (const y of need) { const b = blocks[blocks.length - 1]; if (b && b[b.length - 1] === y + 1 && b.length < 10) b.push(y); else blocks.push([y]); }
     for (const blk of blocks) {
       if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError');
       const ya = blk[blk.length - 1], yb = blk[0], span = ya === yb ? String(ya) : `${ya} to ${yb}`;
@@ -1795,7 +1798,7 @@ const Data = (() => {
           tail = (tail + piece).slice(-400); const now = Date.now(); if (now - lastTick < 200) return; lastTick = now;
           const m = tail.match(/\n[^,\n]*,(\d{4})-(\d{2})-(\d{2}) [^\n]*\n[^\n]*$/); if (!m) return;
           const f = Math.max(0, Math.min(0.98, (Date.UTC(+m[1], +m[2] - 1, +m[3]) - tA) / (tB - tA)));
-          done = base + f * blk.length; report(`Downloading ${span} from IEM (now at ${m[1]})`); done = base;
+          done = base + f * blk.length*.92; report(`Downloading ${span} from IEM (now at ${m[1]})`); done = base;
         } });
       done = base; fromLive += blk.length;
       const byYear = splitYears(text);
@@ -1822,6 +1825,7 @@ const Data = (() => {
     try { cli = await loadDaily(g, meta, signal); } catch (e) { if (e.name === 'AbortError') throw e; cli = { ok: false, reason: 'The daily climate-report request failed.' }; }
     g.iemDaily = cli.rows ? cli : null;
     g.officialDaily = await officialReq;
+    if(directReq)g.directDaily=await directReq;
     onProgress && onProgress({ msg: 'Daily temperature, precipitation, snowfall and snow depth checked',
       done: years.length + 1, total: years.length + 1, year: 0 });
     meta.kind = 'metar';
@@ -2127,7 +2131,7 @@ const Data = (() => {
     };
     // Trimmed files do not preserve trace flags or historical precision; mark them as such.
     return rows.map(o => ({date:(o[kd] || '').trim().slice(0,10), tmax:value(o,kx), tmin:value(o,kn),
-      prcp:value(o,kp), snow:value(o,ks), snwd:value(o,kw), flagged:!trimmed})).filter(r => /^\d{4}-\d\d-\d\d$/.test(r.date));
+      prcp:value(o,kp), snow:value(o,ks), snwd:value(o,kw), tmaxHourly:(o.TMAX_ATTRIBUTES||o.tmax_origin||"").startsWith("H"),tminHourly:(o.TMIN_ATTRIBUTES||o.tmin_origin||"").startsWith("H"),flagged:!trimmed})).filter(r => /^\d{4}-\d\d-\d\d$/.test(r.date));
   }
 
   async function ghcnIdFor(meta, signal) {
@@ -2255,8 +2259,9 @@ const Data = (() => {
       if (list) return list; list = []; byIcao = new Map();
       try {
         const el = typeof document !== 'undefined' && document.getElementById('stn-index'), j = JSON.parse(el ? el.textContent : '{}');
-        for (const [net, rows] of Object.entries(j.nets || {})) for (const r of rows) {
-          const s = { sid: r[0], id: icaoOf(r[0], net), name: r[1], region: r[2], lat: r[3], lon: r[4], elevM: r[5], y0: r[6], y1: r[7] || 0, net, country: /^CA_.._ASOS$/.test(net) ? 'CA' : net === 'MX__ASOS' ? 'MX' : 'US' };
+        for (const [net, rows] of Object.entries({...j.nets,...globalThis.WorldAirports?.nets})) for (const r of rows) {
+          const s = { sid: r[0], id: icaoOf(r[0], net), name: r[1], region: r[2], lat: r[3], lon: r[4], elevM: r[5], y0: r[6], y1: r[7] || 0, net, country: /^CA_.._ASOS$/.test(net) ? 'CA' : net.endsWith('__ASOS') ? net.slice(0,2) : 'US', tz:r[8]||globalThis.WorldAirports?.zones?.[net+":"+r[0]] };
+          s.continent=globalThis.WorldAirports?.continents[s.country]||'NA';
           list.push(s); if (!byIcao.has(s.id)) byIcao.set(s.id, s);
         }
       } catch (e) { /* list unavailable */ }
@@ -2621,9 +2626,16 @@ const DailyEvidence = (() => {
       for(let d=0;d<g.nDays;d++){
         if(keys[d]>=asOf)continue;
         const values=candidates(d);
-        const k=values.findIndex(v=>plausible(v)&&
-          !([ref[d-1],ref[d+1]].every(n=>finite(n)&&(v-n)*sign>=40)));
-        if(k>=0){result[d]=values[k];source[d]=k+1}
+        const direct=g.directDaily?.[keys[d]]?.[sign===1?0:1];
+        values.push(direct);
+        // A covered, quality-checked hourly extreme bounds the daily one.
+        const observed=hourly[d];
+        const consistent=v=>!plausible(observed)||sign*(Math.round(v)-Math.round(observed))>=0;
+        const sampled=rows[d]?.[field+'Hourly'];
+        const order=sampled?[3,1,0,2]:[3,0,1,2];
+        const k=order.find(i=>plausible(values[i])&&consistent(values[i])&&
+          (i===3||!([ref[d-1],ref[d+1]].every(n=>finite(n)&&(values[i]-n)*sign>=40))));
+        if(k!=null){result[d]=values[k];source[d]=k+1}
       }
       return [result,source];
     };
@@ -6540,7 +6552,7 @@ const Charts2 = (() => {
     }
     const highs=days.map(d=>standing(d,'hi')), lows=days.map(d=>standing(d,'lo'));
     const rh=highs.map(r=>cv(r.v)), rl=lows.map(r=>cv(r.v));
-    const sources=['Missing','NOAA daily','IEM daily','Hourly archive'];
+    const sources=['Missing','NOAA daily','IEM daily','Hourly archive','24-hour METAR'];
     const extrema=d=>({hi:D.Tmax[d],lo:D.Tmin[d],
       source:D.highSource[d]===D.lowSource[d]?sources[D.highSource[d]]:sources[D.highSource[d]]+' high / '+sources[D.lowSource[d]]+' low'});
     const dep = days.map((d) => (D.Tmax[d] + D.Tmin[d]) / 2 - (N.hi[g.dayDoy[d]] + N.lo[g.dayDoy[d]]) / 2);
@@ -7692,6 +7704,12 @@ const Pages = (() => {
     UI.page({ nav: `h/${y}`, head, secs, title: `${meta.id} ${dateText(d)}` });
     const rankBox = $('#hdDailyRanks');
     const dayKey=OfficialCalendar.date(y,m,dd);
+    if(isPast){
+      const labels=['Unavailable','NOAA daily','IEM daily','Hourly estimate','24-hour METAR'];
+      const source=document.createElement('p');source.className='pnote';
+      source.textContent='High · '+labels[D.highSource[d]]+'  /  Low · '+labels[D.lowSource[d]];
+      rankBox.append(source);
+    }
     const query=new URLSearchParams(location.hash.split('?')[1]);
     const origin=query.get('origin'),plot=query.get('plot');
     const names={cliTemp:'temperature',cliP:'precipitation',cliS:'snowfall',cliDep:'departure',monthSnow:'snow detail'};
@@ -8502,7 +8520,7 @@ const Pages = (() => {
     const compare=prose(`Running totals through the ${MODES[accMode].label.toLowerCase()} for the years you pick, against the average of complete years (dashed) and the highest and lowest running totals on record (gray band). ${st.view !== 'year' ? 'Switch to the yearly view to use water years or snow seasons.' : ''}`)
       + `<div class="ctl"><label class="tsel">Variable <select id="gAcc">${accVars.map(([k, t]) => `<option value="${k}" ${k === st.acc ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><div class="ctl accy">${yChecks}<button type="button" class="tbtn" id="gAccGo">Update</button></div>`
       + (acc ? UI.h.figure('cliAcc', `${acc.title}, ${MODES[accMode].label.toLowerCase()}`, `${acc.complete.length} complete years make up the normal and the range.`, { height: 380 }) : prose('No data for this variable.'));
-    const tempGraphs=UI.h.figure('cliTemp', `Daily temperatures, ${title}`, `Bars show the day’s high and low, using NOAA daily values when available. IEM daily values and then hourly estimates fill gaps. Diamonds mark records set or tied (red high, blue low, orange warm low, teal cold high) to the nearest °F. Highs · ${esc(sourceName("hi"))}. Lows · ${esc(sourceName("lo"))}. Gray indicates a missing normal. Tap a day to open it.`, { height: 380 })
+    const tempGraphs=UI.h.figure('cliTemp', `Daily temperatures, ${title}`, `Bars show the day’s high and low, using observed extremes. A verified 24-hour METAR takes priority. IEM daily values take precedence over hourly-derived NOAA values. Diamonds mark records set or tied (red high, blue low, orange warm low, teal cold high) to the nearest °F. Highs · ${esc(sourceName("hi"))}. Lows · ${esc(sourceName("lo"))}. Gray indicates a missing normal. Tap a day to open it.`, { height: 380 })
       + fold('Hourly temperature and dew point',UI.h.figure('histMonthTemp',`Hourly temperature and dew point, ${title}`,'Dashed lines show average highs and lows. Select an hour to open its day.',{height:360}),'hm-temp')
       + UI.h.figure('cliDep', `Departure from normal, ${title}`, 'Daily mean temperature minus the normal daily mean, with a 7-day running mean.', { height: 260 })
       + fold('Daily humidity',content('hy-humid'));
@@ -8944,7 +8962,7 @@ const Pages3 = (() => {
   function extremes() {
     const meta=M_(), known=Data.Stations.get(meta.id), center={...known,...meta};
     UI.page({nav:'extremes', head:pageHead('Regional observation extremes', 'Airport observations within a selected distance of '+esc(meta.id)+'.'),
-      body:'<p class="pnote"><a href="#/national">U.S. weather leaderboard</a></p><div id="regionalExtremes">'+RegionalExtremes.html()+'</div>',title:meta.id+' regional observation extremes'});
+      body:'<p class="pnote"><a href="#/national">Weather leaderboard</a></p><div id="regionalExtremes">'+RegionalExtremes.html()+'</div>',title:meta.id+' regional observation extremes'});
     if(!Number.isFinite(+center.lat)||!Number.isFinite(+center.lon)){
       $('#regionalExtremes').textContent='Coordinates are unavailable for this station.';return;
     }
@@ -8959,7 +8977,7 @@ const Pages3 = (() => {
     const place=Data.Stations.get(meta.id);
     const src={sid:meta.iemId||place?.sid||meta.id};
     const source=StationLive.reports([src],Data.getText).then(r=>r.rows.get(src.sid)||[]);
-    const rec=Data.fetchRecent(meta);
+    const rec=place&&place.country!=='US'?Promise.resolve([]):Data.fetchRecent(meta);
     const liveBase=place?.net?place:{id:meta.id,sid:src.sid,net:Data.netOf(meta)};
     let iemWeather=null, liveNws=null;
     const adopt=(r,raw)=>{
@@ -8976,17 +8994,18 @@ const Pages3 = (() => {
       if(res?.obs?.timestamp && (!iemWeather || Date.parse(res.obs.timestamp)>=Date.parse(iemWeather.timestamp)-300000) && Number.isFinite(res.obs.temperature?.value)) return res;
       return iemWeather ? {...res,obs:iemWeather} : res;
     };
+    const intl=place&&place.country!=='US';
     const recap={obs:[],recent:[],forecast:[]};
     const secs=[
-      sec('nw-obs','Conditions','Current conditions',`<div id="nowObs" aria-live="polite">Loading latest observation…</div><div id="nowAlerts"></div><div class="now-jumps"><a href="#nw-near" data-scroll>Surface &amp; radar</a><a href="#nw-afd" data-scroll>NWS discussion</a><a href="#nw-sat" data-scroll>Satellite</a><a href="${UI.link('graphs')}">Climate history</a></div>`),
+      sec('nw-obs','Conditions','Current conditions',`<div id="nowObs" aria-live="polite">Loading latest observation…</div><div id="nowAlerts"></div><div class="now-jumps"><a href="#nw-near" data-scroll>Surface &amp; radar</a>${intl?'<a href="#nw-fc" data-scroll>Forecast</a>':'<a href="#nw-afd" data-scroll>NWS discussion</a><a href="#nw-sat" data-scroll>Satellite</a>'}<a href="${UI.openLink(meta.id,'graphs')}">Full climate history</a></div>`),
       sec('nw-today','Today so far','Today so far',`<div id="nowToday" class="now-range" aria-live="polite">Loading today’s observations…</div>`),
       sec('nw-afd','NWS discussion','NWS Area Forecast Discussion',NowProducts.afd),
-      sec('nw-fc','Timeline','Observed → Forecast',`<div id="nowFc">Loading the NWS forecast…</div>`),
+      sec('nw-fc',intl?'Forecast':'Timeline',intl?'Local forecast':'Observed → Forecast',`<div id="nowFc">Loading forecast…</div>`),
       sec('nw-near','Surface & radar','Surface observations and radar',`<div id="liveNearby"><label class="tsel">Radius <select id="liveRadius">${[25,50,100,250,500].map(n=>`<option value="${n}" ${n===50?'selected':''}>${n} miles</option>`).join('')}</select></label><button class="tbtn" id="loadNearby" type="button">Show map</button><div id="liveNearbyData" aria-live="polite"></div></div>`),
       sec('nw-sat','Satellite','Satellite imagery',NowProducts.sat)
     ];
-    UI.page({nav:'now',head,secs,title:`${meta.id} now`});
-    NowProducts.satellite($('#nowSat'),meta);
+    UI.page({nav:'now',head,secs:intl?secs.filter(x=>!['nw-afd','nw-sat'].includes(x.id)):secs,title:`${meta.id} now`});
+    if(!intl)NowProducts.satellite($('#nowSat'),meta);
     const afd=$('#nowAfd');
     const box=$('#nowObs'),today=$('#nowToday');
     const redraw=()=>{if(today?.isConnected)showTodayLink(recap,meta,today);};
@@ -9004,6 +9023,11 @@ const Pages3 = (() => {
     StationLive.currents([liveBase],Data.getText).then(({rows})=>{
       const r=StationLive.latest(rows.get(meta.id));if(r)adopt(r,r.metar);
     }).catch(()=>{});
+    if(intl){
+      renderNow(R,{},true,rec);
+      WorldWeather.forecast($('#nowFc'),meta,C);
+      return;
+    }
     Data.fetchNws(meta,undefined,res=>{liveNws=res;if(box?.isConnected)renderNow(R,displayObs(res),true,rec);},
       point=>NowProducts.discussion(afd,meta,point,window.ClimateCheck?.office(meta.id))).then(res=>{
       if(!box?.isConnected)return;
@@ -9470,7 +9494,7 @@ const Pages4 = (() => {
   }
   const colorFor = (def, lo, hi) => (v) => (isNaN(v) ? '#c7cfd5' : Charts3.seqColor(seqKind(def), 0.08 + 0.92 * (v - lo) / Math.max(1e-9, hi - lo)));
   const gradBar = (def, lo, hi, col) => `<div class="grad"><span>${fmtStat(def, lo)}</span><i style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map((x) => col(lo + x * (hi - lo))).join(',')})"></i><span>${fmtStat(def, hi)}</span></div>`;
-  const stationPopup = (s2, meta, line) => `<b>${esc(s2.id)}</b> ${esc(s2.name)}${s2.region ? `, ${esc(s2.region)}` : ''}<br>${line}<br>${distTxt(s2.km)} away, elevation ${elevTxt(s2.elevM)}<br><a href="${UI.openLink(s2.id)}">Open</a>${s2.id === meta.id ? '' : ` · <a href="${UI.compareLink([meta.id, s2.id])}">Compare with ${esc(meta.id)}</a>`}`;
+  const stationPopup = (s2, meta, line) => `<a href="${UI.openLink(s2.id)}"><b>${esc(s2.id)}</b></a> ${esc(s2.name)}${s2.region ? `, ${esc(s2.region)}` : ''}<br>${line}<br>${distTxt(s2.km)} away, elevation ${elevTxt(s2.elevM)}<br><a href="${UI.openLink(s2.id)}">Open</a>${s2.id === meta.id ? '' : ` · <a href="${UI.compareLink([meta.id, s2.id])}">Compare with ${esc(meta.id)}</a>`}`;
 
   async function regionClimate(s2) {
     const R = R_(), meta = M_(), y1 = Math.min(R.period[1], new Date().getFullYear() - 1), y0 = y1 - s2.years + 1, def = REGION_STATS.find((x) => x.key === s2.stat) || REGION_STATS[0];
@@ -10553,7 +10577,7 @@ const UI = (() => {
     src += `<p>Daily precipitation uses NOAA GHCN-Daily first, then the station’s hourly gauge where at least 18 hours are available. IEM daily summary precipitation is not used for comparisons because some archive years report zeros without evidence of a working gauge. Snowfall and snow depth are separate, using NOAA first and IEM records second. Blank snowfall can count as inferred zero on confirmed dry days or days that stayed at least 45 °F, but only in seasons with at least five actual winter snowfall reports and no indication of frozen precipitation. Snow depth is never inferred from a dry day.</p>`;
     if (m.warnings && m.warnings.length) src += `<p class="caveat">Some requests returned no data: ${C.esc(m.warnings.slice(0, 4).join('; '))}${m.warnings.length > 4 ? '; …' : ''}</p>`;
     let html = `<div class="prose">${src}
-      <p>Each hour holds the routine report nearest the top of the hour. Completed daily highs and lows use NOAA daily observations, then IEM daily summaries, then estimates from at least 18 hourly reports. We flag implausible values and exclude inverted ranges. Daily mean departures use the midpoint of the high and low. Hourly means still require 18 reports. Station records compare whole °F across the loaded period and may differ from NWS city records. Day-of-year curves pool every year analyzed, using a window of ±7 days for temperature, humidity, cloud and wind (±15 days for precipitation chances), followed by light smoothing. February 29 is counted with February 28.</p>
+      <p>Each hour holds the routine report nearest the top of the hour. Daily highs and lows use end-of-day METAR extremes where available, then daily summaries checked against covered hourly observations. Hourly-derived NOAA values yield to consistent IEM summaries. We flag implausible values and exclude inverted ranges. Daily mean departures use the midpoint of the high and low. Hourly means still require 18 reports. Station records compare whole °F across the loaded period and may differ from NWS city records. Day-of-year curves pool every year analyzed, using a window of ±7 days for temperature, humidity, cloud and wind (±15 days for precipitation chances), followed by light smoothing. February 29 is counted with February 28.</p>
       <p>Category thresholds follow common practice for this kind of report: temperature bands at ${[15, 32, 45, 55, 65, 75, 85, 95].map((v) => C.fT(v)).join(', ')}; humidity comfort by dew point at ${[55, 60, 65, 70, 75].map((v) => C.fT(v)).join(', ')}; a wet day has at least ${C.fP(0.04, C.pU() === 'mm' ? 0 : 2)} of precipitation. Seasons (hot, cool, clearer, wetter, windier, brighter) are the longest runs of days above or below a threshold: the 75th and 25th percentiles of all daily highs for temperature, and the annual average for the others.</p>
       <p>Heat index and wind chill use the NWS formulas (Rothfusz regression with its adjustments; the 2001 wind chill), only within their defined ranges. Thermal stress uses the Universal Thermal Climate Index with the official polynomial and its ten-step assessment scale. Sunshine, needed for solar energy and for thermal stress in the sun, is not measured at airport stations: it is estimated each hour from a clear-sky model (Haurwitz) reduced for the reported sky cover (Kasten and Czeplak).</p>
       <p>Clicking any chart opens a table built for that chart, with one row per year for the chosen date, hour or month (or each day in a wider window). Those tables are computed directly from the hourly reports and daily climate-report values, so they show exactly what each climatology is made of.</p>
@@ -10704,6 +10728,7 @@ const UI = (() => {
         <div class="nav-basis" role="group" aria-label="Year basis">${[['calendar', 'Calendar'], ['water', 'Water'], ['season', 'Snow']].map(([k, t]) => `<button type="button" class="tbtn${state.settings.basis === k ? ' on' : ''}" data-basis="${k}" title="${k === 'water' ? 'Water years, October to September' : k === 'season' ? 'Snow years, July to June' : 'Calendar years'}">${t}</button>`).join('')}</div>`)}
       ${grp('Region', active === 'region', `<a href="${link('region')}"${active === 'region' && !ev && !archiveActive ? ' class="on" aria-current="page"' : ''}>Climate averages</a><a href="${contextLink('region',state.contextDate || OfficialCalendar.date(g.dayY[ld],g.dayM[ld],g.dayD[ld]))}"${active === 'region' && ev ? ' class="on" aria-current="page"' : ''} >A day or event</a><a href="${contextLink('archive')}"${archiveActive ? ' class="on" aria-current="page"' : ''}>NWS archive</a>`)}
       ${grp('Storms &amp; events', active==='events'||active==='storms', `${L('events','Event catalog')}<a href="events/library.html">Event library</a><a href="stories/">Storm replays</a><a href="storm1993/">March 1993 replay</a><a href="events/?station=${encodeURIComponent(m.id)}">Discover events</a>`)}
+      ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
       ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join(''))).join('')}
       <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a>${L('analogs','Analog days')}</div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
@@ -10833,7 +10858,7 @@ const UI = (() => {
     if (q.length >= 2) { const hits = Data.Stations.search(q, m && R ? 4 : 9); hits.slice().reverse().forEach((s) => items.unshift({ t: `${s.id}  ${s.name}${s.region ? ', ' + s.region : ''}`, sub: 'Station', go: openLink(s.id) }));
       if (/^[a-z0-9]{3,4}$/i.test(q) && Data.classifyId(q).kind === 'metar' && !hits.some((s) => s.id === Data.classifyId(q).id)) { const id = Data.classifyId(q).id; items.unshift({ t: `Open ${id}`, sub: 'Station', go: openLink(id) }); } }
     const ql = q.toLowerCase();
-    if(!ql||/national|nationwide|leaderboard|u\.?s\.?/.test(ql))items.unshift({t:'U.S. weather leaderboard',sub:'Nationwide observations',go:'#/national'});
+    if(!ql||/national|nationwide|leaderboard|u\.?s\.?/.test(ql))items.unshift({t:'Weather leaderboard',sub:'Worldwide airport observations',go:'#/national'});
     const ans = Pages4.answers(q); if (ans.length) items.unshift(...ans.filter((a) => a.go || true));
     const words = ql.split(/\s+/).filter(Boolean), fits = (txt) => words.every((w) => txt.includes(w) || txt.includes(w.replace(/(es|s)$/, '')));
     return (ql ? items.filter((it) => ['Answer', 'Day history', 'Month history', 'Year history', 'Station', 'Comparison'].includes(it.sub) || fits(`${it.t} ${it.sub}`.toLowerCase())) : items).slice(0, 12);
@@ -10875,6 +10900,44 @@ const UI = (() => {
     $$('.fig', root).forEach((f) => state.observer.observe(f));
   }
   /** Render a page: optional station nav, header html, and either sections with a contents rail or a plain body. */
+  // Keep links inside observation/history tables, away from plot axes and controls.
+  let timeLinks;
+  function linkHistory(rep,nav){
+    timeLinks?.disconnect();
+    if(!nav||!state.meta||nav==='compare')return;
+    const station=state.meta.id;
+    function enhance(root){
+      if(!root.querySelectorAll||station!==state.meta?.id)return;
+      const cells=root.matches?.('th,td,time')?[root]:root.querySelectorAll('th,td,time');
+      for(const cell of cells){
+        if(cell.children.length||cell.closest('a,button,[data-sort],.leaflet-container,thead'))continue;
+        const label=cell.textContent.trim();
+        if(!label||label.length>28)continue;
+        let y,m,d;
+        let match=label.match(/^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/);
+        if(match){
+          [,y,m,d]=match;
+          if(!m&&cell.cellIndex!==0&&!/year|date|when/i.test(cell.closest('table')?.tHead?.rows[0]?.cells[cell.cellIndex]?.textContent||''))continue;
+        }else{
+          match=label.match(/^([a-z]{3,9})\.?\s+(?:(\d{1,2}),?\s+)?(\d{4})$/i);
+          if(!match)continue;
+          [, ,d,y]=match;
+          m=C.MONTHS.findIndex(n=>[n.toLowerCase(),n.slice(0,3).toLowerCase()].includes(match[1].toLowerCase()))+1;
+          if(!m)continue;
+        }
+        if(+y<1800||+y>new Date().getFullYear()||m&&(+m<1||+m>12)||d&&!validDay(y+'-'+String(m).padStart(2,'0')+'-'+d.padStart(2,'0')))continue;
+        const a=document.createElement('a');
+        a.href=historyLink('h/'+[y,m,d].filter(Boolean).map(Number).join('/'),+y);
+        a.textContent=label;
+        cell.replaceChildren(a);
+      }
+    }
+    enhance(rep);
+    timeLinks=new MutationObserver(records=>{
+      for(const r of records)for(const el of r.addedNodes)if(el.nodeType===1&&el.tagName!=='A'&&el.namespaceURI==='http://www.w3.org/1999/xhtml')enhance(el);
+    });
+    timeLinks.observe(rep,{childList:true,subtree:true});
+  }
   function page({ nav = null, head = '', secs = null, body = '', title = '' }) {
     disposeCharts();
     const rep = $('#report');
@@ -10883,7 +10946,7 @@ const UI = (() => {
     if (nav==='events'||nav==='storms') eventLink.setAttribute('aria-current','page'); else eventLink.removeAttribute('aria-current');
     const qcNote = nav != null && state.R?.grid && !state.R.grid._qcDone
       ? `<p class="caveat"><strong>Quality checks off:</strong> charts and statistics may include suspect readings. <a href="${link('quality')}">Data quality</a></p>` : '';
-    const quickExtremes = ['now','region'].includes(nav) ? `<div class="subtabs sc-quick-extremes"><a href="${link('extremes')}">Regional extremes · Now &amp; last 24 hours</a><a href="#/national">U.S. leaderboard</a><a data-hourly="${state.meta?.id}" href="?hourly=${state.meta?.id}">Hourly climate</a><a href="events/?station=${encodeURIComponent(state.meta?.id)}">Custom events</a></div>` : '';
+    const quickExtremes = ['now','region'].includes(nav) ? `<div class="subtabs sc-quick-extremes"><a href="${link('extremes')}">Regional extremes · Now &amp; last 24 hours</a><a href="#/national">Weather leaderboard</a><a data-hourly="${state.meta?.id}" href="?hourly=${state.meta?.id}">Hourly climate</a><a href="events/?station=${encodeURIComponent(state.meta?.id)}">Custom events</a></div>` : '';
     const exploreNext = nav != null && (isHistory(nav) || ['now','region','events','storms','y','records','extremes'].includes(nav)) ? `<nav class="subtabs context-related" aria-label="Related views">${primaryNav(nav).tabs.filter(([k])=>k!=='now'&&k!==primaryNav(nav).active).map(([,label,href])=>`<a href="${C.esc(href)}">${label}</a>`).join('')}${!['extremes','now','region'].includes(nav)?`<a href="${link('extremes')}">Regional extremes</a>`:''}</nav>` : '';
     const inner = secs
       ? `<div class="layout"><nav class="toc" aria-label="Sections"><ol>${secs.map((x) => `<li><a href="#${x.id}" data-scroll>${x.nav}</a></li>`).join('')}</ol>
@@ -10895,6 +10958,7 @@ const UI = (() => {
          <div id="navSheet" class="sheet" hidden><div class="sheet-box" role="dialog" aria-label="All pages"><div class="sheet-h"><span><b>${C.esc(state.meta.id)}</b> all pages</span><button type="button" class="tbtn" data-sheet-close>Close</button></div>${navTree(nav,true)}</div></div>`
       : head + inner;
     show(null); rep.hidden = false; document.body.classList.add('has-report');
+    linkHistory(rep,nav);
     mountFigures(rep);
     if (secs) {
       const links = new Map($$('.toc a', rep).map((a) => [a.getAttribute('href').slice(1), a]));
@@ -10947,6 +11011,7 @@ const UI = (() => {
     if (state.aliases && state.aliases.has(key) && state.stations.has(state.aliases.get(key))) return state.stations.get(state.aliases.get(key));
     if (state.abort) state.abort.abort();
     const ctl = (state.abort = new AbortController());
+    smooth={fraction:0,seconds:null,last:0};
     show('#loading'); $('#loadLog').innerHTML = ''; $('#loadNote').textContent = ''; $('#bar i').style.width = '0%'; $('#loadPct').textContent = '0%'; $('#loadCount').textContent = ''; $('#loadEta').textContent = '';
     { const nm = stnLabel(cls.id); $('#loadTitle').textContent = `Loading ${cls.id}${nm ? `, ${nm.split(',')[0]}` : ''}: ${y0 <= FULL_FROM ? 'whole record' : `${y0} to ${y1}`}`; }
     if (Svc.present) Data.repoReset();
@@ -10994,15 +11059,16 @@ const UI = (() => {
     if(r.kind==='national'){
       const from=state.meta?.id||favs()[0]||recents()[0]||'KPSM';
       state.route=r;state.figBuilders=new Map();state.R=null;state.meta=null;
-      page({head:'<header class="phead"><h1>U.S. weather leaderboard</h1><p>Airport observations across all 50 states and D.C. · <a href="rankings/">Historical climate rankings →</a></p></header>',
+      page({head:'<header class="phead"><h1>Weather leaderboard</h1><p>Airport observations by country and continent · <a href="rankings/">Historical climate rankings →</a></p></header>',
         body:'<p class="pnote"><a href="#/">Find a station</a> · <a href="'+C.esc(openLink(from,'extremes'))+'">Regional extremes near '+C.esc(from)+'</a></p><div id="nationalExtremes"></div>',
-        title:'U.S. weather leaderboard'});
+        title:'Weather leaderboard'});
       NationalExtremes.mount($('#nationalExtremes'),{stations:Data.Stations.all(),getText:Data.getText,heat:C.heatIndexF,chill:C.windChillF,rank:RegionalExtremes.rank,table:Pages.table||((cols,rows)=>'<div class="dt-wrap"><table class="dt"><thead><tr>'+cols.map(x=>'<th scope="col">'+C.esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>i===0?'<th scope="row">'+x+'</th>':'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'),
         fmt:{temp:v=>C.fT(v,1),dew:v=>C.fT(v,1),heat:v=>C.fT(v,0),chill:v=>C.fT(v,0),wind:v=>C.fS(v,0),gust:v=>C.fS(v,0),slp:v=>v.toFixed(1)+' mb',visibility:v=>C.fVis(v),precip:v=>C.fP(v,2)},
-        esc:C.esc,link:id=>openLink(id)});
+        esc:C.esc,link:id=>link("now",id,[new Date().getFullYear()-1,new Date().getFullYear()])});
       window.scrollTo({top:0});return;
     }
     if (r.kind === 'station' && r.units) { state.unitKey = r.units; C.setUnits(r.units); $('#units').value = r.units; history.replaceState(null, '', link('y', r.id, [r.y0, r.y1])); }
+    if(hashQuery().has('audit'))r.page='diagnostics';
     r.requestedY0=r.y0; r.requestedY1=r.y1;
     state.period = [r.y0, r.y1];
     state.figBuilders = new Map(); state.route = r;
@@ -11049,7 +11115,14 @@ const UI = (() => {
         state.R = e.R; state.meta = e.meta; state.lastLoad = { id: e.id, y0: r.y0, y1: r.y1 }; pushRecent(e.id);
         updateContext(r);
         const a = r.args;
-        if (r.page === 'y') renderYear();
+        if(r.page==='diagnostics'){
+          page({nav:'diagnostics',title:r.id+' archive checks',head:'<h1>Archive checks</h1>',body:'<div id="auditAnchor"><p>Compare published daily reports and station files. The day boundary check asks whether counting hours from midnight on the local clock or midnight on standard time changes the high or low. During daylight saving time those windows differ by an hour. A match is a clue, not proof of how a station reports.</p></div>'});
+          const grid=state.R.grid;
+          ClimateCheck.mount($('#auditAnchor'),state.R,state.meta,Array.from({length:grid.nDays},(_,i)=>i),()=>Data.repoText(state.meta.id,'daily.csv'),[],{route:link,advanced:true,date:state.contextDate||undefined});
+          ReportAudit.mount($('#auditAnchor'),state.meta,link,state.R.grid);
+          $('#annualAudit').open=true;
+        }
+        else if (r.page === 'y') renderYear();
         else if (r.page === 'm' && a[0] >= 1 && a[0] <= 12) Pages.month(a[0] - 1);
         else if (r.page === 'h' && a.length === 1) Pages.historyYear(a[0], 'calendar');
         else if ((r.page === 'hw' || r.page === 'hs') && a.length === 1) Pages.historyYear(a[0], r.page === 'hw' ? 'water' : 'season');
@@ -11431,16 +11504,22 @@ const UI = (() => {
     ['#welcome', '#loading', '#failure'].forEach((s) => ($(s).hidden = s !== which));
     if (which) $('#report').hidden = true;
   }
+  let smooth={fraction:0,seconds:null,last:0};
   function progress(p) {
     if (p.total) {
-      const f = Math.max(0, Math.min(1, p.done / p.total)), pc = Math.round(f * 100);
+      const f = smooth.fraction=Math.max(smooth.fraction,Math.min(1,p.done/p.total)), pc = Math.round(f * 100);
       $('#bar i').style.width = `${(f * 100).toFixed(1)}%`; $('#bar').setAttribute('aria-valuenow', pc); $('#loadPct').textContent = `${pc}%`;
-      if (p.years) $('#loadCount').textContent = `${Math.min(p.years, Math.floor(p.done + 1e-6))} of ${p.years} years`;
+      if (p.years) $('#loadCount').textContent = `${Math.min(p.years, Math.floor(f*p.total + 1e-6))} of ${p.years} years`;
       const el = p.t0 ? (Date.now() - p.t0) / 1000 : 0;
       let eta = '';
       if (p.waiting) eta = 'waiting for the data service';
       else if (f >= 0.999) eta = 'finishing';
-      else if (el > 2.5 && f > 0.04) { const left = el * (1 - f) / f; eta = left < 8 ? 'a few seconds left' : left < 90 ? `about ${Math.round(left / 5) * 5} s left` : `about ${Math.round(left / 60)} min left`; }
+      else if (el > 2.5 && f > 0.04) { const now=Date.now(),raw=el*(1-f)/f;
+        if(smooth.seconds==null||now-smooth.last>2500){
+          smooth.seconds=smooth.seconds==null?raw:.75*Math.max(0,smooth.seconds-(now-smooth.last)/1000)+.25*raw;
+          smooth.last=now;
+        }
+        const left=smooth.seconds; eta = left < 8 ? 'a few seconds left' : left < 90 ? `about ${Math.round(left / 5) * 5} s left` : `about ${Math.round(left / 60)} min left`; }
       $('#loadEta').textContent = eta;
     }
     if (p.msg) {

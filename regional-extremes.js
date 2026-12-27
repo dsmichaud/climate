@@ -73,7 +73,7 @@
     const status=el.querySelector('[data-ext-status]'),out=el.querySelector('[data-ext-data]'), radius=el.querySelector('[data-ext-radius]');
     const buttons=[...el.querySelectorAll('[data-ext-window]')];let hours=3,job=0;
     const clock=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',...(center.tz?{timeZone:center.tz}:{})});
-    const a=(s)=>'<a href="'+esc(link(s.id))+'">'+esc(s.id)+'</a>';
+    const a=(s)=>'<a href="'+esc(link(s.id))+'">'+esc(s.id)+'</a> <small>'+esc(s.name||'')+'</small>';
     const rendered=(x)=>typeof fmt[x.key]==='function'?fmt[x.key]:String;
     function display(r,latest){
       const coverage=esc(r.reporting+' of '+r.selected+' airports returned reports'+(r.failed?' · '+r.failed+' airports in failed requests':'')

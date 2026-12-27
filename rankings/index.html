@@ -18,7 +18,7 @@
 <label class="wide">Subtract baseline<select id="ref"><option value="">None · actual values</option><option>1991–2020</option><option>1991–2000</option><option>2016–2025</option><option>1991–2025</option></select></label>
 <label hidden id="periodLabel" class="wide">Atlas period<select id="period"><option>1991–2020</option><option>2016–2025</option><option>1991–2000</option><option>1991–2025</option></select></label>
 <label hidden id="lowerLabel">At least °F<input id="lower" type="number" step="1" value="90" placeholder="Any"></label><label hidden id="upperLabel">Below °F<input id="upper" type="number" step="1" placeholder="Any"></label>
-<label class="wide">Region or state<select id="area"><option value="">United States</option></select></label>
+<label class="wide">Region or state<select id="area"><option value="">United States</option><option value="AL AZ AR CA CO CT DE DC FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY">Lower 48 + DC</option></select></label>
 <label>Min elevation · ft<input type="number" id="min" placeholder="Any"></label><label>Max elevation · ft<input type="number" id="max" placeholder="Any"></label>
 <label>Valid years<select id="coverage"><option value="80">≥ 80%</option><option value="90">≥ 90%</option><option value="100">100%</option></select></label>
 <label>Order<select id="order"><option value="-1">Highest first</option><option value="1">Lowest first</option></select></label>
@@ -83,7 +83,10 @@ function draw(){
  let body=document.querySelector('tbody');body.replaceChildren();
  for(let r of hits.slice(0,shown)){
  let tr=document.createElement('tr'),station=el('td',r.name+', '+r.state),score=el('td',format(r.score,!!baseline));
- station.append(el('small',r.id+(r.ft==null?'':' · '+r.ft.toLocaleString()+' ft')));
+ const code=el('a',r.id);
+ if(/^[A-Z][A-Z0-9]{3}$/.test(r.id))code.href='../#/'+r.id+'/1900-'+new Date().getFullYear()+'/now';
+ else {code.href='https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/'+encodeURIComponent(r.id)+'.csv';code.title='NOAA daily archive (CSV)'}
+ const info=el('small','');info.append(code,r.ft==null?'':' · '+r.ft.toLocaleString()+' ft');station.append(info);
  if(baseline)score.append(el('small',format(r.x.value)+' − '+format(r.y.value)));
  tr.append(el('td',r.rank),station,el('td',r.x.n+(baseline?' / '+r.y.n:'')),score);body.append(tr)
  }

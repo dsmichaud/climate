@@ -112,6 +112,8 @@
   // Preserve the strongest daily temperature distinction across date, month and archive.
   function distinction(field,day,limit,value,r){
     if(!r||r.n<3||Math.min(r.low,r.high)>1||r.high===r.low)return '';
+    const saved=field.data[day-field.base];
+    if(!finite(saved)||Math.round(saved)!==Math.round(value))return '';
     const high=r.high===1,month=parts(day)[1];
     let label='date',tie=r.ties>1,monthTie=false,everTie=false,monthBest=true,everBest=true;
     for(let i=0;i<field.data.length&&field.base+i<=limit;i++){
@@ -172,7 +174,7 @@
     note.textContent=(loadedOnly?'Loaded years':book?'Full period of record':'Full history unavailable · using loaded years')+
       (groups.size?' · '+[...groups].map(([label,v])=>v.join(', ')+' — '+label).join(' | '):' · Too few comparable periods');
   }
-  const help='<details class="method"><summary>How to read the ranks</summary><div>Higher percentiles mean warmer or wetter conditions, or more snow. The lowest value is at 0 and the highest at 100. Ties share the midpoint of their positions. Each year counts once, using the displayed observation for the selected year. Comparisons use the same calendar dates, or 30 days ending on the corresponding date. A period needs 90% coverage per measurement. Temperature averages use paired highs and lows. Amounts sum reported days only. The longest series is selected for each measurement by years with data. Area records can include earlier sites. Daily temperatures tie at whole °F. A rank compares the displayed reading, even when the reference file has a different reading that day. Change the comparison period in Settings. Normals and graph records have separate controls.</div></details>';
+  const help='<details class="method"><summary>How to read the ranks</summary><div>Higher percentiles mean warmer or wetter conditions, or more snow. The lowest value is at 0 and the highest at 100. Ties share the midpoint of their positions. Each year counts once, using the displayed observation for the selected year. Comparisons use the same calendar dates, or 30 days ending on the corresponding date. A period needs 90% coverage per measurement. Temperature averages use paired highs and lows. Amounts sum reported days only. The longest series is selected for each measurement by years with data. Area records can include earlier sites. Daily temperatures tie at whole °F. A rank compares the displayed reading, even when the reference file has a different reading that day. Record badges require a matching reading in that series. Change the comparison period in Settings. Normals and graph records have separate controls.</div></details>';
   if(typeof module==='object'&&module.exports)module.exports={pack,span,rank,aggregate,compute,describe,date};
   else window.HistoryRanks={mount,help};
 })();

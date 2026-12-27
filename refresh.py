@@ -101,6 +101,8 @@ APP_FILES = [
     'event-replay.js',
     'live-stations.js',
     'national-extremes.js',
+    'world-stations.js',
+    'world-weather.js',
     'nws-search.css',
     'nws-search.js',
     'observation-snapshots.js',
@@ -306,11 +308,11 @@ def ghcn_trim(raw):
     # GHCN-Daily native units: TMAX/TMIN tenths of degC, PRCP tenths of mm, SNOW/SNWD mm
     tf = (lambda x: x / 10 * 1.8 + 32) if (med > 120 or math.isnan(med)) else (lambda x: x * 1.8 + 32)
     pf = lambda x: x / 254
-    out = io.StringIO(); w = csv.writer(out); w.writerow(['date', 'tmax', 'tmin', 'prcp', 'snow', 'snwd'])
+    out = io.StringIO(); w = csv.writer(out); w.writerow(['date', 'tmax', 'tmin', 'prcp', 'snow', 'snwd','tmax_origin','tmin_origin'])
     f1 = lambda v, fn, d: '' if math.isnan(v) else f'{fn(v):.{d}f}'
     for r in rd:
         w.writerow([r.get('DATE', '')[:10], f1(num(r.get('TMAX')), tf, 1), f1(num(r.get('TMIN')), tf, 1), f1(num(r.get('PRCP')), pf, 2),
-                    f1(num(r.get('SNOW')), lambda x: x / 25.4, 1), f1(num(r.get('SNWD')), lambda x: x / 25.4, 0)])
+                    f1(num(r.get('SNOW')), lambda x: x / 25.4, 1), f1(num(r.get('SNWD')), lambda x: x / 25.4, 0),r.get('TMAX_ATTRIBUTES','').split(',')[0],r.get('TMIN_ATTRIBUTES','').split(',')[0]])
     return out.getvalue()
 
 
@@ -530,6 +532,15 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
             files['fullDaily'] = True
             return data
         extra('daily', 'daily.csv', 12 if files.get('fullDaily') else 0, full_daily)
+    if icao == 'KPSM':
+        from pease import extremes
+        def pease_reports():
+            end = dt.date.today() + dt.timedelta(days=1)
+            url = (f'{IEM}/cgi-bin/request/asos.py?station=PSM&data=metar&year1=2025&month1=1&day1=1'
+                   f'&year2={end.year}&month2={end.month}&day2={end.day}&tz=Etc%2FUTC'
+                   '&format=onlycomma&missing=M&trace=T&direct=no&report_type=3')
+            return extremes(text(url, timeout=100, tries=2, stop=stop))
+        extra('extrema24','extrema24.json',8,pease_reports)
     ghcn, wban = (prev.get('ghcn'), prev.get('wban')) if prev.get('ghcn') else ghcn_for(icao, cache)
     if ghcn:
         extra('ghcnd', 'ghcnd.csv', 7 * 24, lambda: ghcn_trim(text(f'https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/{ghcn}.csv', timeout=600, pace_iem=False, tries=2)))

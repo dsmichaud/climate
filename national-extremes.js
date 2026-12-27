@@ -1,4 +1,4 @@
-/* Airport observation leaderboard. Rank only matched stations in the 50 states and DC. */
+/* Airport observation leaderboard. Match IEM reports by identifier and coordinates. */
 (function(root){
   'use strict';
   const H=3600000, KT=1.150779448, endpoint='https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py';
@@ -9,6 +9,10 @@
   function eligible(stations){
     return stations.filter(s=>s.country==='US'&&states.has(s.region)&&s.id!=='PMDY'&&Number.isFinite(s.lat)&&Number.isFinite(s.lon));
   }
+  function scope(stations,area){
+    if(area==='us'||area==='48')return eligible(stations).filter(s=>area==='us'||!['AK','HI'].includes(s.region));
+    return stations.filter(s=>area==='world'||area==='continent-'+s.continent||area==='country-'+s.country);
+  }
   function url(now,hours){
     const et=Math.floor(now/60000)*60000, iso=t=>new Date(t).toISOString().slice(0,16)+'Z';
     const q=new URLSearchParams({sts:iso(et-hours*H),ets:iso(et),tz:'Etc/UTC',format:'onlycomma',missing:'M',trace:'T',direct:'no',latlon:'yes'});
@@ -16,9 +20,9 @@
     return endpoint+'?'+q;
   }
   const num=v=>v!==''&&v!=null&&v!=='M'&&Number.isFinite(Number(v))?Number(v):NaN;
-  function decode(text,stations,{now,hours,heat=()=>NaN,chill=()=>NaN}){
+  function decode(text,stations,{now,hours,scoped=false,heat=()=>NaN,chill=()=>NaN}){
     const indexed=new Map(), matched=new Map(), rows=new Map();
-    for(const s of eligible(stations))for(const k of new Set([s.sid,s.id])){
+    for(const s of (scoped?stations:eligible(stations)))for(const k of new Set([s.sid,s.id])){
       if(!indexed.has(k))indexed.set(k,[]);
       indexed.get(k).push(s);
     }
@@ -51,22 +55,33 @@
   }
   const cache=(root.ObservationSnapshots||(typeof module!=='undefined'&&require('./observation-snapshots.js'))).create('us',{max:2});
   function rankings(text,allowed,{asOf,win,heat,chill,rank}){
-    const d=decode(text,allowed,{now:asOf,hours:win,heat,chill});
+    const d=decode(text,allowed,{now:asOf,hours:win,scoped:true,heat,chill});
     const value={...rank(d.stations,d.rows,{now:asOf,hours:win,latest:win===3,limit:10,extras}),asOf};
     const current=win===24?{...rank(d.stations,d.rows,{now:asOf,hours:3,latest:true,limit:10,extras}),asOf}:null;
     return {value,current:current?.reporting?current:null};
   }
   const clock=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
   function mount(el,{stations,getText,fmt,link,esc,table,rank,heat,chill}){
-    const allowed=eligible(stations), availableCount=new Set(allowed.map(s=>s.id)).size;
-    el.innerHTML='<div class="ctl"><div class="ext-switch" role="group" aria-label="Observation window"><button class="tbtn on" type="button" data-nat-window="3" aria-pressed="true">Current</button><button class="tbtn" type="button" data-nat-window="24" aria-pressed="false">Past 24 hours</button></div>'
+    const names=new Intl.DisplayNames(['en'],{type:'region'});
+    const countries=[...new Set(stations.map(s=>s.country))].map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
+    const options=(type,list)=>list.map(([code,name])=>'<option value="'+type+'-'+code+'">'+esc(name)+'</option>').join('');
+    const areas='<label class="tsel">Area <select data-area><option value="us">United States</option><option value="48">Lower 48 + DC</option><option value="world">Worldwide</option><optgroup label="Continent">'+options('continent',Object.entries({AF:'Africa',AN:'Antarctica',AS:'Asia',EU:'Europe',NA:'North America',OC:'Oceania',SA:'South America'}))+'</optgroup><optgroup label="Country or territory">'+options('country',countries)+'</optgroup></select></label>';
+    const feeds=new Map();
+    el.innerHTML='<div class="ctl">'+areas+'<div class="ext-switch" role="group" aria-label="Observation window"><button class="tbtn on" type="button" data-nat-window="3" aria-pressed="true">Current</button><button class="tbtn" type="button" data-nat-window="24" aria-pressed="false">Past 24 hours</button></div>'
       +'<label class="tsel">Category <select data-nat-category><option value="-1">Overview</option>'+categories.map(([s],i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select></label><button class="tbtn" type="button" data-nat-refresh>Refresh</button></div>'
       +'<p class="pnote" data-nat-status role="status"></p><div data-nat-results></div>'
-      +'<details class="method"><summary>Coverage and methods</summary><div>Ranks are from reporting airport stations matched to the Site catalog across the 50 states and DC, not official national records. Current uses each airport’s newest routine or special METAR, no more than 3 hours old. Past 24 hours uses the best report per airport per metric, not official daily summaries. Rain is the largest reported one-hour accumulation, not a 24-hour total. Pressure is reported sea-level pressure, not altimeter setting. Report times use your device’s time zone. A blizzard-like report is a snapshot, not a warning or verified blizzard. Unusual reports can contain errors; open the station to inspect them. <a href="https://mesonet.agron.iastate.edu/ASOS/" target="_blank" rel="noopener">IEM airport data</a> · Inspired by <a href="https://coolwx.com/extreme/" target="_blank" rel="noopener">CoolWx</a>.</div></details>';
-    const status=el.querySelector('[data-nat-status]'), result=el.querySelector('[data-nat-results]'), category=el.querySelector('select');
+      +'<details class="method"><summary>Coverage and methods</summary><div>Ranks are from reporting airport stations matched to the Site catalog within the selected area. Coverage depends on IEM METAR availability. SYNOP-only sites are excluded. Continent follows country, including for transcontinental countries. Current uses each airport’s newest routine or special METAR, no more than 3 hours old. Past 24 hours uses the best report per airport per metric, not official daily summaries. Rain is the largest reported one-hour accumulation, not a 24-hour total. Pressure is reported sea-level pressure, not altimeter setting. Report times use your device’s time zone. A blizzard-like report is a snapshot, not a warning or verified blizzard. Unusual reports can contain errors; open the station to inspect them. <a href="https://mesonet.agron.iastate.edu/ASOS/" target="_blank" rel="noopener">IEM airport data</a> · Inspired by <a href="https://coolwx.com/extreme/" target="_blank" rel="noopener">CoolWx</a>.</div></details>';
+    const status=el.querySelector('[data-nat-status]'), result=el.querySelector('[data-nat-results]'), area=el.querySelector('[data-area]'),category=el.querySelector('[data-nat-category]');
     const controls=[...el.querySelectorAll('[data-nat-window]')];let hours=3,seq=0,data=null;
     const station=s=>'<a href="'+esc(link(s.id))+'">'+esc(s.id)+'</a> <small>'+esc([s.name,s.region].filter(Boolean).join(', '))+'</small>';
-    const stamp=x=>esc(clock.format(x.at));
+    const stamp=x=>{
+      const label=esc(clock.format(x.at));
+      if(!x.s.tz)return label;
+      try{
+        const [y,m,d]=new Intl.DateTimeFormat('sv-SE',{timeZone:x.s.tz}).format(x.at).split('-');
+        return '<a href="'+esc(link(x.s.id).replace(/now$/,'h/'+y+'/'+m+'/'+d))+'">'+label+'</a>';
+      }catch{return label}
+    };
     const value=(l,x)=>esc((fmt[l.key]||String)(x.value));
     const notable=()=>{
       if(!data.wx.length)return '<p>No matching weather codes in reports received for this window.</p>';
@@ -84,30 +99,41 @@
       else result.innerHTML=data.leaders.filter(l=>categories[cat][1].includes(l.key)).map(l=>'<h2>'+l.label+'</h2>'+(l.top.length?table(['Rank','Reading','Airport','Reported'],l.top.map((x,i)=>[String(l.top.findIndex(v=>v.value===x.value)+1),value(l,x),station(x.s),stamp(x)]))+'<p class="pnote">'+l.n.toLocaleString()+' airports reported this measure'+(l.tied>1?' · '+l.tied+' tied for first':'')+'.</p>':'<p>No matching readings in this window.</p>')).join('');
     }
     result.addEventListener('click',e=>{const b=e.target.closest('[data-nat-metric]');if(b){category.value=b.dataset.natMetric;render();category.focus();}});
+    area.addEventListener('change',()=>show());
     category.addEventListener('change',render);
     async function show(force=false){
       const run=++seq,win=hours, now=Date.now(), asOf=Math.floor(now/60000)*60000;
-      const key=String(win);
+      const region=area.value,allowed=scope(stations,region),availableCount=new Set(allowed.map(s=>s.id)).size;
+      const key=region+':'+win;
       data=cache.get(key);
       if(data)render();else result.innerHTML='';
       const coverage=r=>r.reporting.toLocaleString()+' of '+availableCount.toLocaleString()+' cataloged airports reported · '+r.count.toLocaleString()+' reports · as of '+clock.format(r.asOf);
-      status.textContent=data?'Checking for new reports. Showing saved results: '+coverage(data):(win===24?'Loading a nationwide day of reports…':'Loading nationwide airport reports…');status.setAttribute('aria-busy','true');
+      status.textContent=data?'Checking for new reports. Showing saved results: '+coverage(data):(win===24?'Loading a day of reports…':'Loading airport reports…');status.setAttribute('aria-busy','true');
       const usable=()=>el.isConnected&&seq===run;
       try{
         if(!availableCount)throw new Error('Airport catalog unavailable');
         const r=await cache.load(key,async()=>{
-          const raw=await getText(url(asOf,win),{timeout:55000,retries:0});
-          const {value,current}=rankings(raw,allowed,{asOf,win,heat,chill,rank});
-          if(current&&!cache.inFlight('3'))cache.put('3',current);
+          let feed=feeds.get(win);
+          if(force||!feed||now-feed.time>=180000){
+            feed={time:now,asOf,text:getText(url(asOf,win),{timeout:55000,retries:0})};
+            feeds.set(win,feed);
+            feed.text.catch(()=>{if(feeds.get(win)===feed)feeds.delete(win)});
+          }
+          const raw=await feed.text;
+          const {value,current}=rankings(raw,allowed,{asOf:feed.asOf,win,heat,chill,rank});
+          if(!value.reporting){
+            throw Error('empty');
+          }
+          if(current&&!cache.inFlight(region+':3'))cache.put(region+':3',current);
           return value;
         },{force});
         if(!usable())return;
         data=r;status.textContent=coverage(r);render();
-      }catch{
+      }catch(error){
         if(usable()){
           data=cache.get(key);
           if(data)render();
-          status.textContent=data?'Refresh unavailable. Showing saved results: '+coverage(data):'Airport data is temporarily unavailable. Try Refresh in a minute.';
+          status.textContent=data?'Refresh unavailable. Showing saved results: '+coverage(data):error.message==='empty'?'No matching reports for this area. Try a larger area or Past 24 hours.':'Airport data is temporarily unavailable. Try Refresh in a minute.';
         }
       }finally{if(usable())status.removeAttribute('aria-busy');}
     }
@@ -115,6 +141,6 @@
     el.querySelector('[data-nat-refresh]').addEventListener('click',()=>show(true));
     show();
   }
-  const api={mount,decode,url,eligible,extras,rankings};
+  const api={mount,decode,url,scope,eligible,extras,rankings};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NationalExtremes=api;
 })(globalThis);

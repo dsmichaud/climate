@@ -11,6 +11,8 @@ async function build(folder,cache,request=fetch){
     const dir=path.join(folder,id),ref=reference(id),meta=stations[id].meta;
     const until=new Intl.DateTimeFormat('sv-SE',{timeZone:meta.tz||'UTC'}).format(new Date());
     const rows={};
+    const file24=path.join(dir,'extrema24.json');
+    const direct=id==='KPSM'&&fs.existsSync(file24)?JSON.parse(fs.readFileSync(file24)):{};
     const book={id,version:1,area:ref.area,ghcn:meta.ghcn,until,sources:{},missing:[],cached:[]};
     for(const [code,name] of [['ghcn','ghcnd.csv'],['iem','daily.csv']]){
       const file=path.join(dir,name);
@@ -19,6 +21,10 @@ async function build(folder,cache,request=fetch){
         if(!fs.existsSync(file)&&!fs.existsSync(file+'.gz'))continue;
         const csv=fs.existsSync(file)?fs.readFileSync(file,'utf8'):z.gunzipSync(fs.readFileSync(file+'.gz')).toString();
         rows[code]=csvRows(code,csv);
+        if(code==='iem')for(const row of rows.iem){
+          const pair=direct[row[0]];
+          if(pair){row[1]=pair[0];row[2]=pair[1]}
+        }
         const data=rows[code]&&summarize(code,rows[code],until);
         if(data)book.sources[code]=data;
       }catch(e){console.warn(id,name,e.message);book.missing.push(code)}
@@ -56,6 +62,11 @@ async function build(folder,cache,request=fetch){
     const data=z.gzipSync(JSON.stringify(book));
     fs.writeFileSync(path.join(dir,'records-v1.json.gz'),data);
     console.log(id,Object.keys(book.sources).join(' '),data.length);
+    // The annual comparison uses unmodified IEM daily summaries.
+    if(id==='KPSM'&&rows.iem){
+      const file=path.join(dir,'daily.csv');
+      rows.iem=csvRows('iem',fs.existsSync(file)?fs.readFileSync(file,'utf8'):z.gunzipSync(fs.readFileSync(file+'.gz')).toString());
+    }
     try{await require('./cli-audit.cjs').build({book,rows,dir,cache,meta,request})}
     catch(e){console.warn('Annual audit unavailable for',id,e.message)}
   }

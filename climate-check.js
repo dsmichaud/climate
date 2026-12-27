@@ -163,12 +163,13 @@
       standing=box.querySelector('.standing'),links=box.querySelector('.openDay');
     sel.add(new Option('Loaded station · '+g.y0+'–'+g.y1,'loaded'));
     if(ref.area)sel.add(new Option('Area · '+ref.area,ref.area));
-    sel.add(new Option('Airport · '+id,id));
+    sel.add(new Option('ACIS airport · '+id,id));
+    if(id==='KPSM')sel.add(new Option('Pease · IEM + 24-hour reports','pease'));
     if(id==='KMDW')sel.add(new Option('Midway 3SW · COOP','USC00111577'));
     const date=d=>g.dayY[d]+'-'+String(g.dayM[d]+1).padStart(2,'0')+'-'+String(g.dayD[d]).padStart(2,'0');
     const query=new URLSearchParams(location.hash.split('?')[1]);
     const chosen=query.get('check');
-    sel.value=options.graph?.mode==='loaded'?'loaded':options.graph?.mode==='airport'?id:ref.area||id;
+    sel.value=options.graph?.mode==='loaded'?'loaded':id==='KPSM'?'pease':options.graph?.mode==='airport'?id:ref.area||id;
     const direct=/^\d{4}-\d{2}-\d{2}$/.test(chosen)&&Number.isFinite(Date.parse(chosen))&&new Date(chosen).toISOString().startsWith(chosen);
     if(direct&&[...sel.options].some(o=>o.value===query.get('series')))sel.value=query.get('series');
     input.value=(direct&&chosen)||options.date||date(markers.find(r=>!r.first)?.d??days.findLast(d=>Number.isFinite(D.Tmax[d]))??days[0]);
@@ -181,6 +182,10 @@
         const keys=header.split(','),cols=['day','max_temp_f','min_temp_f','precip_in','snow_in'].map(k=>keys.indexOf(k));
         if(cols[0]<0)return null;
         const rows=lines.map(line=>{const a=line.split(',');return cols.map(i=>a[i])}).filter(r=>/^\d{4}-\d\d-\d\d$/.test(r[0]));
+        if(id==='KPSM')for(const r of rows){
+          const pair=g.directDaily?.[r[0]];
+          if(pair){r[1]=pair[0];r[2]=pair[1]}
+        }
         return rows.length?{first:rows[0][0].slice(0,4),calendar:index(rows)}:null;
       }).catch(()=>null);
     }
@@ -275,6 +280,13 @@
       standing.textContent='Checking the selected history…';
       status.textContent='Loading the ACIS period of record…';
       iemHistory().then(older=>{if(token===revision&&older)add('IEM · '+older.first+' onward',older.calendar)});
+      if(sid==='pease'){
+        const source=await iemHistory();
+        if(token!==revision||!box.isConnected)return;
+        status.textContent=source?'IEM since '+source.first+' with Pease 24-hour extremes where available since 2025.':'IEM unavailable. Using loaded station years.';
+        showStanding(key,source?.calendar,'Pease airport reports');
+        return;
+      }
       if(sid==='loaded'){
         status.textContent=id+' · '+g.y0+'–'+g.y1;
         showStanding(key,null,sid);return;
@@ -289,14 +301,21 @@
         const rows=selectedRows(x.data,sid);
         x.calendar=index(rows);x.coverage=coverage(rows);
       }
-      status.textContent=x.meta.name+' · '+sid+' · available observations';
+      status.textContent='ACIS only · '+x.meta.name+' · '+sid+'. This file can differ from station reports.';
       showCoverage(x,sid);showStanding(key,x.calendar,sid);
       add('ACIS · '+sid,x.calendar);review(sid,x.calendar);
     }
     input.onchange=sel.onchange=box.querySelector('button').onclick=check;
     box.ontoggle=()=>{if(box.open)check()};
+    if(!options.advanced&&options.route){
+      const more=document.createElement('a');
+      more.textContent='Inspect source differences and reporting hours';
+      more.href=options.route('diagnostics');
+      box.querySelector('.breakdown').replaceWith(more);
+      box.querySelector('details')?.remove();
+    }
     figure.after(box);
-    window.ReportAudit?.mount(box,meta,options.route,g);
+
     if(direct)box.open=true;
     return box;
   }
