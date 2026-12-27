@@ -27,5 +27,7 @@ for(const polar of ['up','down']){
  const result=vm.runInNewContext(block+';html',{m:0,mn:'January',R:{sun:{rows:[{m:0,polar}]}},prose:s=>s});
  assert.match(result,/Continuous daylight|Polar night/);
 }
-const annual=html.slice(html.indexOf('    const er = s.earliestRise'),html.indexOf('    if (s.dstStart && s.dstEnd)',html.indexOf('  function secSun()')));
-assert.match(vm.runInNewContext(annual+';html',{s:{},html:''}),/Polar day/);
+const sunFn=html.slice(html.indexOf('  function secSun() {'),html.indexOf('  function secMoon() {'));
+const stub={state:{R:{sun:{year:2026,monthly:[]}},meta:{}},C:{},em:x=>x,facts:(...x)=>x.filter(Boolean).join(' '),figure:k=>'['+k+']',monthTable:()=>''};
+const polarSun=vm.runInNewContext(sunFn+';secSun().html',stub);
+assert.match(polarSun,/Polar day/);assert.doesNotMatch(polarSun,/sunTimes/);

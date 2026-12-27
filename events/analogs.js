@@ -167,6 +167,7 @@ function draw(){
 }
 async function init(){
  [events,manifest]=await Promise.all(['../stories/events.json','../data/hourly.json'].map(async u=>(await fetch(u)).json()));
+ for(const [id,s] of Object.entries(manifest.stations))s.name=globalThis.CityNames?.[id]||s.name;
  for(const e of events)$('event').add(new Option(e.from.slice(0,4)+' · '+e.name,e.id));
  for(const id of Object.keys(manifest.stations).sort())$('station').add(new Option(id+' · '+manifest.stations[id].name,id));
  for(let i=0;i<24;i++)$('hour').add(new Option((i%12||12)+(i<12?' AM':' PM'),i));

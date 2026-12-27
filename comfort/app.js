@@ -145,6 +145,7 @@ $('csv').onclick=()=>{
 };
 async function init(){
  manifest=await (await fetch('../data/hourly.json',{cache:'no-cache'})).json();
+ for(const [id,s] of Object.entries(manifest.stations))s.name=globalThis.CityNames?.[id]||s.name;
  if(manifest.eventVersion!==2)throw Error();
  for(const id of Object.keys(manifest.stations).sort())for(const k of ['a','b'])$(k).add(new Option(id+' · '+manifest.stations[id].name,id));
  for(let i=0;i<24;i++)for(const id of ['h0','h1'])$(id).add(new Option(hour(i),i));

@@ -119,9 +119,12 @@ APP_FILES = [
     'station-time-compare.js',
     'station-weather.js',
     'staged-load.js',
+    'filled-reports.js',
+    'city-names.js',
     'thresholds.js',
 ]
 IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
+DAILY_RULE = 2         # raise when screen_daily changes, so daily summaries are checked again
 BLOCK_YEARS = 10       # hourly years per request
 _last_iem = [0.0]
 
@@ -410,13 +413,33 @@ def oni():
     return out
 
 
-def screen_daily(data, years, read_year, limit=15, wind_gap=8):
+def clean_reports(sdir, years, fresh, checked):
+    """Blank temperatures and dew points that IEM filled in as 0 C where the original report had none.
+
+    clean-reports.cjs holds the rule. `fresh` years were just downloaded, `checked` years were cleaned by an earlier
+    build. Every change is kept in hourly-corrected.csv. Returns that file's rows: (valid, field, published)."""
+    import subprocess
+    path = os.path.join(sdir, 'hourly-corrected.csv')
+    rows = {tuple(line.split(',')) for line in read_text(path).splitlines()[1:]}
+    todo = sorted(set(years) & (set(fresh) | (set(years) - set(checked))))
+    files = [f for y in todo for f in (os.path.join(sdir, f'{y}.csv'), os.path.join(sdir, f'{y}.csv.gz')) if os.path.exists(f)]
+    if files:
+        done = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'clean-reports.cjs'), *files],
+                              check=True, capture_output=True, text=True, encoding='utf-8')
+        rows = {r for r in rows if int(r[0][:4]) not in set(fresh)}   # a new download replaces what was logged for that year
+        rows |= {tuple(c) for changes in json.loads(done.stdout).values() for c in changes}
+        write_text(path, 'valid,field,published\n' + ''.join(','.join(r) + '\n' for r in sorted(rows)))
+    return sorted(rows)
+
+
+def screen_daily(data, years, read_year, limit=15, wind_gap=8, filled=()):
     """Correct IEM daily highs and lows that the station's own hourly reports rule out.
 
     Extremes often fall between hourly reports, so only values more than `limit` degrees beyond every report from
     10 PM the evening before to 2 AM the day after give way to that day's hourly extreme, on days with reports in at
     least 18 hours. A low `wind_gap` or more beyond that equals the day's peak wind code goes too: PK WND 21028 (210
     degrees at 28 kt) also reads as a 6-hour minimum of -2.8 C. The site applies the same rule.
+    On `filled` days (see clean_reports) a daily value of 32 that no remaining report supports goes as well.
     Returns the corrected text and rows of (day, field, published, used)."""
     seen = {}   # day -> [low, high, hours, early low, early high, late low, late high, peak winds]
     inf = float('inf')
@@ -455,6 +478,11 @@ def screen_daily(data, years, read_year, limit=15, wind_gap=8):
     for line in lines[1:]:
         f = line.split(',')
         r = seen.get(f[iday]) if len(f) > max(iday, ihi, ilo) else None
+        if f[iday] in filled and len(f) > max(iday, ihi, ilo):
+            for i, name, supported in ((ihi, 'high', r and r[1] >= 31.5), (ilo, 'low', r and r[0] <= 32.5)):
+                if f[i] in ('32', '32.0', '32.00') and not supported:
+                    used = (r[1] if name == 'high' else r[0]) if r and len(r[2]) >= 18 else None
+                    changed.append((f[iday], name, f[i], used)); f[i] = str(used)
         if r and len(r[2]) >= 18:
             day = dt.date.fromisoformat(f[iday])
             before, after = seen.get(str(day - dt.timedelta(days=1))), seen.get(str(day + dt.timedelta(days=1)))
@@ -540,6 +568,7 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
             blocks.append([y])
     total, done = len(years) + len(need), len(years)
     stop_below = None
+    fetched = []
     for b in blocks:
         ya, yb = b[-1], b[0]
         if stop_below is not None and yb < stop_below:
@@ -556,7 +585,7 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
         for y in b:
             n = rows_in(by.get(y, ''))
             if n > 0:
-                write_text(ypath(y), by[y], gz); years.append(y); got += 1
+                write_text(ypath(y), by[y], gz); years.append(y); fetched.append(y); got += 1
                 known_empty.discard(y)
             elif y < this_year - 1:
                 known_empty.add(y)
@@ -570,6 +599,10 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
         raise RuntimeError(f'IEM returned no hourly reports for {icao}')
     if probe:
         known_empty = {y for y in known_empty if y > years[0]}
+    RULE = 1   # raise when filled-reports.js changes, so stored years are checked again
+    filled = clean_reports(sdir, years, fetched, prev.get('reportsChecked', []) if same_tz and prev.get('reportsRule') == RULE else [])
+    log(f'  hourly: {len(filled)} blank(s) that IEM had filled with 0 C')
+    prev = {**prev, 'reportsChecked': [y for y in years], 'reportsRule': RULE}
     stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
     json.dump({**prev, 'tz': tz, 'iemId': iem_id, 'emptyYears': sorted(known_empty), 'years': years, 'updated': stamp}, open(spath, 'w', encoding='utf-8'))
     files = dict(prev.get('files', {})) if same_tz else {}
@@ -604,12 +637,12 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
                         '&var=max_temp_f,min_temp_f,precip_in,snow_in,snowd_in&format=csv', stop=stop)
             if not data.startswith('station,day,') or len(data.strip().splitlines()) < 2:
                 raise ValueError('empty daily summaries')
-            data, changed = screen_daily(data, years, lambda y: read_text(ypath(y)))
+            data, changed = screen_daily(data, years, lambda y: read_text(ypath(y)), filled={r[0][:10] for r in filled if r[1] == 'tmpf'})
             write_text(os.path.join(sdir, 'daily-corrected.csv'), 'day,field,published,used\n' + ''.join('%s,%s,%s,%s\n' % c for c in changed), False)
             log(f'  daily: {len(changed)} extreme(s) ruled out by the hourly reports')
-            files['fullDaily'] = files['dailyScreened'] = True
+            files['fullDaily'], files['dailyScreened'] = True, DAILY_RULE
             return data
-        extra('daily', 'daily.csv', 12 if files.get('fullDaily') and files.get('dailyScreened') else 0, full_daily)
+        extra('daily', 'daily.csv', 12 if files.get('fullDaily') and files.get('dailyScreened') == DAILY_RULE else 0, full_daily)
     if icao == 'KPSM':
         from pease import extremes
         def pease_reports():
@@ -628,7 +661,7 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
     if meta.get('countyFips'):
         extra('usdm', 'usdm.json', 3 * 24, lambda: usdm(meta['countyFips']))
     meta.update({'ghcn': ghcn, 'wban': wban})
-    json.dump({'tz': tz, 'iemId': iem_id, 'emptyYears': sorted(known_empty), 'years': years, 'updated': stamp, 'files': files, 'ghcn': ghcn, 'wban': wban, 'meta': meta},
+    json.dump({'tz': tz, 'iemId': iem_id, 'emptyYears': sorted(known_empty), 'years': years, 'reportsChecked': prev['reportsChecked'], 'reportsRule': RULE, 'updated': stamp, 'files': files, 'ghcn': ghcn, 'wban': wban, 'meta': meta},
               open(spath, 'w', encoding='utf-8'))
     entry = {'iemId': iem_id, 'years': years, 'emptyYears': sorted(known_empty), 'meta': meta, 'files': files}   # emptyYears: the site need not ask IEM for these again
     idx['stations'][icao] = entry

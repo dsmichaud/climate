@@ -196,6 +196,7 @@ $('csv').onclick=()=>{
 window.addEventListener('resize',()=>{if(!$('results').hidden){scatter();if(selected)plotDay()}});
 async function init(){
  const res=await fetch('../data/hourly.json',{cache:'no-cache'});manifest=await res.json();
+ for(const [id,s] of Object.entries(manifest.stations))s.name=globalThis.CityNames?.[id]||s.name;
  if(manifest.eventVersion!==2)throw Error('Archive version');
  for(const [id,map] of Object.entries({coast,inland}))fill(id,Object.entries(map).filter(([k])=>manifest.stations[k]?.tz==='America/New_York').map(([k,n])=>[k,n+' · '+k]));
  for(const s of ['0','1']){

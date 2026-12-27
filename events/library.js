@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), make=(tag,text,cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
-const places={KPSM:'Pease · Portsmouth NH',KCON:'Concord NH',KBOS:'Boston MA',KBTV:'Burlington VT',KLEB:'Lebanon NH',KDAW:'Rochester NH',KMHT:'Manchester NH'};
+const places={KPSM:'Portsmouth NH',KCON:'Concord NH',KBOS:'Boston MA',KBTV:'Burlington VT',KLEB:'Lebanon NH',KDAW:'Rochester NH',KMHT:'Manchester NH'};
 const metrics={g:['Peak gust',' kt'],v:['Lowest visibility in snow',' mi'],p:['Lowest pressure',' hPa'],t:['Highest temperature','°F'],cold:['Lowest temperature','°F'],rain:['Heaviest one-hour rain',' in']};
 const presets={Heat:'heat',Cold:'cold01',Severe:'storm',Snow:'snow',Tropical:'pressure',Wind:'wind',Ice:'ice',Flooding:'wet'};
 const colors={Snow:'#28658c',Tropical:'#006960',Wind:'#665399',Ice:'#32659b',Heat:'#a0451f',Cold:'#2b537f',Flooding:'#23667e',Severe:'#9c433c'};
