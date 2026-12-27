@@ -4,7 +4,7 @@ Updated 2026-12-27 · [Development instructions](AGENTS.md) · [Application guid
 
 ## Resume here
 
-Start with the [Pages build](https://github.com/dsmichaud/climate/actions), then verify the live worldwide and NZSP views. [Leaderboard integration](https://github.com/dsmichaud/climate/commit/3965756e291b1601d7e2af24a94d1e1d410fcce5) preceded the pressure, polar and forecast changes. Four Node test files passed including simulated sparse polar days, raw METARs, pressure isolation and shared forecast cards. Local Chromium executable missing. Live IEM, DWD refresh and Open-Meteo rendering still need verification.
+[First deployment](https://github.com/dsmichaud/climate/actions/runs/52098280700) and [second deployment](https://github.com/dsmichaud/climate/actions/runs/52098821908) succeeded. Live browser checks on Dec 27 found 5,100 METAR-only vs 8,035 combined current stations, distinct local dates and zones, and 239,760 reports from 8,547 stations over 24 hours. The final build showed one suspect pressure hidden worldwide and NZSP 2024–2026 showed seven Open-Meteo cards and populated date records and percentiles. Four Node test files passed. Next verify extreme winter days against raw NZSP observations and specific Alaska pressure cases. Check that scheduled SYNOP snapshots continue advancing.
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
@@ -13,12 +13,12 @@ The old site queried IEM airports only. The downloaded feed decoded to 35,582 re
 | Component | Evidence | Remaining uncertainty |
 | --- | --- | --- |
 | Website | [f581fec](https://github.com/dsmichaud/climate/commit/f581fec1ce6b0c3e4c369bdfac342fbfde4ce7e9) added global airport weather, history and leaderboard filters, reconciled Pease extremes and moved audits to More. | Baseline before mixed-source integration. |
-| Observation feed | [b5021b8](https://github.com/dsmichaud/climate-data/commit/b5021b8a91033103cc02b7230c89a26e97133723) collected DWD land SYNOP reports. [6a38c9d](https://github.com/dsmichaud/climate-data/commit/6a38c9d112fac85b30512a583d4cbf5e6d22df1b) added US region information and rejected geopotential height groups. [Run 2 passed](https://github.com/dsmichaud/climate-data/actions/runs/52094633531). | Verify ongoing refresh and live consumption separately. |
-| Continuity | Added a single handoff and repository instructions. | No weather feature changes in this documentation checkpoint. |
+| Observation feed | [b5021b8](https://github.com/dsmichaud/climate-data/commit/b5021b8a91033103cc02b7230c89a26e97133723) collected DWD land SYNOP reports. [6a38c9d](https://github.com/dsmichaud/climate-data/commit/6a38c9d112fac85b30512a583d4cbf5e6d22df1b) added US region information and rejected geopotential height groups. [Run 2 passed](https://github.com/dsmichaud/climate-data/actions/runs/52094633531). | Live ingestion verified. Scheduled refresh cadence still needs observation. |
+| Continuity | Added a single handoff and repository instructions. | Record milestones here and commit documentation-only checkpoints with a CI skip when appropriate. |
 
 ## Active priorities and decisions
 
-### 1. Worldwide observations and leaderboards — integrated, live validation pending
+### 1. Worldwide observations and leaderboards — deployed and checked
 
 - Determine whether missing SYNOP stations are excluded by source selection, matching, observation age or another filter. Report the cause with examples. Do not assume uniform six-hour reporting.
 - Show every leaderboard's observation dates and times in each station's local time. This supersedes Eastern time. Label the zone and test calendar rollover. Keep comparisons aligned by UTC instant.
