@@ -29,7 +29,8 @@ Fifth item built from the roadmap. The user approved the merge on 2026-12-27.
 - Storms here hides fog, warm nights and wind chill until they are ticked. Links to those storms still open.
 - Open question: Boston's worst windstorm is a gust of 85 kt at 00:54 on 2013-02-09. It is in the report itself, but the hours around it had 44 and 37 kt. Not changed; it needs a check against NWS records.
 - Tests: `tests/test-events-page.cjs`, plus phone and desktop browser checks of all ten pages for Pease, and Overview for Boston and Phoenix.
-- Next action: once the build finishes, check the home page, the Overview, a replay, the 1993 page and both searches on the live site. The next roadmap item is the whole archive and digest.
+- Merged as b5cc3d7. The home page, all four Events tabs, the replays, the 1993 page and both searches were checked on the live site: no errors, no sideways scrolling.
+- Next action: the whole archive and digest, the next roadmap item.
 
 ## Short month pages and small fixes
 
