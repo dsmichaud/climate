@@ -10,9 +10,13 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Station plots on every home page card
+
+The user asked for the station plots back on all home page cards. My stations, Recently opened and Around the archive use one card: city, station plot, ID, report time and the finding. Plots for the folded stations load when the list is opened. The plain list rows are gone. "VRB" for a variable wind now sits above the temperature instead of over it, on every station plot. Tests: `tests/test-home.cjs`, `tests/test-station-model.mjs`, and browser checks at phone and desktop size with new, saved and offline visitors.
+
 ## One Events page
 
-Fifth item built from the roadmap. On the working branch until the user approves the merge.
+Fifth item built from the roadmap. The user approved the merge on 2026-12-27.
 
 - **Overview** (`#/STATION/years/events`): a question box, famous storms (New England stations) and the worst storm of each type at the station. Famous storms show this station's own reading, or the strongest archived airport reading when the station has no reports for those days. Names open the replay and dates open the region page.
 - **Four tabs** on every event page: Overview, Storms here, Find days, Similar days. `find` is a new route for the old threshold finder, which was at `events`. All other addresses are unchanged.
@@ -25,7 +29,7 @@ Fifth item built from the roadmap. On the working branch until the user approves
 - Storms here hides fog, warm nights and wind chill until they are ticked. Links to those storms still open.
 - Open question: Boston's worst windstorm is a gust of 85 kt at 00:54 on 2013-02-09. It is in the report itself, but the hours around it had 44 and 37 kt. Not changed; it needs a check against NWS records.
 - Tests: `tests/test-events-page.cjs`, plus phone and desktop browser checks of all ten pages for Pease, and Overview for Boston and Phoenix.
-- Next action: merge when approved, then check the Overview, a replay, the 1993 page and both searches on the live site. The next roadmap item is the whole archive and digest.
+- Next action: once the build finishes, check the home page, the Overview, a replay, the 1993 page and both searches on the live site. The next roadmap item is the whole archive and digest.
 
 ## Short month pages and small fixes
 

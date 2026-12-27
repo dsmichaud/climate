@@ -33,7 +33,7 @@ for(const code of ['-DZ','RA','+RA','-SN','FZRA','BR','TSRA','-RASN','PL'])asser
 assert.notEqual(StationModel.wxChoice('RA').value,StationModel.wxChoice('-DZ').value);
 assert.match(StationModel.model(psm,'KPSM'),/rotate\(240\)/);
 assert.match(StationModel.model(daw,'KDAW'),/sm-calm/);
-assert.match(StationModel.model(tst,'KTST'),/>VRB</);
+assert.match(StationModel.model(tst,'KTST'),/y="-25">VRB</,'above the temperature, not over it');
 assert.doesNotMatch(StationModel.model(mwn,'KMWN'),/sm-pressure/);
 assert.match(StationModel.model(mwn,'KMWN'),/sm-wx/);
 assert.match(StationModel.model({windKt:55,direction:315},'TEST'),/sm-flag/);

@@ -24,7 +24,7 @@
   function wind(ob){
     if(!n(ob?.windKt))return '';
     if(ob.windKt===0)return '<circle class="sm-calm" r="10.2"/>';
-    if(ob.variable)return '<text class="sm-vrb sm-number" text-anchor="end" x="-10" y="-18">VRB</text>';
+    if(ob.variable)return '<text class="sm-vrb sm-number" text-anchor="end" x="-10" y="-25">VRB</text>';
     if(!n(ob.direction))return '';
     let s=Math.min(200,Math.round(ob.windKt/5)*5), y=-32, marks='';
     const top=s>=100?-41:-32; y=top;

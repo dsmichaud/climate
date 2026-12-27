@@ -528,8 +528,7 @@ body.has-report main { max-width: 1500px; }
 .home .hn h2 { margin:0; font:700 clamp(23px,3.4vw,32px)/1.18 var(--ui); letter-spacing:-.01em; } .hn h2 a { color:var(--ink); text-decoration:none; } .hn h2 a:hover { text-decoration:underline; }
 .hn-more { list-style:none; margin:12px 0 0; padding:0; border-top:1px solid var(--soft); font-size:14.5px; } .hn-more li { padding:7px 0 0; } .hn-more span { color:var(--muted); margin-right:6px; }
 .doors { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:20px 0 8px; } .doors > div { display:flex; flex-direction:column; } .doors > div > a { padding:5px 14px; font-size:14px; } .doors > div > a.door { background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:12px 14px; margin-bottom:6px; color:var(--ink); text-decoration:none; } .door:hover { border-color:#9fb1b5; box-shadow:0 4px 16px rgba(23,35,43,.12); } .door b { display:block; font-size:18px; color:var(--accent-ink); } .door span { font-size:13px; color:var(--muted); }
-.hrows { list-style:none; margin:0; padding:0; border:1px solid var(--rule); border-radius:10px; background:var(--surface); overflow:hidden; } .hrows li + li { border-top:1px solid var(--soft); } .hrows a { display:grid; grid-template-columns:minmax(0,15em) 5em minmax(0,1fr) 3.5em; gap:0 12px; align-items:baseline; padding:10px 14px; color:var(--ink); text-decoration:none; font-size:15px; } .hrows a:hover { background:var(--soft); }
-.hrows b { grid-column:1; } .hrows small { grid-column:2; grid-row:1; color:var(--muted); } .hr-f { grid-column:3; grid-row:1; font-size:14px; } .hr-t { grid-column:4; grid-row:1; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; } .hmore { margin-top:8px; } .hmore > summary { cursor:pointer; color:var(--blue); padding:8px 2px; font-size:14px; }
+.hmore { margin-top:8px; } .hmore > summary { cursor:pointer; color:var(--blue); padding:8px 2px; font-size:14px; }
 .home-sub { font: 17px/1.55 var(--text); max-width: 62ch; margin: 0 0 20px; color: #2b3a42; }
 .hsearch { display: flex; gap: 8px; max-width: 720px; }
 #hq { flex: 1; min-width: 0; height: 48px; font-size: 16px; padding: 0 14px; border: 1px solid #9fb1b5; border-radius: 10px; background: var(--surface); box-shadow: 0 2px 10px rgba(23,35,43,.06); }
@@ -568,7 +567,7 @@ body.has-report main { max-width: 1500px; }
   header.bar { padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top, 0px)); gap: 8px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
   header.bar .brand { font-size: 14.5px; } .bsearch kbd, .bs-long { display: none; } .bsearch .bs-short { display: block; } header.bar .ghost { padding: 0 9px; }
   .home { padding-top: 14px; } .hn { padding:12px 14px 14px; } .hn-body { grid-template-columns:minmax(0,1fr) 94px; gap:6px 8px; } .home .hn h2 { font-size:22px; } .hn-x { font-size:15px; } .hn .starbtn { min-height:36px; }
-  .doors { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px; } .doors > div > a:not(.door) { padding:9px 4px; } .hrows a { grid-template-columns:auto 1fr 3.5em; padding:10px 12px; } .hrows b { grid-column:1; } .hr-f { grid-column:1 / 3; grid-row:2; color:var(--muted); } .hr-t { grid-column:3; grid-row:1 / span 2; align-self:center; font-size:17px; }
+  .doors { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px; } .doors > div > a:not(.door) { padding:9px 4px; }
   .scards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
 @media print {
@@ -704,12 +703,12 @@ body.has-report main { max-width: 1500px; }
 .live-card a{padding:8px 10px;min-height:83px}
 .live-card:has(.scard-x) .live-card-head{padding-right:24px}
 .live-card-head{display:flex;align-items:baseline;gap:5px;min-width:0}
-.live-card-head span{font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.live-card-head b{font-size:1rem}
+.live-card-head span{font-size:.8rem;color:var(--muted);flex:none}
+.live-card-head b{font-size:1rem;letter-spacing:0;line-height:1.2}
 .live-card-values{display:flex;gap:7px;justify-content:space-between;align-items:center;font-size:.8rem;line-height:1.25;margin-top:3px}
 .live-card-values strong{font-size:1.25rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .home-station-plot{position:relative;min-height:90px;padding-bottom:14px}.home-station-plot .station-model{position:static;display:block;margin:0 auto;width:94px;height:86px}.home-station-plot .home-ob-time{position:absolute;right:0;bottom:0;color:var(--muted,#677687);font-size:.73rem;text-align:right}.home-station-plot>.home-plot-pct{position:absolute;left:0;bottom:0;color:var(--muted,#677687);font-size:.73rem}
-.live-card small{line-height:1.15;min-height:0}
+.live-card small{line-height:1.25;min-height:0}#homeLists .live-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.hc-p{position:relative}.scard .hc-id{position:absolute;left:0;bottom:0;font-size:.73rem;color:var(--muted)}.live-card .hc-wx{min-height:90px;font-size:.8rem;color:var(--muted)}.live-card .hc-f{color:var(--ink);margin-top:6px}.hmore .scards{margin-top:6px}
 [data-home-wx]{font-size:.8rem;color:var(--muted)}
 .live-card .scard-x{width:28px;height:28px;right:2px;top:2px}
 .now-jumps,.now-meta{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
@@ -826,7 +825,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./world-weather.js?v=2"></script>
 <script src="./national-extremes.js?v=8"></script>
 <script src="./station-symbols.js?v=1"></script>
-<script src="./station-model.js?v=14"></script>
+<script src="./station-model.js?v=15"></script>
 <script src="./history-ranks.js?v=4"></script>
 <script src="./unusual.js?v=2"></script>
 <script src="./now-products.js?v=1"></script>
@@ -11692,10 +11691,9 @@ const UI = (() => {
     };
     // Every station appears once: the lead at the top, then saved stations, recently opened ones and the rest of the archive.
     const f=favs(),lead=homeLead(rs),news=homeFinds||{},fmt=newsFmt;
-    const liveCard=(id)=>`<div class="scard live-card"><a href="${openLink(id)}"><div class="live-card-head"><b>${C.esc(id)}</b><span>${C.esc(stnLabel(id)||'Airport station')}</span></div><div data-home-wx="${C.esc(id)}">Loading current weather…</div>${sv?`<small>${C.esc(note(id))}</small>`:''}</a><button type="button" class="scard-x" data-unfav="${C.esc(id)}" aria-label="Remove ${C.esc(id)} from My stations">×</button></div>`;
-    const row=(id)=>{const x=news[id]?.[0]&&Unusual.newsText(news[id][0],fmt);
-      return `<li><a href="${openLink(id)}"><b>${C.esc(stnLabel(id)||id)}</b> <small>${C.esc(id)}</small><span class="hr-t" data-home-wx="${C.esc(id)}" data-brief></span><span class="hr-f">${x?C.esc(`${x.label}: ${(x.brief||x.head).replace(/^./,(c)=>c.toLowerCase())}`):C.esc(note(id))}</span></a></li>`;};
-    const list=(ids)=>`<ul class="hrows">${ids.map(row).join('')}</ul>`;
+    const card=(id,mine)=>{const x=news[id]?.[0]&&Unusual.newsText(news[id][0],fmt),n=note(id);
+      return `<div class="scard live-card"><a href="${openLink(id)}"><div class="live-card-head"><b>${C.esc(stnLabel(id)||id)}</b></div><div class="hc-p"><div class="hc-wx" data-home-wx="${C.esc(id)}">Loading current weather…</div><span class="hc-id">${C.esc(id)}</span></div>${x?`<small class="hc-f">${C.esc(x.label)}: ${C.esc((x.brief||x.head).replace(/^./,(c)=>c.toLowerCase()))}</small>`:''}${n&&(sv?.[id]||!x)?`<small>${C.esc(n)}</small>`:''}</a>${mine?`<button type="button" class="scard-x" data-unfav="${C.esc(id)}" aria-label="Remove ${C.esc(id)} from My stations">×</button>`:''}</div>`;};
+    const cards=(ids,mine)=>`<div class="scards live-grid">${ids.map((id)=>card(id,mine)).join('')}</div>`;
     drawLead(lead,news[lead]);
     const mine=f.filter((id)=>id!==lead),rec=recents().filter((id)=>!f.includes(id)&&id!==lead).slice(0,5);
     const rest=Object.keys(rs).filter((id)=>rs[id]?.years?.length&&id!==lead&&!f.includes(id)&&!rec.includes(id)).sort((a,b)=>(news[b]?.[0]?.score||0)-(news[a]?.[0]?.score||0));
@@ -11704,9 +11702,9 @@ const UI = (() => {
     if(views.length)h+=`<h2>Pinned views</h2><div class="scards">${views.map(v=>`<div class="scard">
       <a href="${C.esc(v.href)}"><span>${C.esc(v.label)}</span><small>${C.esc(v.period)}</small></a>
       <button type="button" class="scard-x" data-remove-view="${C.esc(v.href)}" aria-label="Unpin ${C.esc(v.label)}">×</button></div>`).join('')}</div>`;
-    if(mine.length)h+=`<h2>My stations</h2><div class="scards live-grid">${mine.map(liveCard).join('')}</div>`;
-    if(rec.length)h+=`<h2>Recently opened</h2>${list(rec)}`;
-    if(rest.length)h+=`<h2>Around the archive</h2>${list(rest.slice(0,5))}${rest.length>5?`<details class="hmore" id="homeMore"${$('#homeMore')?.open?' open':''}><summary>${rest.length-5} more stations</summary>${list(rest.slice(5))}</details>`:''}`;
+    if(mine.length)h+=`<h2>My stations</h2>${cards(mine,true)}`;
+    if(rec.length)h+=`<h2>Recently opened</h2>${cards(rec)}`;
+    if(rest.length)h+=`<h2>Around the archive</h2>${cards(rest.slice(0,6))}${rest.length>6?`<details class="hmore" id="homeMore"${$('#homeMore')?.open?' open':''}><summary>${rest.length-6} more stations</summary>${cards(rest.slice(6))}</details>`:''}`;
     if (Svc.present) h += `<p class="pnote">The Station Climate service is running on this PC. It downloads the whole record of every station in My stations, keeps it on disk and refreshes it each day, so those stations open at once.</p>`;
     $('#homeSearchHint').textContent=f.length?'Try Durham, NH or KPSM.':'Try Durham, NH or KPSM. Save a station and it leads this page.';
     $('#homeArchive').innerHTML='Observations prepared by the <a href="https://github.com/dsmichaud/climate" target="_blank" rel="noopener">Station Climate archive build</a>' +
@@ -11714,9 +11712,9 @@ const UI = (() => {
       '. Other stations load from the original data providers as needed.';
     const container=$('#homeLists');container.innerHTML=h;
     fillWeather([...$('#welcome').querySelectorAll('[data-home-wx]')].filter((el)=>!el.closest('details:not([open])')),rs);
-    $('#homeMore')?.addEventListener('toggle',(e)=>{if(e.target.open)fillWeather([...e.target.querySelectorAll('[data-home-wx]:empty')],rs);});
+    $('#homeMore')?.addEventListener('toggle',(e)=>{if(e.target.open)fillWeather([...e.target.querySelectorAll('[data-home-wx]')].filter((el)=>!el.querySelector('.home-station-plot')),rs);});
   }
-  /** Current reports for the lead, the cards and the list rows, one request per state network. */
+  /** Current reports for the lead, and the cards, one request per state network. */
   function fillWeather(slots,rs){
     if(!slots.length)return;
     const bases=[...new Set(slots.map(el=>el.dataset.homeWx))].map(id=>{
@@ -11728,13 +11726,12 @@ const UI = (() => {
       for(const el of slots){
         if(!el.isConnected||$('#welcome').hidden)continue;
         const id=el.dataset.homeWx,obs=StationLive.latest(rows.get(id));
-        if(!obs){el.textContent='brief' in el.dataset?'':failed.has(id)?'Weather feed unavailable':'No recent report';continue;}
-        if('brief' in el.dataset){el.textContent=C.fT(obs.temp);continue;}
+        if(!obs){el.textContent=failed.has(id)?'Weather feed unavailable':'No recent report';continue;}
         const stamp=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(obs.at);
         const detail=[C.fT(obs.temp), 'dew point '+C.fT(obs.dew), Number.isFinite(obs.gust)?'gust '+C.fS(obs.gust,0):'',Number.isFinite(obs.slp)?'sea-level pressure '+obs.slp.toFixed(1)+' mb':''].filter(Boolean).join(', ');
         el.innerHTML=`<div class="home-station-plot" role="img" aria-label="${C.esc(detail+' at '+stamp)}">${StationModel.model(obs,'',C.cT)}<span class="home-ob-time">${C.esc(stamp)}</span></div>`;
       }
-    }).catch(()=>{slots.forEach(e=>{if(e.isConnected)e.textContent='brief' in e.dataset?'':'Weather feed unavailable';});});
+    }).catch(()=>{slots.forEach(e=>{if(e.isConnected)e.textContent='Weather feed unavailable';});});
   }
   const newsFmt={t:(v,dec)=>(dec?C.fMeanT(v):C.fT(v)),diff:(v)=>`${C.cdT(v).toFixed(1)}°`,p:(v)=>C.fP(v,2),snow:(v)=>C.fP(v,1)};
   let homeFinds=null;

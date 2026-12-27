@@ -734,7 +734,7 @@ def add_storm_reader(html):
     # Keep the original offline download intact. Adapt its map for the hosted viewer.
     html = (html.replace('<select id=variable', '<select id="plotStyle" aria-label="Map style"><option value="models">Station plots</option><option value="numbers">Colored numbers</option></select><select id=variable', 1)
             .replace('<div id=map>', '<div id=map class=legacy>', 1)
-            .replace('<div class=split>', '<link rel="stylesheet" href="../stories/plots.css?v=1"><script src="../station-symbols.js?v=1"></script><script src="../station-model.js?v=14"></script><script src="../stories/plots.js?v=1"></script><div class=split>', 1)
+            .replace('<div class=split>', '<link rel="stylesheet" href="../stories/plots.css?v=1"><script src="../station-symbols.js?v=1"></script><script src="../station-model.js?v=15"></script><script src="../stories/plots.js?v=1"></script><div class=split>', 1)
             .replace("for(let j in S){let row=", "const models=ReplayPlots.setup();for(let j in S){let row=", 1)
             .replace('&&r[k]!=null),v=row', '&&(models||r[k]!=null)),v=row', 1)
             .replace('&&x[k]!=null);$(\'raw\')', '&&(models||x[k]!=null));$(\'raw\')', 1)
