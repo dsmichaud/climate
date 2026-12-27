@@ -38,8 +38,52 @@
       return clocks.get(zone).format(at);
     }catch{return new Date(at).toISOString().slice(0,16).replace('T',' ')+' UTC'}
   }
-  function rank(stations,raw,{now=Date.now(),hours=3,latest=true,limit=3,extras=[]}={}){
+  // Keep the raw station history intact. Compare only reported MSLP.
+  function screen(stations,raw){
+    const rows=new Map(raw),cells=new Map(),rad=Math.PI/180;
+    let flagged=0;
+    for(const s of stations){
+      const k=Math.floor(s.lat)+'/'+Math.floor(s.lon);
+      if(!cells.has(k))cells.set(k,[]);
+      cells.get(k).push(s);
+    }
+    for(const s of stations){
+      const list=(raw.get(s.id)||[]).filter(r=>Number.isFinite(r.slp)&&r.slp>=850&&r.slp<=1100).sort((a,b)=>a.at-b.at);
+      if(!list.length)continue;
+      const peers=[],cos=Math.cos(s.lat*rad),dx=Math.min(180,Math.ceil(1.4/Math.max(.001,cos)));
+      for(let y=Math.floor(s.lat)-2;y<=Math.floor(s.lat)+2;y++)for(let i=-dx;i<=dx;i++){
+        const x=(Math.floor(s.lon)+i+540)%360-180;
+        for(const p of cells.get(y+'/'+x)||[]){
+          const dl=Math.abs(p.lon-s.lon);
+          if(p.id!==s.id&&Math.hypot(p.lat-s.lat,Math.min(dl,360-dl)*cos)<1.35)peers.push(p);
+        }
+      }
+      const bad=new Set();
+      list.forEach((r,i)=>{
+        const a=list[i-1],b=list[i+1];
+        if(a&&b&&b.at-a.at<=3*H&&Math.abs(a.slp-b.slp)<5&&Math.abs(r.slp-a.slp)>18){bad.add(r);return}
+        const vals=[];
+        for(const p of peers){
+          let near,dt=45*60000+1;
+          for(const q of raw.get(p.id)||[]){
+            const diff=Math.abs(q.at-r.at);
+            if(diff<dt&&Number.isFinite(q.slp)&&q.slp>=850&&q.slp<=1100){near=q;dt=diff}
+          }
+          if(near)vals.push(near.slp);
+        }
+        if(vals.length<3)return;
+        vals.sort((a,b)=>a-b);
+        const med=vals[vals.length>>1];
+        if(Math.abs(r.slp-med)>25&&vals.filter(v=>Math.abs(v-med)<=6).length>=Math.max(3,vals.length*.75))bad.add(r);
+      });
+      if(bad.size){flagged+=bad.size;rows.set(s.id,raw.get(s.id).map(r=>bad.has(r)?{...r,slp:NaN}:r))}
+    }
+    return {rows,flagged};
+  }
+  function rank(stations,raw,{now=Date.now(),hours=3,latest=true,limit=3,extras=[],qc=false}={}){
     const start=now-hours*H;
+    const filtered=qc?screen(stations,raw):{rows:raw,flagged:0};
+    raw=filtered.rows;
     const leaders=[...metrics,...extras].map(([label,key,high,check])=>({label,key,high,n:0,top:[],check:check||valid[key]}));
     const wx=new Map(); let reporting=0,count=0;
     for(const s of stations){
@@ -63,18 +107,18 @@
       l.top.sort((a,b)=>l.high*(b.value-a.value)||b.at-a.at||a.s.id.localeCompare(b.s.id));
       const best=l.top[0];l.tied=best?l.top.filter(x=>Math.abs(x.value-best.value)<=1e-7).length:0;l.top=l.top.slice(0,limit);
     }
-    return {leaders,wx:[...wx].map(([label,stations])=>({label,stations:[...stations.values()].sort((a,b)=>b.at-a.at)})),reporting,count};
+    return {flagged:filtered.flagged,leaders,wx:[...wx].map(([label,stations])=>({label,stations:[...stations.values()].sort((a,b)=>b.at-a.at)})),reporting,count};
   }
   const cache=(root.ObservationSnapshots||(typeof module!=='undefined'&&require('./observation-snapshots.js'))).create('regional');
-  function snapshot(candidates,selected,rows,failed,{now,win,latest,previous}){
-    const r=rank(selected,rows,{now,hours:win,latest});
+  function snapshot(candidates,selected,rows,failed,{now,win,latest,previous,qc}){
+    const r=rank(selected,rows,{now,hours:win,latest,qc});
     if(failed.size&&previous&&r.reporting<previous.reporting)throw new Error('Partial refresh');
     return {...r,asOf:now,selected:selected.length,failed:failed.size,excluded:candidates.length-selected.length};
   }
   function html(){
     return '<div class="ctl"><label class="tsel">Radius <select data-ext-radius><option value="50">50 mi</option><option value="100" selected>100 mi</option><option value="250">250 mi</option><option value="500">500 mi</option></select></label>'
       +'<div class="ext-switch" role="group" aria-label="Observation window"><button class="tbtn on" type="button" data-ext-window="3" aria-pressed="true">Current</button><button class="tbtn" type="button" data-ext-window="24" aria-pressed="false">Past 24 hours</button></div>'
-      +'<label><input type="checkbox" checked data-ext-mwn> Include Mount Washington</label><button class="tbtn" type="button" data-ext-refresh>Refresh</button></div><p class="pnote" data-ext-status role="status"></p><div data-ext-data></div>';
+      +'<label><input type="checkbox" checked data-ext-qc> Hide pressure outliers</label><label><input type="checkbox" checked data-ext-mwn> Include Mount Washington</label><button class="tbtn" type="button" data-ext-refresh>Refresh</button></div><p class="pnote" data-ext-status role="status"></p><div data-ext-data></div>';
   }
   function mount(el,{center,stationsNear,live,getText,fmt,link,esc,table}){
     if(!el)return;
@@ -85,7 +129,7 @@
     const rendered=(x)=>typeof fmt[x.key]==='function'?fmt[x.key]:String;
     function display(r,latest){
       const coverage=esc(r.reporting+' of '+r.selected+' airports returned reports'+(r.failed?' · '+r.failed+' airports in failed requests':'')
-        +(r.excluded?' · '+r.excluded+' farther airports not queried (nearest '+MAX+' shown)':'')+' · as of '+clock.format(r.asOf));
+        +(r.excluded?' · '+r.excluded+' farther airports not queried (nearest '+MAX+' shown)':'')+' · '+(r.flagged||0)+' suspect pressures hidden · as of '+clock.format(r.asOf));
       const method=latest?'Latest METAR per airport, no more than 3 hours old as of the time shown.':'Routine and special METARs in a rolling 24-hour window; one best reading per airport for each measure.';
       out.innerHTML='<p class="pnote"><strong>'+coverage+'</strong><br>'+method+'</p>'
         +table(['Measure','Value','Airport','Local report time','Airports with value'],r.leaders.map(l=>{
@@ -93,12 +137,13 @@
         }))
         +'<h2>Notable weather reported</h2>'
         +(r.wx.length?table(['Reported condition','Airports and newest report'],r.wx.map(w=>[esc(w.label),w.stations.slice(0,5).map(x=>a(x.s)+' <small>'+esc(localTime(x.at,x.s.tz))+' · '+esc(x.code)+'</small>').join('<br>')+(w.stations.length>5?'<br><small>+'+(w.stations.length-5)+' more reporting airports</small>':'')])):'<p class="pnote">No matching weather codes in the reports received.</p>')
-        +'<p class="pnote">Source: <a target="_blank" rel="noopener" href="https://mesonet.agron.iastate.edu/ASOS/">Iowa Environmental Mesonet</a>. Pressure is measured sea-level pressure, not altimeter setting. Gusts use the reported gust; times are each reporting station’s local time, with UTC fallback. A single blizzard-like observation does not establish a blizzard or a warning. Missing reports do not rule out hazardous conditions.</p>';
+        +'<p class="pnote">Source: <a target="_blank" rel="noopener" href="https://mesonet.agron.iastate.edu/ASOS/">Iowa Environmental Mesonet</a>. The pressure check screens isolated spikes and large differences from nearby stations. Pressure is reported sea-level pressure, not altimeter setting. Gusts use the reported gust; times are each reporting station’s local time, with UTC fallback. A single blizzard-like observation does not establish a blizzard or a warning. Missing reports do not rule out hazardous conditions.</p>';
     }
     async function show(force=false){
       const seq=++job,latest=hours===3,win=hours,miles=+radius.value,now=Date.now();
       const include=el.querySelector('[data-ext-mwn]').checked;
-      const key=[include,center.id,Number(center.lat).toFixed(3),Number(center.lon).toFixed(3),miles,win].join('|');
+      const qc=el.querySelector("[data-ext-qc]").checked;
+      const key=[qc,include,center.id,Number(center.lat).toFixed(3),Number(center.lon).toFixed(3),miles,win].join('|');
       const active=()=>el.isConnected&&seq===job;
       const previous=cache.get(key);
       if(previous)display(previous,latest);else out.innerHTML='';
@@ -117,7 +162,7 @@
           const {rows,failed}=await (latest?live.currents(selected,getText,now):live.history(selected,getText,{start:now-win*H,end:now,now,onProgress:({rows})=>{
             if(active()&&!previous&&rows.size)status.textContent='Loading the last 24 hours… '+rows.size+' airports received so far.';
           }}));
-          return snapshot(candidates,selected,rows,failed,{now,win,latest,previous});
+          return snapshot(candidates,selected,rows,failed,{now,win,latest,previous,qc});
         },{force});
         if(active()){status.textContent='';display(value,latest);}
       }catch{
@@ -134,6 +179,7 @@
       show();
     }));
     el.querySelector('[data-ext-mwn]').addEventListener('change',()=>show());
+    el.querySelector('[data-ext-qc]').addEventListener('change',()=>show());
     radius.addEventListener('change',()=>show()); el.querySelector('[data-ext-refresh]').addEventListener('click',()=>show(true));
     show();
   }

@@ -12,7 +12,7 @@ window.WorldWeather=(()=>{
         code>=71?'Snow':code>=66?'Freezing rain':code>=61?'Rain':
         code>=56?'Freezing drizzle':code>=51?'Drizzle':'Fog');
   }
-  async function forecast(el,{country,lat,lon},C){
+  async function forecast(el,{country,lat,lon,tz},C,render){
     const row=(label,summary)=>'<tr><th scope="row">'+C.esc(label)+'</th><td>'+C.esc(summary)+'</td></tr>';
     if(country==='CA'){
       try{
@@ -31,7 +31,18 @@ window.WorldWeather=(()=>{
       }catch{/* No nearby, recent city forecast. Use model guidance. */}
     }
     try{
-      const {daily:d}=await json('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto');
+      const {daily:d}=await json('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone='+encodeURIComponent(tz||'auto'));
+      if(!el.isConnected)return;
+      const days=d.time.map((key,i)=>{
+        const [y,month,day]=key.split('-').map(Number);
+        const f=v=>Number.isFinite(v)?v*1.8+32:NaN;
+        return {key,y,m:month-1,d:day,text:describe(d.weather_code[i]),fHi:f(d.temperature_2m_max[i]),fLo:f(d.temperature_2m_min[i]),pop:d.precipitation_probability_max?.[i]};
+      });
+      if(render){
+        render(days);
+        el.insertAdjacentHTML('afterbegin','<p class="pnote">Model forecast · <a href="https://open-meteo.com/">Open-Meteo</a> · local days · peak hourly precipitation probability</p>');
+        return;
+      }
       const temp=v=>Number.isFinite(v)?C.fT(v*1.8+32):'–';
       el.innerHTML='<p>'+(country==='CA'?'Nearby Environment Canada forecast unavailable. ':'')+'Seven-day model forecast from <a href="https://open-meteo.com/">Open-Meteo</a> · local dates · high / low</p><table>'+d.time.map((day,i)=>row(day,describe(d.weather_code[i])+' · '+temp(d.temperature_2m_max[i])+' / '+temp(d.temperature_2m_min[i]))).join('')+'</table>';
     }catch{el.textContent='Forecast unavailable for this station.'}

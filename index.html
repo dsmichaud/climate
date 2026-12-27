@@ -761,12 +761,12 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <link rel="stylesheet" href="./record-finder.css?v=1">
 <script src="./record-finder.js?v=4"></script>
 <script src="./station-weather.js?v=1"></script>
-<script src="./live-stations.js?v=14"></script>
+<script src="./live-stations.js?v=15"></script>
 <script src="./observation-snapshots.js?v=1"></script>
-<script src="./regional-extremes.js?v=4"></script>
+<script src="./regional-extremes.js?v=6"></script>
 <script src="./world-stations.js?v=1"></script>
-<script src="./world-weather.js?v=1"></script>
-<script src="./national-extremes.js?v=3"></script>
+<script src="./world-weather.js?v=2"></script>
+<script src="./national-extremes.js?v=5"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=14"></script>
 <script src="./history-ranks.js?v=2"></script>
@@ -1464,6 +1464,10 @@ const Data = (() => {
       if (dist >= g.dist[h]) continue;
       g.dist[h] = dist; n++;
       g.T[h] = num(f[header.tmpf]); g.Td[h] = num(f[header.dwpf]);
+      if(header.metar!=null&&f[header.metar]&&globalThis.StationLive?.rawF){
+        if(isNaN(g.T[h]))g.T[h]=StationLive.rawF(f[header.metar]);
+        if(isNaN(g.Td[h]))g.Td[h]=StationLive.rawF(f[header.metar],1);
+      }
       const kt = num(f[header.sknt]); g.W[h] = isNaN(kt) ? NaN : kt * 1.150779;
       g.D[h] = num(f[header.drct]);
       const gk = num(f[header.gust]); g.G[h] = isNaN(gk) ? NaN : gk * 1.150779;
@@ -1485,8 +1489,8 @@ const Data = (() => {
   /** After ingestion: quality checks, precipitation semantics, derived hourly fields. */
   function finalize(g) {
     for (let h = 0; h < g.nH; h++) {
-      if (!(g.T[h] > -80 && g.T[h] < 135)) g.T[h] = NaN;
-      if (!(g.Td[h] > -90 && g.Td[h] <= (isNaN(g.T[h]) ? 100 : g.T[h] + 1.5))) g.Td[h] = NaN;
+      if (!((g.polar?g.T[h]>=-130:g.T[h]>-80) && g.T[h] < 135)) g.T[h] = NaN;
+      if (!(g.Td[h] > (g.polar?-151:-90) && g.Td[h] <= (isNaN(g.T[h]) ? 100 : g.T[h] + 1.5))) g.Td[h] = NaN;
       if (!(g.W[h] >= 0 && g.W[h] < 160)) g.W[h] = NaN;
       if (!(g.G[h] >= 0 && g.G[h] < 220)) g.G[h] = NaN;
       if (!(g.D[h] >= 0 && g.D[h] <= 360)) g.D[h] = NaN;
@@ -1608,6 +1612,7 @@ const Data = (() => {
   function iemUrl(station, year, tz, withMeta = false, lastYear = year) {
     const vars = ['tmpf', 'dwpf', 'drct', 'sknt', 'gust', 'skyc1', 'skyc2', 'skyc3', 'skyc4', 'skyl1', 'skyl2', 'skyl3', 'skyl4', 'p01i', 'wxcodes',
       'alti', 'mslp', 'vsby', 'peak_wind_gust', 'ice_accretion_1hr'];
+    if(station==='NZSP')vars.push('metar');
     const q = [`station=${encodeURIComponent(station)}`, ...vars.map((v) => `data=${v}`),
       `year1=${year}`, 'month1=1', 'day1=1', `year2=${lastYear + 1}`, 'month2=1', 'day2=1',
       `tz=${encodeURIComponent(tz)}`, 'format=onlycomma', `latlon=${withMeta ? 'yes' : 'no'}`, `elev=${withMeta ? 'yes' : 'no'}`,
@@ -1710,7 +1715,7 @@ const Data = (() => {
     if (!iemId && probeStart > probeEnd) throw new Error(`${icao} has no catalog coverage for the requested period. Try ${known.y0}${known.y1 ? ' to ' + known.y1 : ' onward'}.`);
     for (let y = probeEnd; y >= probeStart && !iemId; y--) {
       for (const cand of candidates) {
-        const key = `iem3|${cand}|${y}|${tzUse}`;
+        const key = `iem${icao==="NZSP"?4:3}|${cand}|${y}|${tzUse}`;
         let text = (await cacheGet(key)) || null;
         if (!text) text = await getText(iemUrl(cand, y, tzUse, !tz), { signal, timeout: 20000, retries: 1,
           onWait: (ms) => onProgress?.({ msg: `IEM is busy; trying ${cand} (${y}) again in ${Math.round(ms / 1000)} s.` }) });
@@ -1766,12 +1771,12 @@ const Data = (() => {
       while (idx < years.length) {
         const y = years[idx++];
         if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-        const binKey = `bin1|${iemId}|${y}|${tz}`;
+        const binKey = `bin${icao==="NZSP"?2:1}|${iemId}|${y}|${tz}`;
         let src = y < thisYear ? await cacheGet(binKey) : null, how = 'saved in this browser';
         if (src) fromBin++;
         if (!src) {
           let text = y === firstYear && firstText && tz === tzUse ? firstText : null;
-          if (!text) text = await cacheGet(`iem3|${iemId}|${y}|${tz}`);
+          if (!text) text = await cacheGet(`iem${icao==="NZSP"?4:3}|${iemId}|${y}|${tz}`);
           if (!text && repoYears.has(y)) { text = await repoText(icao, `${y}.csv`); if (text) { how = 'from the GitHub archive'; fromRepo++; } }
           if (text) { src = ingestYear(text, y); if (y < thisYear) await cachePut(binKey, src); }
         }
@@ -1804,7 +1809,7 @@ const Data = (() => {
       const byYear = splitYears(text);
       for (const y of blk.slice().reverse()) {
         const src = ingestYear(byYear[y] || '', y);
-        if (y < thisYear) await cachePut(`bin1|${iemId}|${y}|${tz}`, src);
+        if (y < thisYear) await cachePut(`bin${icao==="NZSP"?2:1}|${iemId}|${y}|${tz}`, src);
         record(y, src, 'downloaded');
       }
       // without a known archive start, stop once a whole request below the data comes back empty
@@ -1815,7 +1820,7 @@ const Data = (() => {
     const have = Object.keys(perYear).filter((k) => perYear[k] > 0).map(Number).sort((a, b) => a - b);
     if (!have.length) throw new Error(`IEM returned no observations for ${icao} in ${req[0]} to ${req[1]}.`);
     const ya = have[0], yb = have[have.length - 1];
-    const g = createGrid(ya, yb);
+    const g = createGrid(ya, yb); g.polar=icao==="NZSP";
     for (let y = ya; y <= yb; y++) if (packs[y]) placeYear(g, packs[y], dayIndex(g, y, 0, 1) * 24);
     meta.periodRequested = req; meta.periodLoaded = [ya, yb];
     if (ya !== req[0] || yb !== req[1]) onProgress && onProgress({ msg: `Data for ${icao} are available from ${ya} to ${yb}; showing that period.`, note: true });
@@ -2621,7 +2626,7 @@ const DailyEvidence = (() => {
     const resolve=(field,hourly,sign)=>{
       const result=new Float64Array(g.nDays).fill(NaN), source=new Uint8Array(g.nDays);
       const candidates=d=>[rows[d]?.[field],g.iemDaily?.[field]?.[d],hourly[d]];
-      const plausible=v=>finite(v)&&v>=-90&&v<=140;
+      const plausible=v=>finite(v)&&v>=(meta.id==="NZSP"?-130:-90)&&v<=140;
       const ref=keys.map((_,d)=>candidates(d).find(plausible));
       for(let d=0;d<g.nDays;d++){
         if(keys[d]>=asOf)continue;
@@ -2668,12 +2673,13 @@ const Analysis = (() => {
       Wavg: f(), Gmax: f(), Se: f(), gdd: f(), Tdavg: f(), cloud: f(), HImax: f(), WCmin: f(), UTmax: f(), UTmin: f() };
     const sh = g.precipShift || 0;
     for (let d = 0; d < n; d++) {
+      let blocks = 0;
       let tn = 0, tmax = -Infinity, tmin = Infinity, ts = 0, fmax = -Infinity, fmin = Infinity, gs = 0, tds = 0, tdn = 0;
       let wn = 0, ws = 0, gmax = NaN, cn = 0, cs = 0, himax = NaN, wcmin = NaN, utmax = NaN, utmin = NaN, un = 0;
       for (let k = 0; k < 24; k++) {
         const h = d * 24 + k, T = g.T[h];
         if (!isNaN(T)) {
-          tn++; ts += T; if (T > tmax) tmax = T; if (T < tmin) tmin = T;
+          blocks |= 1 << Math.floor(k/6); tn++; ts += T; if (T > tmax) tmax = T; if (T < tmin) tmin = T;
           const F = g.FL[h]; if (F > fmax) fmax = F; if (F < fmin) fmin = F;
           gs += (Math.min(Math.max(T, 50), 86) - 50) / 24;
         }
@@ -2685,6 +2691,7 @@ const Analysis = (() => {
         const u = g.UTs[h]; if (!isNaN(u)) { un++; if (!(u <= utmax)) utmax = u; if (!(u >= utmin)) utmin = u; }
         if (!isNaN(g.C[h])) { cn++; cs += C.CLOUD_CATS[g.C[h]].cover; }
       }
+      if(g.polar&&blocks===15){D.Tmax[d]=tmax; D.Tmin[d]=tmin; D.Tavg[d]=ts/tn;}
       if (tn >= 18) { D.Tmax[d] = tmax; D.Tmin[d] = tmin; D.Tavg[d] = ts / tn; D.FLmax[d] = fmax; D.FLmin[d] = fmin; D.gdd[d] = gs * 24 / tn; }
       if (tdn >= 18) D.Tdavg[d] = tds / tdn;
       if (wn >= 18) D.Wavg[d] = ws / wn;
@@ -2910,7 +2917,7 @@ const Analysis = (() => {
       const st = robust(arr);
       for (let h = 0; h < N; h++) {
         const x = arr[h]; if (isNaN(x)) continue; let why = null;
-        if (x < -80 || x > 130) why = 'outside physical limits';
+        if (x < (g.polar?-150:-80) || x > 130) why = 'outside physical limits';
         else {
           const s2 = st[g.dayM[(h / 24) | 0] * 24 + (h % 24)];
           if (s2 && Math.abs(x - s2.med) > Math.max(6 * s2.sd, 35)) why = `${Math.round(Math.abs(x - s2.med))}° from the usual value for this month and hour`;
@@ -7748,7 +7755,7 @@ const Pages = (() => {
           const h=d*24+k, M=number, [c,ceil]=Data.metarSky([r.skyc1,r.skyc2,r.skyc3],[r.skyl1,r.skyl2,r.skyl3]);
           const values={T:M(r.tmpf),Td:M(r.dwpf),W:M(r.sknt)*1.150779,D:M(r.drct),G:M(r.gust)*1.150779,C:c,ceil,V:M(r.vsby),SLP:M(r.mslp),A:M(r.alti),wxs:r.wxcodes==='M'?'':r.wxcodes};
           if (g._qcDone) {
-            if (values.T < -100 || values.T > 140) values.T=NaN;
+            if (values.T < -130 || values.T > 140) values.T=NaN;
             if (values.Td < -110 || values.Td > 110 || values.Td > values.T + 2) values.Td=NaN;
             if (values.W < 0 || values.W > 180) values.W=NaN;
             if (values.G < 0 || values.G > 250 || values.G < values.W) values.G=NaN;
@@ -9025,7 +9032,10 @@ const Pages3 = (() => {
     }).catch(()=>{});
     if(intl){
       renderNow(R,{},true,rec);
-      WorldWeather.forecast($('#nowFc'),meta,C);
+      const panel=$('#nowFc');
+      WorldWeather.forecast(panel,meta,C,days=>{
+        if(panel.isConnected&&R_()===R)renderForecastCards(R,panel,new Map(days.map(d=>[d.key,d])),'',()=>{},true);
+      });
       return;
     }
     Data.fetchNws(meta,undefined,res=>{liveNws=res;if(box?.isConnected)renderNow(R,displayObs(res),true,rec);},
@@ -9143,7 +9153,7 @@ const Pages3 = (() => {
       addHourly();
       return;
     }
-    const byDate = new Map(), roundPct = (p) => p == null ? null : Math.round(p);
+    const byDate = new Map();
     res.forecast.forEach((p) => {
       const date = forecastDay(p, meta.tz || 'Etc/UTC'), temp = periodTempF(p);
       if (!date || !Number.isFinite(temp)) return;
@@ -9151,10 +9161,16 @@ const Pages3 = (() => {
       if (p.isDaytime) { o2.fHi = temp; o2.text = p.shortForecast; o2.pop = p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value; o2.wind = p.windSpeed; } else o2.fLo = temp;
       byDate.set(key, o2);
     });
+    renderForecastCards(R,fb,byDate,hourlyBox,addHourly);
+  }
+  function renderForecastCards(R,fb,byDate,hourlyBox='',addHourly=()=>{},international=false){
+    const g=R.grid;
+    const roundPct = (p) => p == null ? null : Math.round(p);
+    if(international)hourlyBox='<p class="pnote">Station archive '+g.y0+'–'+g.y1+' · records for the date within loaded years · percentiles use ±7 days with at least 20 values. Coverage varies.'+(M_().id==='NZSP'?' South Pole highs and lows include sampled extremes on days with reports in all four six-hour blocks. True extremes can fall between reports.':'')+'</p>';
     const rc = A2.records(R).daily, t = R.temp;
     const days = [...byDate.values()].sort((a, b) => (a.key < b.key ? -1 : 1)).slice(0, 7).map((x) => {
       const i = C.doyOf(x.m, x.d), dow = new Date(Date.UTC(x.y, x.m, x.d)).getUTCDay();
-      const hiArr = R.daily.Tmax, loArr = R.daily.Tmin, b = (arr, q) => { const v = []; for (let dd = 0; dd < g.nDays; dd++) { let z = Math.abs(g.dayDoy[dd] - i); z = Math.min(z, C.NDOY - z); if (z <= 7 && !isNaN(arr[dd])) v.push(arr[dd]); } v.sort((a2, b2) => a2 - b2); return v.length ? v[Math.floor(q * (v.length - 1))] : NaN; };
+      const hiArr = R.daily.Tmax, loArr = R.daily.Tmin, b = (arr, q) => { const v = []; for (let dd = 0; dd < g.nDays; dd++) { let z = Math.abs(g.dayDoy[dd] - i); z = Math.min(z, C.NDOY - z); if (z <= 7 && !isNaN(arr[dd])) v.push(arr[dd]); } v.sort((a2, b2) => a2 - b2); return v.length >= (international?20:1) ? v[Math.floor(q * (v.length - 1))] : NaN; };
       return { ...x, label: `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dow]} ${x.d}`, long: `${C.MONTHS[x.m]} ${x.d}`, hiMean: t.hi.mean[i], loMean: t.lo.mean[i], hiP10: b(hiArr, 0.1), hiP90: b(hiArr, 0.9), loP10: b(loArr, 0.1), loP90: b(loArr, 0.9),
         recHi: rc.hi[i].v, recLo: rc.lo[i].v, recHiY: rc.hi[i].d >= 0 ? g.dayY[rc.hi[i].d] : '', recLoY: rc.lo[i].d >= 0 ? g.dayY[rc.lo[i].d] : '',
         hiPct: roundPct(dailyPct(R, hiArr, i, x.fHi)), loPct: roundPct(dailyPct(R, loArr, i, x.fLo)) };
@@ -11059,7 +11075,7 @@ const UI = (() => {
     if(r.kind==='national'){
       const from=state.meta?.id||favs()[0]||recents()[0]||'KPSM';
       state.route=r;state.figBuilders=new Map();state.R=null;state.meta=null;
-      page({head:'<header class="phead"><h1>Weather leaderboard</h1><p>Airport observations by country and continent · <a href="rankings/">Historical climate rankings →</a></p></header>',
+      page({head:'<header class="phead"><h1>Weather leaderboard</h1><p>Airport and land SYNOP observations by country and continent · <a href="rankings/">Historical climate rankings →</a></p></header>',
         body:'<p class="pnote"><a href="#/">Find a station</a> · <a href="'+C.esc(openLink(from,'extremes'))+'">Regional extremes near '+C.esc(from)+'</a></p><div id="nationalExtremes"></div>',
         title:'Weather leaderboard'});
       NationalExtremes.mount($('#nationalExtremes'),{stations:Data.Stations.all(),getText:Data.getText,heat:C.heatIndexF,chill:C.windChillF,rank:RegionalExtremes.rank,table:Pages.table||((cols,rows)=>'<div class="dt-wrap"><table class="dt"><thead><tr>'+cols.map(x=>'<th scope="col">'+C.esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>i===0?'<th scope="row">'+x+'</th>':'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'),

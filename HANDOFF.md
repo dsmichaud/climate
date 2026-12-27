@@ -4,7 +4,9 @@ Updated 2026-12-27 · [Development instructions](AGENTS.md) · [Application guid
 
 ## Resume here
 
-SYNOP integration implemented. Next validate live Pages and add optional consistency checks, polar recovery and international historical comparisons. The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
+Start with the [Pages build](https://github.com/dsmichaud/climate/actions), then verify the live worldwide and NZSP views. [Leaderboard integration](https://github.com/dsmichaud/climate/commit/3965756e291b1601d7e2af24a94d1e1d410fcce5) preceded the pressure, polar and forecast changes. Four Node test files passed including simulated sparse polar days, raw METARs, pressure isolation and shared forecast cards. Local Chromium executable missing. Live IEM, DWD refresh and Open-Meteo rendering still need verification.
+
+The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
 ## Verified baseline
 
@@ -23,13 +25,17 @@ SYNOP integration implemented. Next validate live Pages and add optional consist
 - Offer an include-SYNOP control for current conditions. State the actual age cutoff and explain differences in reporting cadence. Earlier work mentioned 3 hours for airports and 7 for SYNOP. Verify these before displaying them. Check for double counting at co-located stations.
 - Assess a worldwide rolling 24-hour view matching the US and regional views. Include both sources without requiring a SYNOP toggle there. Verify the feed spans the window and disclose gaps in sampling.
 
-### 2. Data quality and extreme stations — diagnosis recovered, fixes unverified
+### 2. Data quality and extreme stations — implemented, field validation pending
 
 - South Pole (NZSP). Investigate the −80°F cutoff, sparse four-report days and missing IEM decoded temperatures. The earlier investigation reported unambiguous raw METAR temperatures in 206 of 210 blank reports. Reproduce the result, retain missing values for ambiguous reports and test very cold observations and sparse days. Check both station history and leaderboard output.
 - Mount Washington (KMWN) should count by default. Provide a quick way to exclude it. The user is open to a broader spatial-outlier control if it serves this purpose. Test whether it actually addresses summit dominance. Preserve valid mountain extremes in the underlying archive.
 - Investigate implausible Alaska pressure extremes. Check pressure type, units and elevation before comparing stations. Test same-station spikes and nearby-station consistency separately from the optional display filter. Verify genuine extremes survive and malformed values cannot dominate rankings.
 
-### 4. International climate records and percentiles — open
+NZSP requests raw METAR and refreshes its station cache. The hourly floor is −130°F. Sampled daily extremes and mean require all four six-hour blocks or the normal 18 observations. No hours are interpolated. The optional pressure filter runs on reported sea-level pressure only and leaves original data intact. It checks for a spike over 18 mb bracketed by similar readings or departures over 25 mb from a consistent cluster of at least three stations within roughly 150 km and 45 minutes. Keep the summit switch independent. Alaska cases still need direct validation.
+
+### 4. International climate records and percentiles — station comparisons implemented
+
+Open-Meteo uses the US seven-day renderer with calendar-date records from the loaded station years and percentiles using ±7 days with 20 or more values. Keep the existing Canadian official forecast when available. No independent historical archive for SYNOP-only sites yet.
 
 Confirm historical sources, coverage, station identity and reference periods. Validate records and percentile calculations against station history. Show unavailable results when support is insufficient. A rolling observation feed alone cannot establish a climate record.
 

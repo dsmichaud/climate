@@ -103,12 +103,12 @@
     const areas='<label class="tsel">Area <select data-area><option value="us">United States</option><option value="48">Lower 48 + DC</option><option value="world">Worldwide</option><optgroup label="Continent">'+options('continent',Object.entries({AF:'Africa',AN:'Antarctica',AS:'Asia',EU:'Europe',NA:'North America',OC:'Oceania',SA:'South America'}))+'</optgroup><optgroup label="Country or territory">'+options('country',countries)+'</optgroup></select></label>';
     const feeds=new Map();let synFeed;
     el.innerHTML='<div class="ctl">'+areas+'<div class="ext-switch" role="group" aria-label="Observation window"><button class="tbtn on" type="button" data-nat-window="3" aria-pressed="true">Current</button><button class="tbtn" type="button" data-nat-window="24" aria-pressed="false">Past 24 hours</button></div>'
-      +'<label class="tsel">Category <select data-nat-category><option value="-1">Overview</option>'+categories.map(([s],i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select></label><label><input type="checkbox" checked data-nat-syn> Include SYNOP</label><label><input type="checkbox" checked data-nat-mwn> Include Mount Washington</label><button class="tbtn" type="button" data-nat-refresh>Refresh</button></div>'
+      +'<label class="tsel">Category <select data-nat-category><option value="-1">Overview</option>'+categories.map(([s],i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select></label><label><input type="checkbox" checked data-nat-syn> Include SYNOP</label><label><input type="checkbox" checked data-nat-qc> Hide pressure outliers</label><label><input type="checkbox" checked data-nat-mwn> Include Mount Washington</label><button class="tbtn" type="button" data-nat-refresh>Refresh</button></div>'
       +'<p class="pnote" data-nat-status role="status"></p><div data-nat-results></div>'
-      +'<details class="method"><summary>Coverage and methods</summary><div>IEM airport observations and DWD land SYNOP bulletins. SYNOP schedules vary and sampling can miss extremes. Current favors a recent airport report at matched sites. Past 24 hours combines both feeds and ranks one extreme per station per metric. Matching uses ICAO and coordinates. SYNOP adds temperature, dew point, pressure and wind where available. Rain is the largest reported one-hour accumulation, not a 24-hour total. Pressure is reported sea-level pressure, not altimeter setting. Report times use each station’s time zone (UTC fallback). A blizzard-like report is a snapshot, not a warning or verified blizzard. Unusual reports can contain errors; open the station to inspect them. <a href="https://mesonet.agron.iastate.edu/ASOS/" target="_blank" rel="noopener">IEM airport data</a> · Inspired by <a href="https://coolwx.com/extreme/" target="_blank" rel="noopener">CoolWx</a>.</div></details>';
+      +'<details class="method"><summary>Coverage and methods</summary><div>IEM airport observations and DWD land SYNOP bulletins. SYNOP schedules vary and sampling can miss extremes. Current favors a recent airport report at matched sites. Past 24 hours combines both feeds and ranks one extreme per station per metric. Matching uses ICAO and coordinates. SYNOP adds temperature, dew point, pressure and wind where available. Rain is the largest reported one-hour accumulation, not a 24-hour total. Pressure screening omits isolated spikes over 18 mb between similar readings and departures over 25 mb from a cluster of at least three stations within about 150 km and 45 minutes. Strong storms may also be flagged. Pressure is reported sea-level pressure, not altimeter setting. Report times use each station’s time zone (UTC fallback). A blizzard-like report is a snapshot, not a warning or verified blizzard. Unusual reports can contain errors; open the station to inspect them. <a href="https://mesonet.agron.iastate.edu/ASOS/" target="_blank" rel="noopener">IEM airport data</a> · Inspired by <a href="https://coolwx.com/extreme/" target="_blank" rel="noopener">CoolWx</a>.</div></details>';
     const status=el.querySelector('[data-nat-status]'), result=el.querySelector('[data-nat-results]'), area=el.querySelector('[data-area]'),category=el.querySelector('[data-nat-category]');
     const controls=[...el.querySelectorAll('[data-nat-window]')];let hours=3,seq=0,data=null;
-    const syn=el.querySelector('[data-nat-syn]'),mwn=el.querySelector('[data-nat-mwn]');
+    const check=el.querySelector('[data-nat-qc]'),syn=el.querySelector('[data-nat-syn]'),mwn=el.querySelector('[data-nat-mwn]');
     const station=s=>s.synop?esc(s.id)+' <small>'+esc(s.name+', '+s.country)+'</small>':'<a href="'+esc(link(s.id))+'">'+esc(s.id)+'</a> <small>'+esc([s.name,s.region].filter(Boolean).join(', '))+'</small>';
     const stamp=x=>{
       const label=esc(regional.localTime(x.at,x.s.tz))+(x.r?.synop?' · SYNOP':'');
@@ -135,18 +135,18 @@
       else result.innerHTML=data.leaders.filter(l=>categories[cat][1].includes(l.key)).map(l=>'<h2>'+l.label+'</h2>'+(l.top.length?table(['Rank','Reading','Station','Local report time'],l.top.map((x,i)=>[String(l.top.findIndex(v=>v.value===x.value)+1),value(l,x),station(x.s),stamp(x)]))+'<p class="pnote">'+l.n.toLocaleString()+' stations reported this measure'+(l.tied>1?' · '+l.tied+' tied for first':'')+'.</p>':'<p>No matching readings in this window.</p>')).join('');
     }
     result.addEventListener('click',e=>{const b=e.target.closest('[data-nat-metric]');if(b){category.value=b.dataset.natMetric;render();category.focus();}});
-    for(const input of [syn,mwn])input.addEventListener('change',()=>show());
+    for(const input of [syn,mwn,check])input.addEventListener('change',()=>show());
     area.addEventListener('change',()=>show());
     category.addEventListener('change',render);
     async function show(force=false){
       const run=++seq,win=hours, now=Date.now(), asOf=Math.floor(now/60000)*60000;
       syn.parentElement.hidden=win===24;
-      const region=area.value,include=mwn.checked,useSyn=win===24||syn.checked;
+      const region=area.value,qc=check.checked,include=mwn.checked,useSyn=win===24||syn.checked;
       const allowed=scope(stations,region).filter(s=>include||s.id!=='KMWN');
-      const key=[region,win,useSyn,include].join(':');
+      const key=[region,win,useSyn,include,qc].join(':');
       data=cache.get(key);
       if(data)render();else result.innerHTML='';
-      const coverage=r=>r.reporting.toLocaleString()+' stations · '+r.count.toLocaleString()+' reports · as of '+regional.localTime(r.asOf,'UTC')+' · '+(win===24?'Rolling 24 hours. Sampling varies.':'Latest METAR ≤3 h'+(useSyn?' · SYNOP ≤7 h (variable schedules)':''))+' · Station-local times · '+r.note;
+      const coverage=r=>r.reporting.toLocaleString()+' stations · '+r.count.toLocaleString()+' reports · as of '+regional.localTime(r.asOf,'UTC')+' · '+(win===24?'Rolling 24 hours. Sampling varies.':'Latest METAR ≤3 h'+(useSyn?' · SYNOP ≤7 h (variable schedules)':''))+' · Station-local times · '+r.note+(qc?' · '+r.flagged+' suspect pressures hidden':'');
       status.textContent=data?'Checking for new reports. Showing saved results: '+coverage(data):(win===24?'Loading a day of reports…':'Loading airport reports…');status.setAttribute('aria-busy','true');
       const usable=()=>el.isConnected&&seq===run;
       try{
@@ -169,7 +169,7 @@
             note+=x.count+' sites with SYNOP contributions · feed '+regional.localTime(land.built*1000,'UTC');
             if(win===24&&asOf-x.oldest<23*H)note+=' · partial SYNOP window';
           }else note+=useSyn?'SYNOP unavailable':'METAR only';
-          const value={...rank(d.stations,d.rows,{now:asOf,hours:win===3&&useSyn?7:win,latest:win===3,limit:10,extras}),asOf,note};
+          const value={...rank(d.stations,d.rows,{now:asOf,hours:win===3&&useSyn?7:win,latest:win===3,limit:10,extras,qc}),asOf,note};
           if(!value.reporting)throw Error('empty');
           return value;
         },{force});

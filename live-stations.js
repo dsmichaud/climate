@@ -6,6 +6,18 @@
   const reportArchiveFields=[...fields,'mslp','metar','skyc2','skyc3','skyc4'];
   const cover={FEW:2,SCT:4,BKN:6,OVC:8,VV:9,CLR:0,SKC:0,NSC:0,NCD:0};
   const number=v=>/^[-+]?\d+(?:\.\d+)?$/.test(v||'')?Number(v):NaN;
+  // Only fill missing values from a single unambiguous METAR temperature pair.
+  function rawF(metar,field=0){
+    const [main,remarks='']=String(metar||'').split(/\bRMK\b/);
+    const precise=[...remarks.matchAll(/\bT([01]\d{3})([01]\d{3})?\b/g)];
+    if(precise.length>1)return NaN;
+    const part=precise[0]?.[field+1];
+    if(part)return 32+(part[0]==='1'?-1:1)*Number(part.slice(1))*.18;
+    const pairs=[...main.matchAll(/(?:^|\s)(M?\d{2}|\/\/)\/(M?\d{2}|\/\/)?(?=\s|$)/g)];
+    if(pairs.length!==1)return NaN;
+    const token=pairs[0][field+1];
+    return !token||token==='//'?NaN:32+Number(token.replace('M','-'))*1.8;
+  }
   function decode(text){
     const lines=text.trim().split(/\r?\n/).filter(x=>x&&x[0]!=='#');
     const names=lines.shift()?.split(',')||[];
@@ -20,7 +32,7 @@
       const skies=[r.skyc1,r.skyc2,r.skyc3,r.skyc4].filter(v=>Object.hasOwn(cover,v));
       const skyCode=skies.length?Math.max(...skies.map(x=>cover[x])):null;
       const slp=number(r.mslp);
-      return [{sid:r.station,at,temp:number(r.tmpf),dew:number(r.dwpf),direction:variable?NaN:direction,wind:windKt*KT,windKt,variable,
+      return [{sid:r.station,at,temp:Number.isFinite(number(r.tmpf))?number(r.tmpf):rawF(metar),dew:Number.isFinite(number(r.dwpf))?number(r.dwpf):rawF(metar,1),direction:variable?NaN:direction,wind:windKt*KT,windKt,variable,
         gust:number(r.gust)*KT,peak:number(r.peak_wind_gust)*KT,peakTime,precip:r.p01i==='T'?0:number(r.p01i),
         trace:r.p01i==='T',visibility:number(r.vsby),sky:skies.join(' '),skyCode,weather:r.wxcodes==='M'?'':r.wxcodes||'',
         slp:slp>=850&&slp<=1100?slp:NaN,metar,tendency:metar?root.StationWeather?.pressureTendency?.(metar):undefined}];
@@ -148,8 +160,8 @@
       const pair=main.match(/(?:^|\s)(M?\d{2}|\/\/)\/(M?\d{2}|\/\/)?(?=\s|$)/);
       const precise=remarks.match(/\bT([01])(\d{3})(?:([01])(\d{3}))?\b/);
       const convert=(sign,x)=>Number(x)/10*(sign==='1'?-1:1)*1.8+32;
-      const temp=precise?convert(precise[1],precise[2]):!metar||pair?.[1]&&pair[1]!=='//'?number(r.tmpf):NaN;
-      const dew=precise?.[3]?convert(precise[3],precise[4]):!metar||pair?.[2]&&pair[2]!=='//'?number(r.dwpf):NaN;
+      const temp=precise?convert(precise[1],precise[2]):!metar||pair?.[1]&&pair[1]!=='//'?(Number.isFinite(number(r.tmpf))?number(r.tmpf):rawF(metar)):NaN;
+      const dew=precise?.[3]?convert(precise[3],precise[4]):!metar||pair?.[2]&&pair[2]!=='//'?(Number.isFinite(number(r.dwpf))?number(r.dwpf):rawF(metar,1)):NaN;
       const slpGroup=remarks.match(/\bSLP(\d{3})\b/), slpN=slpGroup?Number(slpGroup[1]):NaN;
       const slp=(slpN<500?1000:900)+slpN/10;
       const ceiling=[...main.matchAll(/(?:^|\s)(FEW|SCT|BKN|OVC|VV)(?:\d{3}|\/\/\/)(?:TCU|CB)?(?=\s|$)/g)];
@@ -204,5 +216,5 @@
       gust:gusts.length?Math.max(...gusts):NaN,precip:bins.size?sum:NaN,trace:present.some(r=>r.trace),
       precipComplete:midnight%H===0&&elapsed>0&&bins.size===elapsed,covered:bins.size,elapsed,at:inDay.at(-1)?.at};
   }
-  root.StationLive={decode,decodeCurrent,reports,history,currents,latest,daily,atFrame,radarFloor,radarUrl,frameInterval};
+  root.StationLive={rawF,decode,decodeCurrent,reports,history,currents,latest,daily,atFrame,radarFloor,radarUrl,frameInterval};
 })(globalThis);
