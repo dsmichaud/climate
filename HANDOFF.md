@@ -12,7 +12,7 @@ The old site queried IEM airports only. The downloaded feed decoded to 35,582 re
 
 ## Short month pages and small fixes
 
-Fourth item built from the roadmap. On the working branch until the user approves the merge.
+Fourth item built from the roadmap. The user approved the merge on 2026-12-27.
 
 - **Month pages.** Temperature, precipitation and the year-by-year table (newest first) stay open. The other ten sections are closed, and each states its main number in its heading. All 22 charts and the section links are kept. July at Pease on a phone went from 12,887 to about 3,270 pixels and from 1,429 to about 600 words. Record tiles link to their dates.
 - **Wind chill line.** The old month pages read the 40°F column and called it 0°F (28.6 days in a Boston January). The line now names the most extreme level reached on at least one day in a typical month.
@@ -22,7 +22,7 @@ Fourth item built from the roadmap. On the working branch until the user approve
 - **Calendar.** The hour-by-hour year is now a month by day grid for the chosen variable, in the same colors as the whole-record grid. The hourly version is gone.
 - **City names in Rankings and the Atlas.** `noaa-names.js`, with a town list built by `tools/noaa-names.py`. The airport or distance from town moves to the small line. Search still finds NOAA's name, and the CSV has both.
 - Tests: `tests/test-month-page.cjs`, and browser checks for Pease, Boston, Miami and Phoenix, °C, Rankings, the Atlas and the calendar.
-- Next action: merge, then check July, Calendar and Rankings on the live site. The next roadmap item is one Events page.
+- Next action: once the build finishes, check July, Calendar, Rankings and the Atlas on the live site. The next roadmap item is one Events page.
 
 ## Home page that opens with news
 
