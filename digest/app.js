@@ -20,6 +20,7 @@
  if(!data){$('wait').textContent='The station records did not load. Reload the page to try again.';return}
  const notes=await StationNotes.load('../data/');
  $('wait').hidden=true;for(const id of ['ranks','week','how'])$(id).hidden=false;
+ const nation=await json('../data/country/weeks.json',12000).then(x=>x.version===1?x:null).catch(()=>null);
  const favs=(()=>{try{return JSON.parse(stored('sc-favs')||'[]').map(x=>typeof x==='string'?x:x?.id).filter(id=>data.stations[id])}catch{return []}})();
  const wins=data.windows,yr=D.parts(wins.year.end),whole=yr[1]===11&&yr[2]===31;
  const S={win:({7:'d7',30:'d30',year:'year'})[q.get('show')]||'d30',by:['t','p','snow'].includes(q.get('by'))?q.get('by'):'t',mine:q.get('mine')==='1'&&favs.length>0,week:Math.max(0,data.weeks.findIndex(w=>D.iso(w.start)===q.get('week')))};
@@ -58,18 +59,37 @@
   $('rh').textContent=f.records.length?`${f.records.length} record${f.records.length===1?'':'s'} set or tied`:'No records set';
   const row=r=>{const [a,m,d]=D.parts(r.t);return `<tr><td>${to(r.id,`h/${a}/${m+1}/${d}`,D.brief(r.t))}</td><td>${solo?esc(r.head):name(r.id)}<small>${solo?'':esc(r.head.replace(/ on record$/,''))+', '}${r.years} years on file</small></td><td>${D.value(r,fmt)}</td></tr>`};
   $('recs').innerHTML=f.records.slice(0,8).map(row).join('');
-  const rest=f.records.slice(8),m=$('more');m.hidden=!rest.length;m.open=false;
-  m.querySelector('summary').textContent=`${rest.length} more`;m.querySelector('tbody').innerHTML=rest.map(row).join('');
+  more($('more'),f.records.slice(8).map(row),'');
+ }
+ function more(m,rows,how){
+  m.hidden=!rows.length;m.open=false;
+  m.querySelector('summary').textContent=`${rows.length} more${how}`;m.querySelector('tbody').innerHTML=rows.join('');
+ }
+ // The same week across the ranked U.S. cities. It keeps its place when only saved stations are chosen above.
+ function cities(){
+  const start=data.weeks[S.week].start,w=nation?.weeks.find(x=>x.start===start);
+  $('cities').hidden=!w?.cities;if(!w?.cities)return;
+  const f=D.nation(w,fmt),city=id=>`<a href="../country/?show=7&city=${id}">${esc(nation.names[id])}</a>`;
+  $('cw').textContent=`${D.brief(w.start)} to ${D.brief(w.end)}`;$('cLead').textContent=f.lead;
+  $('cFacts').innerHTML=f.facts.map(x=>`<div><dt>${x.label}</dt><dd>${city(x.id)}, ${x.text}</dd></div>`).join('');
+  $('cuh').hidden=!f.runs.length;$('cRuns').innerHTML=f.runs.map(r=>`<div><dt>${city(r.id)}</dt><dd>${r.text}</dd></div>`).join('');
+  $('ch').textContent=f.count;$('cSplit').textContent=f.split;
+  const row=r=>`<tr><td>${D.brief(r.t)}</td><td>${city(r.id)}<small>${esc(r.head.replace(/ on record$/,''))}, ${r.years} years on file</small></td><td>${D.value(r,fmt)}</td></tr>`;
+  const place=r=>{const [,name,state]=nation.names[r.id].match(/^(.*), (..)$/);return state+name};
+  $('cRecs').innerHTML=f.records.slice(0,8).map(row).join('');
+  more($('cMore'),f.records.slice(8).sort((a,b)=>place(a)<place(b)?-1:place(a)>place(b)?1:a.t-b.t).map(row),', by state');
  }
  function draw(){
   if(favs.length){$('who').hidden=false;$('who').className='picks';seg($('who').firstElementChild||$('who').appendChild(Object.assign(document.createElement('div'),{className:'seg'})),[['all','All stations'],['mine','My stations']],S.mine?'mine':'all',k=>S.mine=k==='mine')}
   seg($('win'),[['d7','7 days'],['d30','30 days'],['year',whole?String(yr[0]):yr[0]+' so far']],S.win,k=>S.win=k);
   seg($('by'),[['t','Temperature'],['p','Precipitation'],['snow','Snow']],S.by,k=>S.by=k);
-  ranks();week();
+  ranks();week();cities();
   const p=new URLSearchParams();if(S.win!=='d30')p.set('show',S.win==='d7'?7:'year');if(S.by!=='t')p.set('by',S.by);if(S.mine)p.set('mine',1);if(S.week||q.get('week'))p.set('week',D.iso(data.weeks[S.week].start));
   history.replaceState(null,'',location.pathname+(p.size?'?'+p:''))
  }
  $('weeks').innerHTML=data.weeks.map((w,i)=>`<option value="${i}">${D.brief(w.start)} to ${D.brief(w.end)}, ${D.parts(w.end)[0]}</option>`).join('');
  $('weeks').value=S.week;$('weeks').onchange=e=>{S.week=+e.target.value;draw()};
- draw()
+ const jump=location.hash==='#cities';
+ draw();
+ if(jump&&!$('cities').hidden)$('cities').scrollIntoView()
 })();

@@ -102,7 +102,7 @@ GitHub pauses scheduled workflows in public repositories after 60 days without c
 | **Region** | Climate averages within a distance; a day or event across the region |
 | **Records** | Records and extremes, return periods, NOAA Atlas 14; monthly tables; long record (GHCN-Daily) |
 | **Events** | Overview (ask the record, famous storms, worst storms here); storms here; find days; similar days. Replays, the condition search and hour-by-hour matching share the same tabs |
-| **Unusual right now** (`digest/`) | Every archived station ranked against its own record each night; a digest of each week with its records and an RSS feed |
+| **Unusual right now** (`digest/`) | Every archived station ranked against its own record each night; a digest of each week at the stations and across U.S. cities, with records, long runs and an RSS feed |
 | **Unusual right now, U.S. cities** (`country/`) | About 390 U.S. cities ranked against their own official records each night, on a map and in a list, by temperature, precipitation or snow |
 | **Decades compared** (`then/`) | Ten-year averages at each archived station, what changed between them, and how much of it NOAA puts down to changes at the station |
 | **Station check-up** (`checkup/`) | Each station's highs and lows compared nightly with the airports around it, to flag a thermometer that has drifted; see [checkup/README.md](checkup/README.md) |

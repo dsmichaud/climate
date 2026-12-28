@@ -36,6 +36,11 @@ const map=JSON.parse(fs.readFileSync(path.join(root,'country/map.json')));
   // the same figures as the archive page gives for the same record
   const f=step.fields(made.CONthr,through),same=D.build([{id:'KCON',until:'2026-12-28',fields:f}],()=>({name:'x'}),{weeks:0});
   for(const w of ['d7','d30','year'])for(const k of ['t','p','snow'])assert.deepEqual(d.rows.CONthr[w][k].rank,same.windows[w].rows.KCON[k].rank,w+k);
+  // the same cities week by week
+  const k=JSON.parse(fs.readFileSync(path.join(out,'weeks.json'))),wk=k.weeks[0];
+  assert.equal(k.weeks.length,8);assert.deepEqual([wk.start,wk.end].map(D.iso),['2026-12-20','2026-12-26']);
+  assert.equal(wk.cities,3);assert.deepEqual(wk.top,[1,1]);assert.deepEqual(wk.runs.map(r=>[r.id,r.sign]),[['BOSthr',-1],['PWMthr',-1],['CONthr',1]],'longest first');assert.equal(D.iso(wk.runs[2].start),'2026-11-28');assert.equal(wk.runs[2].days,29);assert.equal(k.names.CONthr,'CONthr, NH');
+  assert.ok(wk.records.length&&wk.records.every(r=>r.years>=50));assert.ok([...wk.runs,...wk.records].every(r=>k.names[r.id]));
   // most of the source missing: keep last night's map
   for(const s of ['CONthr','BOSthr'])delete made[s];
   await assert.rejects(run,/Only 1 cities/);

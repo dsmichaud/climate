@@ -44,6 +44,8 @@ Built 2026-12-28, ahead of the station check-up, snow for Portsmouth and the who
 
 Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the second half of Unusual right now. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Checked live the same day: the first build ranked 388 cities in 454 seconds, and the page works at phone and desktop size. The home page and search box link to it.
 
+**National weekly digest**, built the same day. The weekly part of Unusual right now has a second half, "Across U.S. cities": the week's extremes, the longest runs and every record for the same week, from `data/country/weeks.json`. `refresh.py` runs `digest/feed.cjs` after the nightly steps to add it to `data/digest.xml`. Next action: after the merge, check that the build log says "Feed with U.S. cities in 8 weeks" and that the page and feed show the section.
+
 ## Decades compared (`then/`, called Then and now until 2026-12-28): ten-year averages at each station
 
 Merged as a621f58 on 2026-12-28 with the high and low fix below, and checked live the same day: all 19 stations, and Pease at phone size. Portland's chart and table were blank, because one stretch had enough years for NOAA's adjustment but too few for an average. `adjusted` in `then/engine.js` now gives nothing for such a stretch.

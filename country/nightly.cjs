@@ -1,10 +1,11 @@
 // Ranks U.S. cities against their own official records each night. country/map.json lists the cities, the store in
 // nightly/ holds their records, and the ranks are worked out by digest.js, as for the archived stations.
+// weeks.json is the same cities week by week, for the digest page and its feed.
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const {reading}=require('../nightly/records.cjs'),D=require('../digest.js'),H=require('../history-ranks.js'),U=require('../unusual.js');
 const {reference}=require('../climate-check.js');
-const DAY=864e5,YEARS=50,finite=Number.isFinite;
+const DAY=864e5,YEARS=50,WEEKS=8,finite=Number.isFinite;
 // Hours behind UTC at midnight standard time. A day that has not ended there can hold only its afternoon report.
 const behind=state=>({HI:10,AK:9}[state]||8);
 const finished=(state,now)=>Math.floor((now-behind(state)*36e5)/DAY)-1;
@@ -41,8 +42,9 @@ const round=(v,n)=>+v.toFixed(n);
 
 function city(f,windows,last){
   const read=(k,t)=>{const v=f[k]?.data[t-f[k].base];return finite(v)?v:NaN},end=D.lastDay(read,last);
-  return {read,end,rank(){
-    const {normal}=U.normals(f,end),out={};
+  const {normal}=windows?U.normals(f,end):{};
+  return {read,end,week:last=>D.week(f,read,normal,last-6,last),rank(){
+    const out={};
     for(const [key,w] of Object.entries(windows)){
       const own=D.own(w,end),x=D.stretch(f,read,normal,...own),row={};
       for(const k of ['t','p','snow']){
@@ -69,16 +71,23 @@ async function build({records,out,stations={},now=Date.now(),map=JSON.parse(fs.r
   }
   if(!ends.size)throw Error('No records to rank');
   const through=D.typical([...ends.values()]),windows=D.plan(through),rows={};
+  const last=D.lastWeek(Math.floor(now/DAY),through),weeks=Array.from({length:WEEKS},(_,i)=>({end:last-7*i,rows:{}}));
   for(const c of map.cities){
     if(!(ends.get(c[0])>=through-D.STALE))continue;
-    const x=city(load(c),windows,finished(c[2],now)).rank();
+    const one=city(load(c),windows,finished(c[2],now)),x=one.rank();
     if(Object.keys(x).length)rows[c[0]]=x;
+    for(const w of weeks)w.rows[c[0]]=one.week(w.end);
   }
   // A bad night at the source must not replace a good map.
   if(Object.keys(rows).length<map.cities.length/2)throw Error('Only '+Object.keys(rows).length+' cities could be ranked');
   const pages={};
   for(const id of Object.keys(stations)){const area=reference(id).area;if(rows[area])pages[area]=id}
   fs.writeFileSync(path.join(out,'ranks.json'),JSON.stringify({version:1,built:new Date(now).toISOString(),through,windows,pages,rows}));
+  const list=weeks.map(w=>D.gather(w.rows,w.end-6,w.end,YEARS)),names={};
+  const named=new Set(list.flatMap(w=>[...Object.keys(w.rows),...w.runs.map(r=>r.id),...w.records.map(r=>r.id)]));
+  for(const [sid,name,state] of map.cities)if(named.has(sid))names[sid]=name+', '+state;
+  const short=(k,v)=>typeof v==='number'?round(v,2):v;
+  fs.writeFileSync(path.join(out,'weeks.json'),JSON.stringify({version:1,built:new Date(now).toISOString(),names,weeks:list},short));
   console.log(`Ranked ${Object.keys(rows).length} of ${map.cities.length} cities through ${D.iso(through)}, ${stale.length} on an older copy, ${missing.length} missing`);
 }
 module.exports=build;
