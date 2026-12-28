@@ -10,6 +10,20 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## What stands out: the archive ranked each night, and a weekly digest
+
+Sixth item built from the roadmap. On the working branch until the user approves the merge.
+
+- **Page** `digest/`, linked from the home page's archive list and the search box. It ranks every archived station against its own record for the last 7 days, the last 30 days and the year so far, by temperature, precipitation or snow. Under it is a digest of each finished week: warmest or coldest station, longest run, biggest daily departure, wettest and snowiest day, lowest temperature, and every record set or tied. "My stations" limits both parts to saved stations. Choices are kept in the address.
+- **Nightly files** `data/digest.json` and `data/digest.xml` (RSS, one entry a week), written by `record-index.cjs` with `digest.js`. Weeks are worked out from the full record each time, so nothing has to be stored between builds. A Sunday-to-Saturday week is written up from the Monday after it. In early January the year ranked is still the one that just ended.
+- When `digest.json` is missing, as in previews, the page works the same result out from the 19 station files. It took about 3 seconds.
+- Ranks use `history-ranks.js` and `unusual.js`, as the home page does. All 16 temperature ranks the two share matched.
+- **Bad rain totals.** Pease, Plymouth, Rochester, Sanford and Beverly have no official daily rain, so theirs is summed from hourly reports. `rain-screen.cjs` compares it with official stations within 130 km. It blanks a month that is over 2.5 times the wettest of them and 3 in or more above it, and a day of 4 in or more when none of them had a quarter of it. It removes 33.02 in at Pease on 2008-08-13, 444 in at Sanford in 2002 and 25.45 in there on 2017-04-01, 9.4 in at Rochester in January 2008, and 14 and 15 in at Beverly in 1979 and 1980. Days are blanked, never replaced, in both the ranks and the daily files other pages read. The comparison must use official totals: IEM's own 1960s totals for Boston, Concord and Portland hold about a third of the rain.
+- Melbourne's 11.51 in on 2026-11-02 was checked against its hourly reports (about 11.7 in over the same period) and is kept.
+- Limits: hourly rain at Sanford in those years is not changed. ACIS could not be reached from the development session, so the nightly step was replayed with the official series taken from the published station files.
+- Tests: `tests/test-digest.cjs`; browser checks at phone and desktop size, in °C, with saved stations, and with the nightly file missing.
+- Next action: merge when approved, then check `data/digest.json`, the feed and Sanford's rain on the live site. The last roadmap item is Then and now, which needs a station move check first.
+
 ## Station plots on every home page card
 
 The user asked for the station plots back on all home page cards. My stations, Recently opened and Around the archive use one card: city, station plot, ID, report time and the finding. Plots for the folded stations load when the list is opened. The plain list rows are gone. "VRB" for a variable wind now sits above the temperature instead of over it, on every station plot. Tests: `tests/test-home.cjs`, `tests/test-station-model.mjs`, and browser checks at phone and desktop size with new, saved and offline visitors.
@@ -29,7 +43,7 @@ Fifth item built from the roadmap. The user approved the merge on 2026-12-27.
 - Storms here hides fog, warm nights and wind chill until they are ticked. Links to those storms still open.
 - Open question: Boston's worst windstorm is a gust of 85 kt at 00:54 on 2013-02-09. It is in the report itself, but the hours around it had 44 and 37 kt. Not changed; it needs a check against NWS records.
 - Tests: `tests/test-events-page.cjs`, plus phone and desktop browser checks of all ten pages for Pease, and Overview for Boston and Phoenix.
-- Next action: once the build finishes, check the home page, the Overview, a replay, the 1993 page and both searches on the live site. The next roadmap item is the whole archive and digest.
+- Merged as b5cc3d7. The home page, all four Events tabs, the replays, the 1993 page and both searches were checked on the live site: no errors, no sideways scrolling.
 
 ## Short month pages and small fixes
 

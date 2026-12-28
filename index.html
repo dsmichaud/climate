@@ -708,7 +708,7 @@ body.has-report main { max-width: 1500px; }
 .live-card-values{display:flex;gap:7px;justify-content:space-between;align-items:center;font-size:.8rem;line-height:1.25;margin-top:3px}
 .live-card-values strong{font-size:1.25rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .home-station-plot{position:relative;min-height:90px;padding-bottom:14px}.home-station-plot .station-model{position:static;display:block;margin:0 auto;width:94px;height:86px}.home-station-plot .home-ob-time{position:absolute;right:0;bottom:0;color:var(--muted,#677687);font-size:.73rem;text-align:right}.home-station-plot>.home-plot-pct{position:absolute;left:0;bottom:0;color:var(--muted,#677687);font-size:.73rem}
-.live-card small{line-height:1.25;min-height:0}#homeLists .live-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.hc-p{position:relative}.scard .hc-id{position:absolute;left:0;bottom:0;font-size:.73rem;color:var(--muted)}.live-card .hc-wx{min-height:90px;font-size:.8rem;color:var(--muted)}.live-card .hc-f{color:var(--ink);margin-top:6px}.hmore .scards{margin-top:6px}
+.live-card small{line-height:1.25;min-height:0}#homeLists .live-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}#homeLists .h2-all{float:right;font-weight:400;font-size:14px;letter-spacing:0;text-transform:none}.hc-p{position:relative}.scard .hc-id{position:absolute;left:0;bottom:0;font-size:.73rem;color:var(--muted)}.live-card .hc-wx{min-height:90px;font-size:.8rem;color:var(--muted)}.live-card .hc-f{color:var(--ink);margin-top:6px}.hmore .scards{margin-top:6px}
 [data-home-wx]{font-size:.8rem;color:var(--muted)}
 .live-card .scard-x{width:28px;height:28px;right:2px;top:2px}
 .now-jumps,.now-meta{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
@@ -826,8 +826,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./national-extremes.js?v=8"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=15"></script>
-<script src="./history-ranks.js?v=4"></script>
-<script src="./unusual.js?v=2"></script>
+<script src="./history-ranks.js?v=5"></script>
+<script src="./unusual.js?v=3"></script>
 <script src="./now-products.js?v=1"></script>
 <script src="./report-audit.js?v=2"></script>
 <script src="./climate-check.js?v=7"></script>
@@ -11036,7 +11036,7 @@ const UI = (() => {
       ['Storm replays','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
       ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
       ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
-      ['Famous storms','events/library.html'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
+      ['Famous storms','events/library.html'],['What stands out','digest/'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
     ])items.push({t:title,sub:'Storm archive',go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
       ['analogs', 'Similar days'], ['find', 'Find days'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
@@ -11704,7 +11704,7 @@ const UI = (() => {
       <button type="button" class="scard-x" data-remove-view="${C.esc(v.href)}" aria-label="Unpin ${C.esc(v.label)}">×</button></div>`).join('')}</div>`;
     if(mine.length)h+=`<h2>My stations</h2>${cards(mine,true)}`;
     if(rec.length)h+=`<h2>Recently opened</h2>${cards(rec)}`;
-    if(rest.length)h+=`<h2>Around the archive</h2>${cards(rest.slice(0,6))}${rest.length>6?`<details class="hmore" id="homeMore"${$('#homeMore')?.open?' open':''}><summary>${rest.length-6} more stations</summary>${cards(rest.slice(6))}</details>`:''}`;
+    if(rest.length)h+=`<h2>Around the archive <a class="h2-all" href="digest/">What stands out</a></h2>${cards(rest.slice(0,6))}${rest.length>6?`<details class="hmore" id="homeMore"${$('#homeMore')?.open?' open':''}><summary>${rest.length-6} more stations</summary>${cards(rest.slice(6))}</details>`:''}`;
     if (Svc.present) h += `<p class="pnote">The Station Climate service is running on this PC. It downloads the whole record of every station in My stations, keeps it on disk and refreshes it each day, so those stations open at once.</p>`;
     $('#homeSearchHint').textContent=f.length?'Try Durham, NH or KPSM.':'Try Durham, NH or KPSM. Save a station and it leads this page.';
     $('#homeArchive').innerHTML='Observations prepared by the <a href="https://github.com/dsmichaud/climate" target="_blank" rel="noopener">Station Climate archive build</a>' +

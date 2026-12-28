@@ -1,6 +1,6 @@
 'use strict';
 /* The bar and tabs shared by the event tools: the same ones the Events section has on the main site.
-   <body data-tab> names the tab that is on; data-tool marks a page that has its own airport picker. */
+   <body data-tab> names the tab that is on, and a page without it gets the bar alone; data-tool marks a page that has its own airport picker. */
 (()=>{
  const tabs=[['events','Overview'],['storms','Storms here'],['find','Find days'],['analogs','Similar days']];
  const picker=()=>document.body.dataset.tool&&document.getElementById('station')?.value;
@@ -17,5 +17,5 @@
  if(!document.body.dataset.tool)bar.append(link(globalThis.CityNames?.[station()]||station(),'now'));
  nav.className='ev-tabs';nav.setAttribute('aria-label','Events');
  for(const [page,name] of tabs){const a=link(name,page);if(page===document.body.dataset.tab)a.className='on';nav.append(a)}
- document.body.prepend(bar,nav)
+ document.body.prepend(...document.body.dataset.tab?[bar,nav]:[bar])
 })();

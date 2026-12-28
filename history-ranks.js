@@ -48,14 +48,14 @@
     return x;
   }
   // Shift by whole calendar years. Full February always ends on the last
-  // day of that February. A rolling window always contains exactly 30 days.
+  // day of that February. A rolling window keeps its length.
   function span(start,end,mode,shift){
     const [y,m,d]=parts(start),[z,b,c]=parts(end);
     let last=date(z+shift,b,c);
     if(mode==='day')return parts(last)[1]===b?[last,last]:null;
     if(mode==='rolling'){
       if(parts(last)[1]!==b)last--;
-      return [last-29,last];
+      return [last-(end-start),last];
     }
     if(parts(end+1)[1]!==b||parts(last)[1]!==b)last=date(z+shift,b+1,1)-1;
     return [date(y+shift,m,d),last];
@@ -67,7 +67,7 @@
   }
   function compute(fields,start,end,mode,current,limit=Infinity){
     const [target]=parts(end),series=Object.values(fields);
-    if(!series.length||end<start||mode==='rolling'&&end-start!==29)return {};
+    if(!series.length||end<start)return {};
     const first=parts(Math.min(...series.map(f=>f.base)))[0],last=parts(Math.max(...series.map(f=>f.base+f.data.length-1)))[0];
     const read=(k,t)=>{const f=fields[k];return f?.data[t-f.base]};
     const comparisons=new Map([[target,current]]);
@@ -179,5 +179,5 @@
   }
   const help='<details class="method"><summary>How to read the ranks</summary><div>Higher percentiles mean warmer or wetter conditions, or more snow. The lowest value is at 0 and the highest at 100. Ties share the midpoint of their positions. Each year counts once, using the displayed observation for the selected year. Comparisons use the same calendar dates, or 30 days ending on the corresponding date. A period needs 90% coverage per measurement. Temperature averages use paired highs and lows. Amounts sum reported days only. The longest series is selected for each measurement by years with data. Area records can include earlier sites. Daily temperatures tie at whole °F. A rank compares the displayed reading, even when the reference file has a different reading that day. Record badges require a matching reading in that series. Change the comparison period in Settings. Normals and graph records have separate controls.</div></details>';
   if(typeof module==='object'&&module.exports)module.exports={pack,span,rank,aggregate,compute,describe,date,parts};
-  else window.HistoryRanks={mount,help,prepare,load,date,parts,span,aggregate};
+  else window.HistoryRanks={mount,help,prepare,load,date,parts,span,aggregate,compute};
 })();
