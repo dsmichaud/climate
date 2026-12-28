@@ -816,13 +816,14 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <link rel="stylesheet" href="./record-finder.css?v=1">
 <script src="./record-finder.js?v=5"></script>
 <script src="./station-weather.js?v=1"></script>
-<script src="./live-stations.js?v=15"></script>
+<script src="./live-stations.js?v=16"></script>
 <script src="./observation-snapshots.js?v=1"></script>
 <script src="./regional-extremes.js?v=8"></script>
 <script src="./city-names.js?v=1"></script>
 <script src="./world-stations.js?v=1"></script>
 <script src="./world-weather.js?v=2"></script>
-<script src="./national-extremes.js?v=9"></script>
+<script src="./wmo-history.js?v=1"></script>
+<script src="./national-extremes.js?v=10"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=15"></script>
 <script src="./history-ranks.js?v=5"></script>
@@ -1473,6 +1474,7 @@ const Data = (() => {
     const id = String(raw || '').trim().toUpperCase();
     if (/^[A-Z][A-Z0-9]{3}$/.test(id)) return { kind: 'metar', id };
     if (/^[A-Z0-9]{3}$/.test(id)) return { kind: 'metar', id: 'K' + id };
+    if (WmoHistory.isCode(id)) return { kind: 'metar', id };
     return { kind: 'unknown', id };
   }
 
@@ -1634,8 +1636,66 @@ const Data = (() => {
     return { ok: false, reason: 'No daily climate-report values were found for this station.' };
   }
 
+  /** A WMO station's hourly record, from NOAA's archives (wmo-history.js) instead of IEM's. */
+  async function loadWmo(known, y0, y1, { signal, onProgress } = {}) {
+    const req = [y0, y1], thisYear = new Date().getFullYear(), tz = known.tz && Astro.validTz(known.tz) ? known.tz : 'UTC';
+    y1 = Math.min(y1, thisYear); y0 = Math.min(Math.max(y0, known.y0), y1);
+    const meta = { ...known, tz, iemId: known.id, src: 'WMO', kind: 'metar', sourceLabel: 'SYNOP reports: NOAA Integrated Surface Database and GHCNh, then DWD for the past day' };
+    const official = OfficialCalendar.load(meta), packs = {}, perYear = {}, need = [], total = y1 - y0 + 2, t0 = Date.now(), today = new Date().toISOString().slice(0, 10);
+    let done = 0, missed = null, fromBin = 0, fromLive = 0;
+    const report = (msg) => onProgress?.({ msg, done, total, years: total - 1, t0 });
+    const record = (y, src, how) => {
+      let n = 0; for (let h = 0; h < src.len; h++) if (src.dist[h] !== 255) n++;
+      perYear[y] = n; packs[y] = src; done++; onProgress?.({ msg: `${y}: ${n.toLocaleString()} hourly reports (${how})`, done, total, years: total - 1, t0, year: y, count: n });
+    };
+    const keyOf = (y) => `wmo1|${known.id}|${y}|${tz}`;
+    for (let y = y1; y >= y0; y--) {
+      const kept = await cacheGet(keyOf(y)); signal?.throwIfAborted();
+      // years NOAA has finished stay put; later ones are read again each day
+      if (kept && (kept.final || kept.day === today && y < thisYear)) { fromBin++; record(y, kept.src, 'saved in this browser'); } else need.push(y);
+    }
+    const blocks = [];
+    for (const y of need) { const b = blocks[blocks.length - 1]; if (b && b[b.length - 1] === y + 1 && b.length < 5 && y < thisYear - 1) b.push(y); else blocks.push([y]); }
+    const worker = async () => {
+      while (blocks.length) {
+        const blk = blocks.shift(), yb = blk[0], ya = blk[blk.length - 1];
+        report(`Downloading ${ya === yb ? ya : `${ya} to ${yb}`} from NOAA`);
+        // a day each side covers every time zone
+        const got = await WmoHistory.reports(known, Date.UTC(ya, 0, 0), Math.min(Date.now(), Date.UTC(yb + 1, 0, 2)), { getText, signal });
+        signal?.throwIfAborted(); missed = missed || got.missed; fromLive += blk.length;
+        const byYear = splitYears(WmoHistory.toCsv(known.id, got.rows, tz, tzOffsetMs));
+        for (const y of blk) {
+          const src = ingestYear(byYear[y] || '', y);
+          if (!got.missed) await cachePut(keyOf(y), { src, day: today, final: y < (known.isdEnd || thisYear - 1) && y < thisYear - 1 });
+          record(y, src, 'downloaded');
+        }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    const have = Object.keys(perYear).filter((k) => perYear[k] > 0).map(Number).sort((a, b) => a - b);
+    if (!have.length) throw new Error(missed ? `Reports for WMO ${known.id} could not be loaded: ${missed.message}` : `NOAA has no hourly reports for WMO ${known.id} in ${req[0]} to ${req[1]}.`);
+    const g = createGrid(have[0], have[have.length - 1], 0, known.id);
+    g.sparse = true; g.polar = Math.abs(known.lat) > 55;
+    for (const y of have) placeYear(g, packs[y], dayIndex(g, y, 0, 1) * 24);
+    meta.periodRequested = req; meta.periodLoaded = [g.y0, g.y1];
+    finalize(g);
+    onProgress?.({ msg: 'Looking for daily records', done, total });
+    g.officialDaily = await official;
+    const gap = WmoHistory.gap(g);
+    if (gap) meta.gap = [gap.from, gap.to].map((d) => new Date((g.t0 + d) * 864e5).toISOString().slice(0, 10));
+    if (missed) meta.warnings = [missed.message];
+    meta.loadStats = { fromRepo: 0, fromBin, fromLive, repo: false };
+    onProgress?.({ msg: 'Daily records checked', done: total, total, year: 0 });
+    return { grid: g, meta, perYear };
+  }
+
   async function loadMetar(idRaw, y0, y1, { signal, onProgress } = {}) {
     const icao = idRaw.toUpperCase();
+    if (WmoHistory.isCode(icao)) {
+      await WmoHistory.ready(); const station = WmoHistory.get(icao);
+      if (!station) throw new Error(`NOAA has no hourly history for WMO ${icao}. The Weather leaderboard may still list its reports from the past day.`);
+      return loadWmo(station, y0, y1, { signal, onProgress });
+    }
     onProgress && onProgress({ msg: `Looking up ${icao}` });
     const rix = await repoIndex(), rst = rix && rix.stations ? rix.stations[icao] : null;
     const known = Stations.get(icao);
@@ -1800,6 +1860,10 @@ const Data = (() => {
   }
   /** All reports (routine and specials) for one local day, including the raw METAR text. */
   async function fetchDayReports(meta, y, m0, d, signal, includeBefore = false, routineOnly = false, utc = false) {
+    if (meta.wmo) {
+      const zone = utc ? 'Etc/UTC' : meta.tz, at = localMidnightUTC(zone, y, m0, d), got = await WmoHistory.reports(WmoHistory.get(meta.id), at - 864e5, at + 2 * 864e5, { getText, signal, raw: true });
+      return parseTable(WmoHistory.toCsv(meta.id, got.rows.filter((r) => r.at >= at - (includeBefore || utc ? 864e5 : 0) && r.at < at + 864e5 * (utc ? 2 : 1) + 36e5), zone, tzOffsetMs, true));
+    }
     const start = new Date(Date.UTC(y,m0,d-(includeBefore||utc?1:0)));
     const next = new Date(Date.UTC(y, m0, d + (utc?2:1)));
     const vars = ['metar', 'tmpf', 'dwpf', 'relh', 'drct', 'sknt', 'gust', 'vsby', 'alti', 'mslp', 'p01i', 'wxcodes', 'skyc1', 'skyl1', 'skyc2', 'skyl2', 'skyc3', 'skyl3'];
@@ -2103,11 +2167,11 @@ const Data = (() => {
       let id = idOverride || meta.ghcn;
       if (!id) id = await Promise.race([ghcnIdFor(meta, signal), new Promise(resolve => setTimeout(resolve, 4000))]);
       const localFallback = async () => {const local = await localReq; return {rows:local ? parseGhcnd(local) : null, id:id || 'site file', source:'site'};};
-      if (!id || !/^US\w{9}$/.test(id)) return localFallback();
+      if (!id || !(meta.wmo ? /^[A-Z]{2}\w{9}$/ : /^US\w{9}$/).test(id)) return localFallback();
       const key = `ghcn-audited-v1|${id}`, checked = new Date().toISOString().slice(0,10);
       const saved = await cacheGet(key); let raw = saved?.checked===checked?saved.raw:null;
       if (!raw) try {
-        raw = await getText(`https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/${id}.csv`, {signal, timeout:6500, retries:0});
+        raw = await getText(`https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/${id}.csv`, {signal, timeout:meta.wmo?30000:6500, retries:0});
         if (raw?.includes('_ATTRIBUTES')) await cachePut(key, {checked,raw});
       } catch {}
       if (raw?.includes('_ATTRIBUTES')) {
@@ -2223,7 +2287,7 @@ const Data = (() => {
       } catch (e) { /* list unavailable */ }
       return list;
     }
-    const get = (icao) => { all(); return byIcao.get(String(icao || '').toUpperCase()) || null; };
+    const get = (icao) => { all(); return byIcao.get(String(icao || '').toUpperCase()) || WmoHistory.get(icao); };
     const distKm = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(a)); };
     /** Stations within km of a point, nearest first, each with its distance. */
     function near(lat, lon, km, max = 500) {
@@ -2237,7 +2301,7 @@ const Data = (() => {
     function search(q, max = 12) {
       const s = String(q || '').trim().toLowerCase(); if (!s) return [];
       const words = s.split(/[\s,]+/).filter(Boolean), out = [];
-      for (const st of all()) {
+      for (const st of [...all(), ...WmoHistory.all()]) {
         const id = st.id.toLowerCase(), sid = st.sid.toLowerCase(), name = st.name.toLowerCase(), full = st.full.toLowerCase(), hay = `${name} ${full} ${st.region.toLowerCase()} ${id}`;
         let sc = 0;
         if (id === s || sid === s) sc = 100; else if (id.startsWith(s) || sid.startsWith(s)) sc = 80;
@@ -2251,7 +2315,7 @@ const Data = (() => {
     return { all, get, near, search, distKm, cityName };
   })();
   /** IEM network holding a station's daily summaries. */
-  const netOf = (meta) => (meta && (meta.net || (meta.state ? `${meta.state}_ASOS` : null))) || null;
+  const netOf = (meta) => (meta && !meta.wmo && (meta.net || (meta.state ? `${meta.state}_ASOS` : null))) || null;
   const KT = 1.150779;
   const dayNum = (s) => Math.round(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5);
   const ymdOf = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
@@ -2609,7 +2673,7 @@ const DailyEvidence = (() => {
       };
       const summary=d=>{const v=g.iemDaily?.[field]?.[d];return contradicted(d,v,hourly[d],sign)||partDay(d,v)||globalThis.FilledReports?.unsupported(g,d,v,sign)?NaN:v};
       const candidates=d=>[rows[d]?.[field],summary(d),hourly[d]];
-      const plausible=v=>finite(v)&&v>=(meta.id==="NZSP"?-130:-90)&&v<=140;
+      const plausible=v=>finite(v)&&v>=(meta.id==="NZSP"||g.polar?-130:-90)&&v<=140;
       const ref=keys.map((_,d)=>candidates(d).find(plausible));
       for(let d=0;d<g.nDays;d++){
         if(keys[d]>=asOf)continue;
@@ -2678,13 +2742,14 @@ const Analysis = (() => {
         if (!isNaN(g.C[h])) { cn++; cs += C.CLOUD_CATS[g.C[h]].cover; }
       }
       if(g.polar&&blocks===15){D.Tmax[d]=tmax; D.Tmin[d]=tmin; D.Tavg[d]=ts/tn;}
-      if (tn >= 18) { D.Tmax[d] = tmax; D.Tmin[d] = tmin; D.Tavg[d] = ts / tn; D.FLmax[d] = fmax; D.FLmin[d] = fmin; D.gdd[d] = gs * 24 / tn; }
-      if (tdn >= 18) D.Tdavg[d] = tds / tdn;
-      if (wn >= 18) D.Wavg[d] = ws / wn;
+      const full = (n) => n >= 18 || g.sparse && blocks === 15 && n >= 4; // WMO stations report every 3 or 6 hours
+      if (full(tn)) { D.Tmax[d] = tmax; D.Tmin[d] = tmin; D.Tavg[d] = ts / tn; D.FLmax[d] = fmax; D.FLmin[d] = fmin; D.gdd[d] = gs * 24 / tn; }
+      if (full(tdn)) D.Tdavg[d] = tds / tdn;
+      if (full(wn)) D.Wavg[d] = ws / wn;
       D.Gmax[d] = gmax;
-      if (tn >= 18) { D.HImax[d] = isNaN(himax) ? -Infinity : himax; D.WCmin[d] = isNaN(wcmin) ? Infinity : wcmin; }
-      if (un >= 18) { D.UTmax[d] = utmax; D.UTmin[d] = utmin; }
-      if (cn >= 12) D.cloud[d] = cs / cn;
+      if (full(tn)) { D.HImax[d] = isNaN(himax) ? -Infinity : himax; D.WCmin[d] = isNaN(wcmin) ? Infinity : wcmin; }
+      if (full(un)) { D.UTmax[d] = utmax; D.UTmin[d] = utmin; }
+      if (cn >= (g.sparse ? 4 : 12)) D.cloud[d] = cs / cn;
       // precipitation over the local calendar day
       let pn = 0, ps = 0, rain = 0, snow = 0;
       for (let k = sh; k < 24 + sh; k++) {
@@ -2953,6 +3018,11 @@ const Analysis = (() => {
     for (let h = 0; h < g.nH; h++) {
       const d = (h / 24) | 0, y = g.dayY[d], m = g.dayM[d], c = cov[y];
       c.hours[m]++; if (!isNaN(g.T[h])) c.T[m]++; if (!isNaN(g.P[h])) c.P[m]++; if (!isNaN(g.C[h])) c.C[m]++; if (!isNaN(g.W[h])) c.W[m]++;
+    }
+    if (g.sparse) { // measure against the reports the station usually sends in a day that year, not all 24 hours
+      const daily = {};
+      for (let d = 0; d < g.nDays; d++) { let n = 0; for (let h = d * 24; h < d * 24 + 24; h++) if (!isNaN(g.T[h])) n++; if (n) (daily[g.dayY[d]] || (daily[g.dayY[d]] = [])).push(n); }
+      for (const y in daily) { const usual = daily[y].sort((p, q) => p - q)[daily[y].length >> 1], c = cov[y]; for (let m = 0; m < 12; m++) { const want = c.hours[m] * usual / 24; c.hours[m] = Math.max(want, c.T[m]); } }
     }
     return Object.keys(cov).map((y) => {
       const c = cov[y], sum = (a) => a.reduce((s3, v) => s3 + v, 0), H = sum(c.hours);
@@ -3586,8 +3656,8 @@ const Analysis2 = (() => {
           const fc = flightCat(g.ceil[h], g.V[h]); g.FC[h] = fc; if (fc >= 0) X.fcH[d][fc]++;
         }
         let pm = -Infinity; for (let k = 1; k <= 24; k++) { const h = d * 24 + k; if (h < g.nH && g.P[h] > pm) pm = g.P[h]; }
-        X.gust[d] = gm; X.gustH[d] = gh; X.slpMin[d] = isFinite(smin) ? smin : NaN; X.slpMean[d] = sn >= 12 ? ss / sn : NaN;
-        X.rho[d] = rn >= 12 ? rs / rn : NaN; X.pst[d] = pn >= 12 ? ps / pn : NaN; X.visMin[d] = isFinite(vmin) ? vmin : NaN;
+        X.gust[d] = gm; X.gustH[d] = gh; X.slpMin[d] = isFinite(smin) ? smin : NaN; X.slpMean[d] = sn >= (g.sparse ? 4 : 12) ? ss / sn : NaN;
+        X.rho[d] = rn >= (g.sparse ? 4 : 12) ? rs / rn : NaN; X.pst[d] = pn >= (g.sparse ? 4 : 12) ? ps / pn : NaN; X.visMin[d] = isFinite(vmin) ? vmin : NaN;
         X.pmax1[d] = isFinite(pm) ? pm : NaN; X.ia[d] = ian ? ia : NaN; X.wmax[d] = isFinite(wm) ? wm : NaN;
         const mt = (D.Tmax[d] + D.Tmin[d]) / 2; X.hdd[d] = isNaN(mt) ? NaN : Math.max(0, 65 - mt); X.cdd[d] = isNaN(mt) ? NaN : Math.max(0, mt - 65);
       }
@@ -3858,8 +3928,8 @@ const Analysis2 = (() => {
             case 'hot': ok = !isNaN(D.Tmax[d]); v = ok ? (D.Tmax[d] >= 90 ? 1 : 0) : NaN; break; case 'frz': ok = !isNaN(D.Tmin[d]); v = ok ? (D.Tmin[d] <= 32 ? 1 : 0) : NaN; break;
             case 'wet': v = D.type[d] >= 0 ? (D.type[d] > 0 ? 1 : 0) : NaN; break; case 'hdd': v = X.hdd[d]; break; case 'cdd': v = X.cdd[d]; break;
             case 'thunder': v = isNaN(D.Tmax[d]) ? NaN : X.thunderH[d] > 0 ? 1 : 0; break;
-            case 'heat': { let c = 0, n = 0; for (let k = 0; k < 24; k++) { const u = g.UTs[d * 24 + k]; if (!isNaN(u)) { n++; if (u > 32) c++; } } v = n >= 18 ? c * 24 / n : NaN; break; }
-            case 'calm': { let c = 0, n = 0; for (let k = 0; k < 24; k++) { const w = g.W[d * 24 + k]; if (!isNaN(w)) { n++; if (w < 1 || isNaN(g.D[d * 24 + k])) c++; } } v = n >= 18 ? c / n * 100 : NaN; break; }
+            case 'heat': { let c = 0, n = 0; for (let k = 0; k < 24; k++) { const u = g.UTs[d * 24 + k]; if (!isNaN(u)) { n++; if (u > 32) c++; } } v = n >= (g.sparse ? 4 : 18) ? c * 24 / n : NaN; break; }
+            case 'calm': { let c = 0, n = 0; for (let k = 0; k < 24; k++) { const w = g.W[d * 24 + k]; if (!isNaN(w)) { n++; if (w < 1 || isNaN(g.D[d * 24 + k])) c++; } } v = n >= (g.sparse ? 4 : 18) ? c / n * 100 : NaN; break; }
             default: break;
           }
           if (!isNaN(v)) { num += v; nd++; }
@@ -4331,7 +4401,7 @@ const Analysis4 = (() => {
 
   /* ======================= analog days ======================= */
   function dailySlp(R) {
-    return memo(R, '_dslp', () => { const g = R.grid, out = new Float32Array(g.nDays).fill(NaN); for (let d = 0; d < g.nDays; d++) { let s = 0, n = 0; for (let k = 0; k < 24; k++) { const h = d * 24 + k, v = isNaN(g.SLP[h]) ? g.A[h] * 33.8639 : g.SLP[h]; if (!isNaN(v)) { s += v; n++; } } if (n >= 12) out[d] = s / n; } return out; });
+    return memo(R, '_dslp', () => { const g = R.grid, out = new Float32Array(g.nDays).fill(NaN); for (let d = 0; d < g.nDays; d++) { let s = 0, n = 0; for (let k = 0; k < 24; k++) { const h = d * 24 + k, v = isNaN(g.SLP[h]) ? g.A[h] * 33.8639 : g.SLP[h]; if (!isNaN(v)) { s += v; n++; } } if (n >= (g.sparse ? 4 : 12)) out[d] = s / n; } return out; });
   }
   /* Measures available for matching; weight 1 each when chosen. Yes/no measures count a full spread when they disagree. */
   const ANALOG_FEATURES = [
@@ -4356,7 +4426,7 @@ const Analysis4 = (() => {
     // hourly temperature curve: root-mean-square hourly difference, scaled by the spread of hourly temperatures
     let profSd = 1;
     if (on.profile) { const v = []; pool.slice(0, 4000).forEach((x) => { for (let k = 0; k < 24; k += 3) { const t = g.T[x * 24 + k]; if (!isNaN(t)) v.push(t); } }); profSd = sd(v) || 1; }
-    const prof = (a, b) => { let s2 = 0, nn = 0; for (let k = 0; k < 24; k++) { const ta = g.T[a * 24 + k], tb = g.T[b * 24 + k]; if (!isNaN(ta) && !isNaN(tb)) { s2 += (ta - tb) ** 2; nn++; } } return nn >= 16 ? Math.sqrt(s2 / nn) / profSd : NaN; };
+    const prof = (a, b) => { let s2 = 0, nn = 0; for (let k = 0; k < 24; k++) { const ta = g.T[a * 24 + k], tb = g.T[b * 24 + k]; if (!isNaN(ta) && !isNaN(tb)) { s2 += (ta - tb) ** 2; nn++; } } return nn >= (g.sparse ? 4 : 16) ? Math.sqrt(s2 / nn) / profSd : NaN; };
     if (keys.some((k) => isNaN(F[k](d))) && keys.filter((k) => !isNaN(F[k](d))).length < Math.max(1, keys.length - 2)) return null;
     const res = [];
     pool.forEach((x) => {
@@ -8936,16 +9006,18 @@ const Pages3 = (() => {
       fmt:{temp:v=>C.fT(v,1),dew:v=>C.fT(v,1),wind:v=>C.fS(v,0),gust:v=>C.fS(v,0),slp:v=>v.toFixed(1)+' mb',visibility:v=>C.fVis(v)},
       link:id=>UI.openLink(id)});
   }
+  /** SYNOP stations report every 3 or 6 hours, airports every hour. */
+  const obsAge=meta=>(meta.wmo?7:3)*3600e3;
   function now() {
     const R=R_(),meta=M_(),head='<h1 class="sr">Now</h1>';
     const place=Data.Stations.get(meta.id);
     const src={sid:meta.iemId||place?.sid||meta.id};
-    const source=StationLive.reports([src],Data.getText).then(r=>r.rows.get(src.sid)||[]);
+    const source=place?.wmo?WmoHistory.live(meta.id):StationLive.reports([src],Data.getText).then(r=>r.rows.get(src.sid)||[]);
     const rec=place&&place.country!=='US'?Promise.resolve([]):Data.fetchRecent(meta);
     const liveBase=place?.net?place:{id:meta.id,sid:src.sid,net:Data.netOf(meta)};
     let iemWeather=null, liveNws=null;
     const adopt=(r,raw)=>{
-      if(!r||!Number.isFinite(r.temp)||!Number.isFinite(r.at)||r.at>Date.now()||Date.now()-r.at>3*3600e3)return;
+      if(!r||!Number.isFinite(r.temp)||!Number.isFinite(r.at)||r.at>Date.now()||Date.now()-r.at>obsAge(meta))return;
       const old=Date.parse(iemWeather?.timestamp);
       if(Number.isFinite(old)&&(r.at<old||r.at===old&&!raw))return;
       const qty=x=>({value:Number.isFinite(x)?x:null}), tf=v=>(v-32)/1.8;
@@ -8989,7 +9061,7 @@ const Pages3 = (() => {
       if(row)adopt({...row,temp:row.value,dew:row.td,direction:row.dir},row.raw);
     }).catch(redraw);
     StationLive.currents([liveBase],Data.getText).then(({rows})=>{
-      const r=StationLive.latest(rows.get(meta.id));if(r)adopt(r,r.metar);
+      const r=StationLive.latest(rows.get(meta.id),Date.now(),obsAge(meta));if(r)adopt(r,r.metar);
     }).catch(()=>{});
     if(intl){
       renderNow(R,{},true,rec);
@@ -9028,7 +9100,7 @@ const Pages3 = (() => {
     const o = res.obs;
     function weatherObservation(metar, loading = false) {
       if (R_() !== R || $('#nowObs') !== box) return;
-      if (!o?.timestamp || Date.now()-Date.parse(o.timestamp)>3*3600e3) {
+      if (!o?.timestamp || Date.now()-Date.parse(o.timestamp)>obsAge(meta)) {
         const p=metar?.pressure, slp=LiveBridge.pressure([[p?.seaLevelMb,p?.timestamp]]);
         box.innerHTML=prose('No current station observation is available.')+tiles([['Sea-level pressure',slp==null?(loading?'Checking…':'Unavailable'):`${slp.toFixed(1)} mb`,slp==null&&!loading?'No reading in the last 3 hours':'']]);
         return;
@@ -10539,12 +10611,12 @@ const UI = (() => {
   }
   function secData() {
     const R = state.R, m = state.meta, how = (title, text) => `<details class="method"><summary>${title}</summary><div>${text}</div></details>`;
-    let html = facts(`Hourly airport reports (METAR) for ${C.esc(m.id)} from the <a href="https://mesonet.agron.iastate.edu/request/download.phtml" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>, with daily values from NOAA and IEM. No model data.`);
+    let html = m.wmo ? facts(`SYNOP reports for WMO station ${C.esc(m.id)} from NOAA’s <a href="https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database" target="_blank" rel="noopener">Integrated Surface Database</a> and <a href="https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly" target="_blank" rel="noopener">GHCN hourly</a>, and from Germany’s weather service (DWD) for the past day. Daily values come from NOAA’s GHCN-Daily where it has this station. No model data.`) : facts(`Hourly airport reports (METAR) for ${C.esc(m.id)} from the <a href="https://mesonet.agron.iastate.edu/request/download.phtml" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>, with daily values from NOAA and IEM. No model data.`);
     if (m.warnings && m.warnings.length) html += `<div class="prose"><p class="caveat">Some requests returned no data: ${C.esc(m.warnings.slice(0, 4).join('; '))}${m.warnings.length > 4 ? '; …' : ''}</p></div>`;
     html += stationFacts();
     html += figure('coverage', 'Observation coverage', 'Share of hours each month with a temperature report. Data lists wind, precipitation and sky cover.', { height: Math.max(220, 22 * R.coverage.length + 30) });
-    html += how('Station and time zone', `IEM identifier ${C.esc(m.iemId)}, in local time (${C.esc(m.tz)}). Location comes from ${m.src === 'NWS' ? 'the National Weather Service' : 'IEM'}. Sun and moon times are computed.`);
-    html += how('Highs, lows and averages', 'Each hour holds the routine report nearest the top of the hour. Highs and lows come from the 6-hour and 24-hour groups in the METARs since 1996, then NOAA’s daily value, then daily summaries checked against the hourly reports. Implausible values are flagged. Daily means need 18 reports. Day-of-year curves pool every year within 7 days of the date, or 15 for precipitation chances, and are lightly smoothed. February 29 counts with February 28. Records are for the loaded period and may differ from NWS city records.');
+    html += how('Station and time zone', `${m.wmo ? 'WMO number' : 'IEM identifier'} ${C.esc(m.iemId)}, in local time (${C.esc(m.tz)}). Location comes from ${m.src === 'NWS' ? 'the National Weather Service' : m.wmo ? 'Meteostat’s station list' : 'IEM'}. Sun and moon times are computed.`);
+    html += how('Highs, lows and averages', m.wmo ? 'This station reports every 3 or 6 hours at most times, not every hour. Highs and lows come from NOAA’s daily value first. Without one, they are the highest and lowest reports of the day, which can miss the true extremes by a few degrees. A day counts when each quarter of it has a report. Precipitation totals come only from NOAA’s daily values. Day-of-year curves pool every year within 7 days of the date.' : 'Each hour holds the routine report nearest the top of the hour. Highs and lows come from the 6-hour and 24-hour groups in the METARs since 1996, then NOAA’s daily value, then daily summaries checked against the hourly reports. Implausible values are flagged. Daily means need 18 reports. Day-of-year curves pool every year within 7 days of the date, or 15 for precipitation chances, and are lightly smoothed. February 29 counts with February 28. Records are for the loaded period and may differ from NWS city records.');
     html += how('Precipitation and snow', 'Daily precipitation uses NOAA first, then the hourly gauge where at least 18 hours are available. IEM daily totals are not used because some years report zeros without a working gauge. Snowfall and depth use NOAA first and IEM second. A blank snowfall counts as zero only on dry days or days that stayed at least 45 °F, in seasons with at least five winter snowfall reports and no sign of frozen precipitation. Snow depth is never inferred. Rain or snow comes from the weather code, or from the wet-bulb temperature when there is none.');
     html += how('Bands and seasons', `Temperature bands start at ${[15, 32, 45, 55, 65, 75, 85, 95].map((v) => C.fT(v)).join(', ')}, and humidity bands at dew points of ${[55, 60, 65, 70, 75].map((v) => C.fT(v)).join(', ')}. A wet day has at least ${wetDay()}. Hot and cool seasons are the longest runs above the 75th or below the 25th percentile of daily highs. Other seasons are the longest runs above or below the yearly average. The growing season is the longest run of days with lows at or above ${C.fT(32)}.`);
     html += how('Wind', 'Airport winds are 2-minute averages near the top of the hour, usually measured 10 m (33 ft) above the ground. Automated stations report winds under 3 knots as calm.');
@@ -10972,6 +11044,8 @@ const UI = (() => {
     if (isEvents(nav)) eventLink.setAttribute('aria-current','page'); else eventLink.removeAttribute('aria-current');
     const qcNote = nav != null && state.R?.grid && !state.R.grid._qcDone
       ? `<p class="caveat"><strong>Quality checks off:</strong> charts and statistics may include suspect readings. <a href="${link('quality')}">Data quality</a></p>` : '';
+    const wmoNote = nav != null && state.meta?.wmo && (state.meta.gap || state.meta.warnings)
+      ? `<p class="pnote">${state.meta.gap ? `NOAA’s hourly files for this station have no reports from ${state.meta.gap.map((k) => new Date(k + 'T00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })).join(' to ')}. ` : ''}${(state.meta.warnings || []).map((w) => `Part of the record is missing: ${C.esc(w)}`).join(' ')}</p>` : '';
     const exploreNext = nav != null && (isHistory(nav) || ['now','region','y','records','extremes'].includes(nav)) ? `<nav class="subtabs context-related" aria-label="Related views">${primaryNav(nav).tabs.filter(([k])=>k!=='now'&&k!==primaryNav(nav).active).map(([,label,href])=>`<a class="in-tabbar" href="${C.esc(href)}">${label}</a>`).join('')}${nav!=='extremes'?`<a href="${link('extremes')}">Regional extremes</a>`:''}${['now','region'].includes(nav)?`<a href="#/national">Weather leaderboard</a><a data-hourly="${state.meta?.id}" href="?hourly=${state.meta?.id}">Hourly climate</a>`:''}</nav>` : '';
     const inner = secs
       ? `<div class="layout"><nav class="toc" aria-label="Sections"><ol>${secs.map((x) => `<li><a href="#${x.id}" data-scroll>${x.nav}</a></li>`).join('')}</ol>
@@ -10979,7 +11053,7 @@ const UI = (() => {
          <div class="sections">${secs.map((x, i) => (x.fold && !secs[i - 1]?.fold ? foldBar(secs) : '') + `<section class="sec${x.fold ? ' fold' : ''}" id="${x.id}">${x.fold ? foldHtml(x) : x.html}</section>`).join('')}</div></div>`
       : `<div class="pagebody">${body}</div>`;
     rep.innerHTML = nav != null
-      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
+      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${wmoNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
          <div id="navSheet" class="sheet" hidden><div class="sheet-box" role="dialog" aria-label="All pages"><div class="sheet-h"><b>All pages</b><button type="button" class="tbtn" data-sheet-close>Close</button></div>${navTree(nav,true)}</div></div>`
       : head + inner;
     show(null); rep.hidden = false; document.body.classList.add('has-report');
@@ -11150,6 +11224,9 @@ const UI = (() => {
     state.abort?.abort();
     state.abort = null;
     const r = parseHash();
+    if (!WmoHistory.loaded() && (r ? [r.id, ...(r.ids || [])] : [...favs(), ...recents()]).some(WmoHistory.isCode)) {
+      const asked = location.hash; await WmoHistory.ready().catch(() => {}); if (location.hash !== asked) return;
+    }
     if (state.detail) closeDay();
     if (state.fill && (r?.kind !== 'station' || state.fill.id !== Data.classifyId(r.id).id)) stopFill();
     if (!r) { state.route = null; return renderHome(); }
@@ -11163,7 +11240,7 @@ const UI = (() => {
         title:'Weather leaderboard'});
       NationalExtremes.mount($('#nationalExtremes'),{stations:Data.Stations.all(),getText:Data.getText,heat:C.heatIndexF,chill:C.windChillF,rank:RegionalExtremes.rank,
         fmt:{exact:{temp:C.fMeanT,dew:C.fMeanT},temp:v=>C.fT(v),dew:v=>C.fT(v),heat:v=>C.fT(v,0),chill:v=>C.fT(v,0),wind:v=>C.fS(v,0),gust:v=>C.fS(v,0),slp:v=>v.toFixed(1)+' mb',visibility:v=>C.fVis(v),precip:v=>C.fP(v,2)},
-        esc:C.esc,link:id=>link("now",id,[new Date().getFullYear()-1,new Date().getFullYear()])});
+        esc:C.esc,link:id=>WmoHistory.isCode(id)?openLink(id,"now"):link("now",id,[new Date().getFullYear()-1,new Date().getFullYear()])});
       window.scrollTo({top:0});return;
     }
     if (r.kind === 'station' && r.units) { state.unitKey = r.units; C.setUnits(r.units); $('#units').value = r.units; history.replaceState(null, '', link('y', r.id, [r.y0, r.y1])); }
