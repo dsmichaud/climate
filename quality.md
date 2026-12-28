@@ -43,6 +43,25 @@ The winds by station: Manchester 17, Lebanon 19, Melbourne 19, Beverly 10, Midwa
 - The page checks only the years it has loaded, and the nightly build checks 1991 on. A reading near the "usual value for this month and hour" limit can therefore still differ between them.
 - The climate-data repository had its own older copy, which nothing ran. It is removed there.
 
-## Next
+## Readings found false
 
-Reading fixes: Sanford's hourly rain, the Alaska pressures at Central, Minchumina and Grayling, and the Midway and Concord snowfall questions. They belong in `quality.js` where they concern hourly values.
+`FALSE` in `quality.js` lists them by station and date. Checked 2026-12-28; nothing is replaced, only blanked.
+
+**Sanford's hourly rain** (raw reports beside Portland, Pease, Rochester, Concord and Boston):
+
+| Days | What the gauge did |
+| --- | --- |
+| 2000-06-17 to 2001-09-26 | Sent no amounts. `finalize` had read the blanks as zero, so it looked dry for 15 months |
+| 2001-09-27 to 2002-09-04 | Added about an inch to each hour with rain: `P0001`, `P0002`, then `P0100`. 2002 summed to 443 in |
+| 2004-10-30 to 2004-12-11 | Jumped by whole inches, up to `P1199` in an hour |
+| 2003-03-27, 2005-10-05, 2005-11-06, 2006-10-25 | One false amount each |
+| 2017-03-27 to 2017-04-09 | 17 in on April 1, and 7.5 in on April 8 under a mostly clear sky |
+| 2018-11-09 to 2019-09-22, 2019-11-05 to 2020-02-24, 2024-03-23 to 2024-09-28 | Zero or nearly so through rain and snow (81 days with three or more hours of rain in the first) |
+
+`rain-screen.cjs` blanks the daily totals on the same days. The same blanks read as zero were found at Portland (1995-03-14 to 10-26) and Manchester (1997-01-01 to 11-14); their daily totals are official and do not change.
+
+**Alaska's sea-level pressure.** The altimeter setting agreed with nearby stations each time and the sea-level pressure did not: Central 15 to 17 mb low, Grayling 15 to 25 high, Minchumina false until 2019-09-30 and 15 low since 2025-10-30. The same check found Anvik (5 to 20 high since May 2019), Nulato (9 low) and Ekwok (9 high). Except in Minchumina's first stretch, a value is blanked only when it is several mb from the altimeter setting in the same report, so a repaired sensor shows again by itself. The two really do differ by 8 to 10 mb at high stations in deep cold (Northway, Eureka) and by more at Denver, so this is not a rule for every station.
+
+The leaderboards have no altimeter setting, so `falsePressure(id)` hides sea-level pressure from these stations and from Tok and Coldfoot while suspect readings are hidden. After a repair, end the station's date range.
+
+**Not settled, left alone:** Sanford reads low in many other months (2009, 2013 to 2016, 2025), without a clear start or end. Its 2.78 in on 1997-07-15 may be a local storm.

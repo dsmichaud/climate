@@ -56,6 +56,8 @@
     while(a<b){const m=(a+b)>>1;if(list[m].at<at)a=m+1;else b=m}
     return !a||list[a]&&list[a].at-at<at-list[a-1].at?list[a]:list[a-1];
   }
+  // Stations known to send a false pressure (quality.js). The page loads that file later, so look when asked.
+  const falsePressure=id=>!!(root.Quality||(typeof module!=='undefined'&&require('./quality.js')))?.falsePressure(id);
   // With only(s), every station still serves as a neighbor but just those are returned.
   function screen(stations,raw,start=-Infinity,end=Infinity,only=null){
     const rows=new Map(),cells=new Map(),rad=Math.PI/180;
@@ -88,7 +90,7 @@
         for(const q of peers){
           const obs=nearest(q.list,r.at),age=Math.abs(obs.at-r.at);
           if(age>90*60000)continue;
-          near.push({obs,km:q.km,age,dz:finite(s.elevM)&&finite(q.p.elevM)?Math.abs(s.elevM-q.p.elevM):0});
+          near.push({obs,id:q.p.id,km:q.km,age,dz:finite(s.elevM)&&finite(q.p.elevM)?Math.abs(s.elevM-q.p.elevM):0});
           if(near.length===16)break;
         }
         let out=r;
@@ -111,6 +113,7 @@
           const vs=[];
           for(const q of near){
             if(q.km>radius)break;
+            if(pressure&&falsePressure(q.id))continue;
             if(!pressure&&(q.dz>600||q.age>45*60000))continue;
             let n=q.obs[k];
             if((k==='heat'||k==='chill')&&!finite(n))n=q.obs.temp;
@@ -128,6 +131,7 @@
           if(local&&v<med&&!jump)continue;
           if(diff>gap||jump&&diff>spread*1.5)hide(k);
         }
+        if(falsePressure(s.id))hide('slp');
         if(out.temp!==r.temp&&finite(r.temp)){hide('heat');hide('chill')}
         if(out.dew!==r.dew&&finite(r.dew))hide('heat');
         if(out.wind!==r.wind&&finite(r.wind))hide('chill');

@@ -1,6 +1,6 @@
 // Readings found false against NOAA records, and Alaska's pressure limits. Run: node tests/test-false-readings.cjs
 'use strict';
-const assert=require('node:assert/strict'),{qcGrid}=require('../quality.js');
+const assert=require('node:assert/strict'),{qcGrid,createGrid,finalize,dayIndex,falseRain,falsePressure}=require('../quality.js');
 {
   // one day either side of the date, readings given as {field:{hour:value}}
   const run=(icao,date,readings)=>{
@@ -34,4 +34,25 @@ const assert=require('node:assert/strict'),{qcGrid}=require('../quality.js');
   assert.ok(!kept('PASY','2020-12-31',915)&&!kept('PAOR','1989-01-31',1090));
   assert.ok(!kept('KALB','2025-11-19',923.5)&&!kept('KPSM','2017-03-14',1079.5));
 }
-console.log('PASS: false readings at Boston, the South Pole, Tok and Coldfoot, and Alaska pressure limits.');
+{ // Alaska stations that send a false sea-level pressure: only what disagrees with the altimeter goes, so a repair shows by itself
+  const at=(id,date,slp,alt)=>{
+    const g=createGrid(+date.slice(0,4),+date.slice(0,4),0,id),h=dayIndex(g,+date.slice(0,4),+date.slice(5,7)-1,+date.slice(8))*24+9;
+    for(let k=h-1;k<h+2;k++){g.T[k]=10;g.SLP[k]=slp;g.A[k]=alt}
+    finalize(g);qcGrid(g);return !Number.isNaN(g.SLP[h])&&!Number.isNaN(g.A[h]);
+  };
+  for(const [id,slp,alt] of [['PACE',968.3,29.04],['PAMH',1000,29.97],['PAGX',1034.2,29.89],['PAGX',944.4,30.09],['PANV',990.9,28.95],['PANU',976,29.08],['PAAV',987.1,28.87]])
+    assert.ok(!at(id,'2026-12-20',slp,alt),id);
+  assert.ok(at('PACE','2026-12-20',984,29.04),'a repaired sensor shows');assert.ok(!at('PACE','2026-12-20',984,NaN),'nothing to check it by');
+  assert.ok(at('PAMH','2024-01-10',1016,29.95),'right from October 2019 to October 2025');assert.ok(!at('PAMH','2017-01-10',1016,29.95));
+  assert.ok(falsePressure('PACE')&&falsePressure('PFTO')&&!falsePressure('KBOS')&&!falsePressure('KSFM')&&!falsePressure('PAOR'));
+  const {screen}=require('../regional-extremes.js'),t=Date.parse('2026-12-20T18:00Z'),row=slp=>[{at:t,temp:10,slp}];
+  const stations=['PACE','PFYU'].map((id,i)=>({id,lat:65.5+i,lon:-145})),out=screen(stations,new Map([['PACE',row(968)],['PFYU',row(985)]]));
+  assert.ok(Number.isNaN(out.rows.get('PACE')[0].slp)&&out.rows.get('PACE')[0].temp===10&&out.rows.get('PFYU')[0].slp===985,'leaderboards');
+}
+{ // Sanford's gauge
+  const rain=(date,p)=>{const y=+date.slice(0,4),g=createGrid(y,y,0,'KSFM'),h=dayIndex(g,y,+date.slice(5,7)-1,+date.slice(8))*24+9;g.T.fill(50,h-3,h+3);g.P[h]=p;g.P[h-1]=.02;g.wxs[h]='RA';finalize(g);qcGrid(g);return g.P[h]};
+  for(const [d,p] of [['2002-04-28',1],['2004-11-24',4],['2017-04-01',4.1],['2003-03-27',3.79],['2005-10-05',1],['2019-04-15',0],['2000-12-17',0]])assert.ok(Number.isNaN(rain(d,p)),d);
+  for(const [d,p] of [['2002-09-16',.43],['2005-10-05',.2],['2017-04-26',.1],['2021-07-09',1]])assert.ok(Math.abs(rain(d,p)-p)<1e-6,d);
+  assert.ok(falseRain('KSFM','2019-04-15')&&!falseRain('KSFM','2019-10-15')&&!falseRain('KPSM','2019-04-15'));
+}
+console.log('PASS: false readings at Boston, the South Pole, Alaska and Sanford, and Alaska pressure limits.');
