@@ -1,4 +1,5 @@
-"""Build from years/YYYY.parquet, public/stations.parquet and Station Climate data/KPSM/daily.csv as pease.csv."""
+"""Build from years/YYYY.parquet, public/stations.parquet and Station Climate data/KPSM/daily.csv.gz, unzipped, as pease.csv.
+Run it together with rank.py in climate-data, which uses the same inputs."""
 import json,gzip,duckdb,pathlib
 P=pathlib.Path
 db=duckdb.connect(config={'threads':3,'memory_limit':'2500MB'})
