@@ -528,7 +528,6 @@ body.has-report main { max-width: 1500px; }
 .home .hn h2 { margin:0; font:700 clamp(23px,3.4vw,32px)/1.18 var(--ui); letter-spacing:-.01em; } .hn h2 a { color:var(--ink); text-decoration:none; } .hn h2 a:hover { text-decoration:underline; }
 .hn-more { list-style:none; margin:12px 0 0; padding:0; border-top:1px solid var(--soft); font-size:14.5px; } .hn-more li { padding:7px 0 0; } .hn-more span { color:var(--muted); margin-right:6px; }
 .doors { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:20px 0 8px; } .doors > div { display:flex; flex-direction:column; } .doors > div > a { padding:5px 14px; font-size:14px; } .doors > div > a.door { background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:12px 14px; margin-bottom:6px; color:var(--ink); text-decoration:none; } .door:hover { border-color:#9fb1b5; box-shadow:0 4px 16px rgba(23,35,43,.12); } .door b { display:block; font-size:18px; color:var(--accent-ink); } .door span { font-size:13px; color:var(--muted); }
-.hmore { margin-top:8px; } .hmore > summary { cursor:pointer; color:var(--blue); padding:8px 2px; font-size:14px; }
 .home-sub { font: 17px/1.55 var(--text); max-width: 62ch; margin: 0 0 20px; color: #2b3a42; }
 .hsearch { display: flex; gap: 8px; max-width: 720px; }
 #hq { flex: 1; min-width: 0; height: 48px; font-size: 16px; padding: 0 14px; border: 1px solid #9fb1b5; border-radius: 10px; background: var(--surface); box-shadow: 0 2px 10px rgba(23,35,43,.06); }
@@ -708,7 +707,7 @@ body.has-report main { max-width: 1500px; }
 .live-card-values{display:flex;gap:7px;justify-content:space-between;align-items:center;font-size:.8rem;line-height:1.25;margin-top:3px}
 .live-card-values strong{font-size:1.25rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .home-station-plot{position:relative;min-height:90px;padding-bottom:14px}.home-station-plot .station-model{position:static;display:block;margin:0 auto;width:94px;height:86px}.home-station-plot .home-ob-time{position:absolute;right:0;bottom:0;color:var(--muted,#677687);font-size:.73rem;text-align:right}.home-station-plot>.home-plot-pct{position:absolute;left:0;bottom:0;color:var(--muted,#677687);font-size:.73rem}
-.live-card small{line-height:1.25;min-height:0}#homeLists .live-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.h2-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}#homeLists .h2-all{font-weight:400;font-size:14px;letter-spacing:0;text-transform:none}.h2-all a+a{margin-left:16px}.hc-p{position:relative}.scard .hc-id{position:absolute;left:0;bottom:0;font-size:.73rem;color:var(--muted)}.live-card .hc-wx{min-height:90px;font-size:.8rem;color:var(--muted)}.live-card .hc-f{color:var(--ink);margin-top:6px}.hmore .scards{margin-top:6px}
+.live-card small{line-height:1.25;min-height:0}#homeLists .live-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.h2-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}#homeLists .h2-all{font-weight:400;font-size:14px;letter-spacing:0;text-transform:none}.h2-all a+a{margin-left:16px}.hc-p{position:relative}.scard .hc-id{position:absolute;left:0;bottom:0;font-size:.73rem;color:var(--muted)}.live-card .hc-wx{min-height:90px;font-size:.8rem;color:var(--muted)}.live-card .hc-f{color:var(--ink);margin-top:6px}
 [data-home-wx]{font-size:.8rem;color:var(--muted)}
 .live-card .scard-x{width:28px;height:28px;right:2px;top:2px}
 .now-jumps,.now-meta{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
@@ -11516,7 +11515,7 @@ const UI = (() => {
       return `<div class="scard live-card"><a href="${openLink(id)}"><div class="live-card-head"><b>${C.esc(stnLabel(id)||id)}</b></div><div class="hc-p"><div class="hc-wx" data-home-wx="${C.esc(id)}">Loading current weather…</div><span class="hc-id">${C.esc(id)}</span></div>${x?`<small class="hc-f">${C.esc(x.label)}: ${C.esc((x.brief||x.head).replace(/^./,(c)=>c.toLowerCase()))}</small>`:''}${n&&(sv?.[id]||!x)?`<small>${C.esc(n)}</small>`:''}</a>${mine?`<button type="button" class="scard-x" data-unfav="${C.esc(id)}" aria-label="Remove ${C.esc(id)} from My stations">×</button>`:''}</div>`;};
     const cards=(ids,mine)=>`<div class="scards live-grid">${ids.map((id)=>card(id,mine)).join('')}</div>`;
     drawLead(lead,news[lead]);
-    const mine=f.filter((id)=>id!==lead),rec=recents().filter((id)=>!f.includes(id)&&id!==lead).slice(0,5);
+    const mine=f.filter((id)=>id!==lead),rec=recents().filter((id)=>!f.includes(id)&&id!==lead);
     const rest=Object.keys(rs).filter((id)=>rs[id]?.years?.length&&id!==lead&&!f.includes(id)&&!rec.includes(id)).sort((a,b)=>(news[b]?.[0]?.score||0)-(news[a]?.[0]?.score||0));
     let h='';
     const views=savedViews();
@@ -11525,26 +11524,26 @@ const UI = (() => {
       <button type="button" class="scard-x" data-remove-view="${C.esc(v.href)}" aria-label="Unpin ${C.esc(v.label)}">×</button></div>`).join('')}</div>`;
     if(mine.length)h+=`<h2>My stations</h2>${cards(mine,true)}`;
     if(rec.length)h+=`<h2>Recently opened</h2>${cards(rec)}`;
-    if(rest.length)h+=`<h2 class="h2-row">Around the archive <span class="h2-all"><a href="country/">U.S. cities</a></span></h2>${cards(rest.slice(0,6))}${rest.length>6?`<details class="hmore" id="homeMore"${$('#homeMore')?.open?' open':''}><summary>${rest.length-6} more stations</summary>${cards(rest.slice(6))}</details>`:''}`;
+    if(rest.length)h+=`<h2 class="h2-row">Around the archive <span class="h2-all"><a href="country/">U.S. cities</a></span></h2>${cards(rest)}`;
     if (Svc.present) h += `<p class="pnote">The Station Climate service is running on this PC. It downloads the whole record of every station in My stations, keeps it on disk and refreshes it each day, so those stations open at once.</p>`;
     $('#homeSearchHint').textContent=f.length?'Try Durham, NH or KPSM.':'Try Durham, NH or KPSM. Save a station and it leads this page.';
     $('#homeArchive').innerHTML='Observations prepared by the <a href="https://github.com/dsmichaud/climate" target="_blank" rel="noopener">Station Climate archive build</a>' +
       (repo?.updated ? '; archive published <time datetime="' + C.esc(repo.updated) + '">' + C.esc(repo.updated.replace('T', ' ').replace(/Z$/, ' UTC')) + '</time>' : '; archive status currently unavailable') +
       '. Other stations load from the original data providers as needed.';
     const container=$('#homeLists');container.innerHTML=h;
-    fillWeather([...$('#welcome').querySelectorAll('[data-home-wx]')].filter((el)=>!el.closest('details:not([open])')),rs);
-    $('#homeMore')?.addEventListener('toggle',(e)=>{if(e.target.open)fillWeather([...e.target.querySelectorAll('[data-home-wx]')].filter((el)=>!el.querySelector('.home-station-plot')),rs);});
+    fillWeather([...$('#welcome').querySelectorAll('[data-home-wx]')],rs);
   }
-  /** Current reports for the lead, and the cards, one request per state network. */
+  /** Current reports for the lead and the cards. One request per state network, four at a time in page order, so a slow state holds up only its own cards. */
   function fillWeather(slots,rs){
-    if(!slots.length)return;
     const bases=[...new Set(slots.map(el=>el.dataset.homeWx))].map(id=>{
       const known=Data.Stations.get(id); if(known?.net)return known;
       const candidate=Data.classifyId(id),meta={...rs[id],...known,...candidate,id};
       return {...meta,sid:known?.sid||candidate.iemId||id,net:Data.netOf(meta)};
     });
-    StationLive.currents(bases,Data.getText).then(({rows,failed})=>{
-      for(const el of slots){
+    const groups=[...new Set(bases.map((b)=>b.net))].map((net)=>bases.filter((b)=>b.net===net));
+    const fill=(group)=>{const ids=new Set(group.map((b)=>b.id)),own=slots.filter((el)=>ids.has(el.dataset.homeWx));
+    return StationLive.currents(group,Data.getText).then(({rows,failed})=>{
+      for(const el of own){
         if(!el.isConnected||$('#welcome').hidden)continue;
         const id=el.dataset.homeWx,obs=StationLive.latest(rows.get(id));
         if(!obs){el.textContent=failed.has(id)?'Weather feed unavailable':'No recent report';continue;}
@@ -11552,7 +11551,9 @@ const UI = (() => {
         const detail=[C.fT(obs.temp), 'dew point '+C.fT(obs.dew), Number.isFinite(obs.gust)?'gust '+C.fS(obs.gust,0):'',Number.isFinite(obs.slp)?'sea-level pressure '+obs.slp.toFixed(1)+' mb':''].filter(Boolean).join(', ');
         el.innerHTML=`<div class="home-station-plot" role="img" aria-label="${C.esc(detail+' at '+stamp)}">${StationModel.model(obs,'',C.cT)}<span class="home-ob-time">${C.esc(stamp)}</span></div>`;
       }
-    }).catch(()=>{slots.forEach(e=>{if(e.isConnected)e.textContent='Weather feed unavailable';});});
+    }).catch(()=>{own.forEach(e=>{if(e.isConnected)e.textContent='Weather feed unavailable';});});};
+    const work=async()=>{while(groups.length&&slots.some((el)=>el.isConnected))await fill(groups.shift());};
+    for(let i=0;i<4;i++)work();
   }
   const newsFmt={t:(v,dec)=>(dec?C.fMeanT(v):C.fT(v)),diff:(v)=>`${C.cdT(v).toFixed(1)}°`,p:(v)=>C.fP(v,2),snow:(v)=>C.fP(v,1)};
   let homeFinds=null;

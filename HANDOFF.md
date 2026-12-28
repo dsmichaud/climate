@@ -12,6 +12,10 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Every station on the home page
+
+Built 2026-12-28 at the user's request. The home page shows every recently opened station (up to eight) and every archive station, with current weather, as it opens. The "more stations" fold is gone. Weather is filled in state by state, four requests at a time, so a slow state holds up only its own cards. Next action: none planned.
+
 ## One set of quality rules
 
 Built 2026-12-28. The hourly grid and quality rules are in `quality.js` only, used by the station pages and the nightly build. The two copies had drifted: the nightly one lacked the lone wind spike and dead gauge rules, so Events, Hourly climate, Comfort and Coast now leave out 81 false winds at 12 stations and Pease's 1999 hourly rain. Station pages are unchanged. Differences, evidence and how to change a rule are in [quality.md](quality.md). Next action: after the merge, check that Pease's 2010-05-04 wind is gone from the live Events files.

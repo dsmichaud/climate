@@ -42,7 +42,9 @@ const warm=(b,from,days,v)=>{for(let i=0;i<days;i++){b.fields.hi.data[from-base+
   for(const href of ['#/national','rankings/','?hourly=KPSM','comfort/','stories/','coast/','seasons/','events/','forecast-history/','digest/','then/'])assert.equal(home.split('href="'+href+'"').length,2,href);
   // saved, recent and archive stations all use the card with a station plot
   const draw=page.slice(page.indexOf('  function drawHome('),page.indexOf('  function fillWeather('));
-  for(const use of ['cards(mine,true)','cards(rec)','cards(rest.slice(0,6))','cards(rest.slice(6))'])assert.ok(draw.includes(use),use);
+  for(const use of ['cards(mine,true)','cards(rec)','cards(rest)'])assert.ok(draw.includes(use),use);
+  // every station shows its weather on opening: nothing is folded away or left out
+  assert.doesNotMatch(draw,/<details|\.slice\(0,|homeMore/);
   const card=draw.slice(draw.indexOf('const card='),draw.indexOf('const cards='));assert.equal(card.split('data-home-wx').length,2);
   assert.doesNotMatch(page,/data-brief|hrows/);
   for(const id of ['homeCompare','homeNews','homeLists','hq','hres','nearBtn'])assert.equal(home.split('id="'+id+'"').length,2,id);
