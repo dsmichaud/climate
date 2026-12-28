@@ -203,7 +203,7 @@ Dan asked on 2026-12-28 for WMO stations from the worldwide leaderboard to look 
 - **Precipitation.** Only one-hour amounts enter the hourly record. Longer SYNOP totals are not used, so a station without GHCN-Daily values shows no precipitation.
 - **Too few reports.** Stations with fewer than a year of usable days (Punalur, 43354, sends two reports a day) show their latest reports and the reason.
 - `wmo/parquet.js` is hyparquet 1.35.3 (MIT), used because GHCNh's text files are about 20 times larger.
-- Not built: keeping the feed's own reports to close the gap after August 2025.
+- **Saved reports.** For stations without a current GHCNh file, `synop/save.py` in climate-data adds the reports from the feed to its `synop-saved-v1` branch every 8 hours, from December 2026. `reports()` reads one file a month for the station's WMO block. They are not part of this site's published files. August 2025 to December 2026 stays missing, and `gap()` keeps naming it. If a station leaves or joins GHCNh, update `synop/gap-stations.txt` there too.
 - Tests: `tests/test-wmo-history.cjs`, plus a browser pass over 40 pages at each of three stations.
 
 ## How unusual is this?, one station line, one phone menu

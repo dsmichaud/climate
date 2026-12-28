@@ -47,13 +47,20 @@ const isd=['"STATION","DATE","REPORT_TYPE","WND","VIS","TMP","DEW","SLP","AA1","
   close(g.T[14*24+1],-54.58);assert.equal(g.D[14*24+1],290);close(g.SLP[14*24+1],1030.9);
   assert.match(W.toCsv('1',[{...W.decodeFeed([[0,1]])[0],raw:'a,b'}],'x',()=>0,true),/,a b$/);
 }
-{ // a gap before the live reports is named; too few reports a day is not a climate record
-  const nDays=400,g={nDays,y0:2024,T:new Float64Array(nDays*24).fill(NaN),routinePresent:new Uint8Array(nDays*24)};
-  const put=(d,hs)=>hs.forEach(h=>{g.T[d*24+h]=50;g.routinePresent[d*24+h]=1});
-  for(let d=0;d<300;d++)put(d,[0,6,12,18]);put(399,[0]);
-  assert.deepEqual(W.gap(g),{from:300,to:398});assert.equal(W.enough(g),false);
-  for(let d=300;d<400;d++)put(d,[0,6,12,18]);
-  assert.equal(W.gap(g),null);assert.equal(W.enough(g),true);
+{ // the gap since August 2025 is named, and stays named as saved reports build up; too few reports a day is not a climate record
+  const make=y0=>{const t0=Date.UTC(y0,0,1)/864e5,nDays=Date.UTC(2027,0,1)/864e5-t0;
+    const g={nDays,y0,t0,T:new Float64Array(nDays*24).fill(NaN),routinePresent:new Uint8Array(nDays*24)};
+    return {g,put(a,b,hs=[0,6,12,18]){for(let d=Date.parse(a)/864e5-t0;d<=Date.parse(b)/864e5-t0;d++)hs.forEach(h=>{g.T[d*24+h]=50;g.routinePresent[d*24+h]=1})}}};
+  const named=g=>{const x=W.gap(g);return x&&[x.from,x.to].map(d=>new Date((g.t0+d)*864e5).toISOString().slice(0,10))};
+  const {g,put}=make(2025);
+  put('2025-03-01','2025-08-24');assert.equal(named(g),null,'reports have not resumed');
+  put('2026-12-28','2026-12-28');assert.deepEqual(named(g),['2025-08-25','2026-12-27']);assert.equal(W.enough(g),false);
+  put('2026-10-01','2026-12-27');assert.deepEqual(named(g),['2025-08-25','2026-09-30']);
+  put('2025-08-25','2026-09-30');assert.equal(named(g),null,'a gap before August 2025 is not this one');assert.equal(W.enough(g),true);
+}
+{ // saved reports: one file a month, none before saving began
+  assert.deepEqual(W.savedMonths(Date.UTC(2024,0,1),Date.UTC(2025,0,1)),[]);
+  if(Date.now()>=Date.UTC(2026,11,1))assert.equal(W.savedMonths(Date.UTC(2024,0,1),Date.now())[0],'2026-12');
 }
 for(const f of ['wmo-history.js','wmo/stations.json','wmo/parquet.js','wmo/LICENSE'])assert.ok(fs.readFileSync(path.join(root,'refresh.py'),'utf8').includes("'"+f+"'"),f+' is published');
 console.log('PASS: WMO station list, NOAA and SYNOP reports, local time, gaps and thin records.');
