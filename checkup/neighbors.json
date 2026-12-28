@@ -1,0 +1,185 @@
+{
+"K1P1":[
+  {"id":"KVSF","name":"Springfield, VT","miles":49},
+  {"id":"KHIE","name":"Whitefield, NH","miles":42},
+  {"id":"KIZG","name":"Fryeburg, ME","miles":43},
+  {"id":"KLEB","name":"Lebanon, NH","miles":29},
+  {"id":"KBML","name":"Berlin, NH","miles":62},
+  {"id":"KMPV","name":"Montpelier, VT","miles":50},
+  {"id":"KMVL","name":"Morrisville, VT","miles":67},
+  {"id":"KCON","name":"Concord, NH","miles":42}
+],
+"KALB":[
+  {"id":"KDDH","name":"Bennington, VT","miles":30},
+  {"id":"KPSF","name":"Pittsfield, MA","miles":34},
+  {"id":"KAQW","name":"North Adams, MA","miles":32},
+  {"id":"KSYR","name":"Syracuse, NY","miles":119},
+  {"id":"KBAF","name":"Westfield, MA","miles":69},
+  {"id":"KBDL","name":"Hartford Bradley, CT","miles":80},
+  {"id":"KRME","name":"Rome, NY","miles":87},
+  {"id":"KORE","name":"Orange, MA","miles":78}
+],
+"KBOI":[
+  {"id":"KMUO","name":"Mountain Home, ID","miles":40},
+  {"id":"KJER","name":"Jerome, ID","miles":107},
+  {"id":"KONO","name":"Ontario, OR","miles":49},
+  {"id":"KTWF","name":"Twin Falls, ID","miles":117},
+  {"id":"KREO","name":"Rome, OR","miles":106}
+],
+"KBOS":[
+  {"id":"KBVY","name":"Beverly, MA","miles":16},
+  {"id":"KPVD","name":"Providence, RI","miles":49},
+  {"id":"KPWM","name":"Portland, ME","miles":95},
+  {"id":"KBED","name":"Bedford, MA","miles":16},
+  {"id":"KUUU","name":"Newport, RI","miles":59},
+  {"id":"KHVN","name":"New Haven, CT","miles":123},
+  {"id":"KEWB","name":"New Bedford, MA","miles":47},
+  {"id":"KPYM","name":"Plymouth, MA","miles":34}
+],
+"KBTV":[
+  {"id":"KRUT","name":"Rutland, VT","miles":65},
+  {"id":"KPBG","name":"Plattsburgh, NY","miles":19},
+  {"id":"KMPV","name":"Montpelier, VT","miles":34},
+  {"id":"KMVL","name":"Morrisville, VT","miles":27},
+  {"id":"KLEB","name":"Lebanon, NH","miles":72},
+  {"id":"KMSS","name":"Massena, NY","miles":89},
+  {"id":"KGFL","name":"Glens Falls, NY","miles":81},
+  {"id":"KSLK","name":"Saranac Lake, NY","miles":52}
+],
+"KBVY":[
+  {"id":"KLWM","name":"Lawrence, MA","miles":14},
+  {"id":"KPVD","name":"Providence, RI","miles":65},
+  {"id":"KPWM","name":"Portland, ME","miles":79},
+  {"id":"KMHT","name":"Manchester, NH","miles":36},
+  {"id":"KBED","name":"Bedford, MA","miles":21},
+  {"id":"KBOS","name":"Boston, MA","miles":16},
+  {"id":"KSFM","name":"Sanford, ME","miles":57},
+  {"id":"KDAW","name":"Rochester, NH","miles":48}
+],
+"KCON":[
+  {"id":"KMHT","name":"Manchester, NH","miles":19},
+  {"id":"KVSF","name":"Springfield, VT","miles":52},
+  {"id":"KDAW","name":"Rochester, NH","miles":30},
+  {"id":"KORE","name":"Orange, MA","miles":59},
+  {"id":"KAFN","name":"Jaffrey, NH","miles":37},
+  {"id":"KIZG","name":"Fryeburg, ME","miles":61},
+  {"id":"KLEB","name":"Lebanon, NH","miles":50},
+  {"id":"KBAF","name":"Westfield, MA","miles":95}
+],
+"KDAW":[
+  {"id":"KMHT","name":"Manchester, NH","miles":35},
+  {"id":"KCON","name":"Concord, NH","miles":30},
+  {"id":"KIZG","name":"Fryeburg, ME","miles":49},
+  {"id":"KSFM","name":"Sanford, ME","miles":13},
+  {"id":"KGYX","name":"Gray, ME","miles":54},
+  {"id":"KAUG","name":"Augusta, ME","miles":91},
+  {"id":"KAFN","name":"Jaffrey, NH","miles":63},
+  {"id":"KFIT","name":"Fitchburg, MA","miles":65}
+],
+"KDEN":[
+  {"id":"KAPA","name":"Centennial, CO","miles":22},
+  {"id":"KFNL","name":"Loveland, CO","miles":46},
+  {"id":"KBDU","name":"Boulder, CO","miles":32},
+  {"id":"KCYS","name":"Cheyenne, WY","miles":91},
+  {"id":"KFCL","name":"Fort Collins, CO","miles":55},
+  {"id":"KMNH","name":"Monument, CO","miles":44},
+  {"id":"KAKO","name":"Akron, CO","miles":80},
+  {"id":"KGXY","name":"Greeley, CO","miles":41}
+],
+"KGSP":[
+  {"id":"KGMU","name":"Greenville Downtown, SC","miles":9},
+  {"id":"KAND","name":"Anderson, SC","miles":40},
+  {"id":"KCEU","name":"Clemson, SC","miles":41},
+  {"id":"KHKY","name":"Hickory, NC","miles":74},
+  {"id":"KGRD","name":"Greenwood, SC","miles":45},
+  {"id":"KCLT","name":"Charlotte, NC","miles":74},
+  {"id":"KUZA","name":"Rock Hill, SC","miles":66},
+  {"id":"KGVL","name":"Gainesville, GA","miles":102}
+],
+"KLEB":[
+  {"id":"KVSF","name":"Springfield, VT","miles":22},
+  {"id":"KCON","name":"Concord, NH","miles":50},
+  {"id":"KRUT","name":"Rutland, VT","miles":33},
+  {"id":"KGFL","name":"Glens Falls, NY","miles":68},
+  {"id":"KMVL","name":"Morrisville, VT","miles":64},
+  {"id":"KMPV","name":"Montpelier, VT","miles":42},
+  {"id":"KHIE","name":"Whitefield, NH","miles":63},
+  {"id":"KORE","name":"Orange, MA","miles":73}
+],
+"KMDW":[
+  {"id":"KPWK","name":"Chicago Executive, IL","miles":24},
+  {"id":"KLOT","name":"Romeoville, IL","miles":21},
+  {"id":"KORD","name":"Chicago O'Hare, IL","miles":15},
+  {"id":"KRAC","name":"Racine, WI","miles":67},
+  {"id":"KUGN","name":"Waukegan, IL","miles":45},
+  {"id":"KDPA","name":"West Chicago, IL","miles":27},
+  {"id":"KIWX","name":"North Webster, IN","miles":110},
+  {"id":"KSBN","name":"South Bend, IN","miles":74}
+],
+"KMHT":[
+  {"id":"KCON","name":"Concord, NH","miles":19},
+  {"id":"KDAW","name":"Rochester, NH","miles":35},
+  {"id":"KLWM","name":"Lawrence, MA","miles":22},
+  {"id":"KFIT","name":"Fitchburg, MA","miles":31},
+  {"id":"KBAF","name":"Westfield, MA","miles":84},
+  {"id":"KSFM","name":"Sanford, ME","miles":49},
+  {"id":"KBVY","name":"Beverly, MA","miles":36},
+  {"id":"KAFN","name":"Jaffrey, NH","miles":30}
+],
+"KMIA":[
+  {"id":"KOPF","name":"Opa-locka, FL","miles":9},
+  {"id":"KFLL","name":"Fort Lauderdale, FL","miles":22},
+  {"id":"KPMP","name":"Pompano Beach, FL","miles":34},
+  {"id":"KTMB","name":"Miami Kendall, FL","miles":13},
+  {"id":"KDJT","name":"West Palm Beach, FL","miles":63},
+  {"id":"KHWO","name":"Hollywood, FL","miles":15},
+  {"id":"KFXE","name":"Fort Lauderdale Executive, FL","miles":30},
+  {"id":"KEYW","name":"Key West, FL","miles":124}
+],
+"KMLB":[
+  {"id":"KOCF","name":"Ocala, FL","miles":122},
+  {"id":"KVRB","name":"Vero Beach, FL","miles":34},
+  {"id":"KFPR","name":"Fort Pierce, FL","miles":44},
+  {"id":"KLAL","name":"Lakeland, FL","miles":87},
+  {"id":"KDAB","name":"Daytona Beach, FL","miles":79},
+  {"id":"KSFB","name":"Sanford, FL","miles":60},
+  {"id":"KORL","name":"Orlando Executive, FL","miles":53},
+  {"id":"KGIF","name":"Winter Haven, FL","miles":68}
+],
+"KPHX":[
+  {"id":"KSDL","name":"Scottsdale, AZ","miles":14},
+  {"id":"KFFZ","name":"Mesa, AZ","miles":16},
+  {"id":"KDVT","name":"Deer Valley, AZ","miles":18},
+  {"id":"KTUS","name":"Tucson, AZ","miles":108}
+],
+"KPSM":[
+  {"id":"KBVY","name":"Beverly, MA","miles":35},
+  {"id":"KPWM","name":"Portland, ME","miles":46},
+  {"id":"KDAW","name":"Rochester, NH","miles":15},
+  {"id":"KGYX","name":"Gray, ME","miles":63},
+  {"id":"KMHT","name":"Manchester, NH","miles":33},
+  {"id":"KLWM","name":"Lawrence, MA","miles":30},
+  {"id":"KSFM","name":"Sanford, ME","miles":22},
+  {"id":"KCON","name":"Concord, NH","miles":36}
+],
+"KPWM":[
+  {"id":"KGYX","name":"Gray, ME","miles":17},
+  {"id":"KAUG","name":"Augusta, ME","miles":53},
+  {"id":"KBVY","name":"Beverly, MA","miles":79},
+  {"id":"KSFM","name":"Sanford, ME","miles":27},
+  {"id":"KIWI","name":"Wiscasset, ME","miles":37},
+  {"id":"KCON","name":"Concord, NH","miles":67},
+  {"id":"KDAW","name":"Rochester, NH","miles":40},
+  {"id":"KIZG","name":"Fryeburg, ME","miles":40}
+],
+"KSFM":[
+  {"id":"KCON","name":"Concord, NH","miles":42},
+  {"id":"KDAW","name":"Rochester, NH","miles":13},
+  {"id":"KPWM","name":"Portland, ME","miles":27},
+  {"id":"KIZG","name":"Fryeburg, ME","miles":42},
+  {"id":"KMHT","name":"Manchester, NH","miles":49},
+  {"id":"KGYX","name":"Gray, ME","miles":41},
+  {"id":"KFIT","name":"Fitchburg, MA","miles":79},
+  {"id":"KBVY","name":"Beverly, MA","miles":57}
+]
+}

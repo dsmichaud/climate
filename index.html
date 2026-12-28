@@ -838,6 +838,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./station-history.js?v=2"></script>
 <script src="./station-time-compare.js?v=1"></script>
 <script src="./snow/snow.js?v=1"></script>
+<script src="./checkup/notes.js?v=1"></script>
 </head>
 <body>
 <header class="bar">
@@ -7873,7 +7874,7 @@ const Pages = (() => {
         g.cli&&Number.isFinite(g.cli.snow[d])?['Snowfall',C.fP(g.cli.snow[d],1),score('snow')]:SnowHistory.has(meta.id)&&['Snowfall',`<span data-snowfall="${OfficialCalendar.date(y,m,dd)}">–</span>`,''],
         ['Average wind', C.fS(D.Wavg[d]), `peak gust ${C.fS(X2.gust[d], 0)}`], ['Dew point', C.fT(D.Tdavg[d]), isNaN(D.Tdavg[d]) ? '' : C.DEW_CATS[C.dewCat(D.Tdavg[d])].key],
         isFinite(D.HImax[d]) ? ['Max heat index', C.fT(D.HImax[d]), ''] : isFinite(D.WCmin[d]) ? ['Min wind chill', C.fT(D.WCmin[d]), ''] : null,
-        sr && ['Sun', `${C.fClock(sr.rise)} to ${C.fClock(sr.set)}`, `${C.fHM(sr.day)} of daylight`]]) + (isPast?'<div class="rankNote" data-rank-note></div>'+HistoryRanks.help:'')+'</div>';
+        sr && ['Sun', `${C.fClock(sr.rise)} to ${C.fClock(sr.set)}`, `${C.fHM(sr.day)} of daylight`]]) + (isPast?'<div class="rankNote" data-rank-note></div><p class="rankNote" data-station-note="'+OfficialCalendar.date(y,m,dd)+'" hidden></p>'+HistoryRanks.help:'')+'</div>';
     ui.state.oneMin = null;
     const hrs = Array.from({ length: 24 }, (_, k) => k);
     let dayGrid=g, additions=new Map();
@@ -8691,7 +8692,7 @@ const Pages = (() => {
       <table class="periodTable"><thead><tr><th>Measure</th><th>Observed</th><th>Normal</th><th>Rank and percentile</th></tr></thead>
       <tbody>${rows.map(([label,v,n,k])=>`<tr><th scope="row">${label}</th><td>${v}</td><td>${n}</td><td data-rank="${k}">…</td></tr>`).join('')}${!Number.isFinite(sTot)&&days.length&&SnowHistory.has(meta.id)?`<tr data-snowfall="${dateKey(days[0])}|${dateKey(days.at(-1))}" hidden></tr>`:''}</tbody>
       <tbody class="peaks">${extremes.map(([label,v,when])=>`<tr><th scope="row">${label}</th><td>${v}</td><td colspan="2">${when}</td></tr>`).join('')}</tbody></table>
-      <div class="rankNote" data-rank-note></div>${HistoryRanks.help}</section>`
+      <div class="rankNote" data-rank-note></div>${days.length?`<p class="rankNote" data-station-note="${dateKey(days[0])}|${dateKey(days.at(-1))}" hidden></p>`:''}${HistoryRanks.help}</section>`
       + (st.view === 'year' ? periodNote(R, Date.UTC(MODES[st.mode].m ? st.year - 1 : st.year, MODES[st.mode].m, 1), Date.UTC(MODES[st.mode].m ? st.year : st.year + 1, MODES[st.mode].m, 1) - 864e5, st.mode === 'calendar' ? 'year' : st.mode === 'water' ? 'water year' : 'snow season')
         : st.view === 'month' ? periodNote(R, Date.UTC(st.year, st.month, 1), Date.UTC(st.year, st.month + 1, 1) - 864e5, 'month') : '')
       + (recs.length ? `<details class="historyMore"><summary>Daily records set or tied · ${recs.length}</summary>${table(['Date', 'Record', 'Value', 'Previous record', 'Margin'], recs.map((r) => {
@@ -10956,7 +10957,7 @@ const UI = (() => {
       ${grp('Region', active === 'region', `<a href="${link('region')}"${active === 'region' && !ev && !archiveActive ? ' class="on" aria-current="page"' : ''}>Climate averages</a><a href="${contextLink('region',state.contextDate || OfficialCalendar.date(g.dayY[ld],g.dayM[ld],g.dayD[ld]))}"${active === 'region' && ev ? ' class="on" aria-current="page"' : ''} >A day or event</a><a href="${contextLink('archive')}"${archiveActive ? ' class="on" aria-current="page"' : ''}>NWS archive</a>`)}
       ${grp('Events', isEvents(active), `${EVENT_TABS.map(([k, t]) => L(k, t)).join('')}<a href="events/library.html">Famous storms</a>`)}
       ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
-      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Then and now</a>` : '') + (label === 'Records' && SnowHistory.has(m.id) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : ''))).join('')}
+      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Then and now</a>` : '') + (label === 'Records' && SnowHistory.has(m.id) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : '') + (label === 'Records' && m.loadStats?.repo ? `<a href="checkup/?station=${encodeURIComponent(m.id)}">Station check-up</a>` : ''))).join('')}
       <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a><a href="#/national">Weather leaderboard</a><a data-hourly="${C.esc(m.id)}" href="?hourly=${encodeURIComponent(m.id)}">Hourly climate</a></div>
       <div class="nvg"><a href="visitors/">Visitor map by country</a></div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
@@ -11066,7 +11067,7 @@ const UI = (() => {
       ['Storm replays','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
       ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
       ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
-      ['Famous storms','events/library.html'],['What stands out','digest/','Every station'],['Then and now','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station=KPSM','Portsmouth since 1954'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
+      ['Famous storms','events/library.html'],['What stands out','digest/','Every station'],['Then and now','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station=KPSM','Portsmouth since 1954'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
       ['analogs', 'Similar days'], ['find', 'Find days'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
@@ -11149,6 +11150,15 @@ const UI = (() => {
       } else { el.textContent = value; note(`measured at ${where}. ${all}`); }
     }
   }
+  /** A caution from the nightly check-up beside highs and lows from the time it covers. */
+  async function fillStationNotes(root) {
+    const spots = $$('[data-station-note]', root), id = state.meta?.id; if (!spots.length || !id || !state.meta.loadStats?.repo) return;
+    const book = await StationNotes.load();
+    for (const el of spots) {
+      const [from, to = from] = el.dataset.stationNote.split('|'), t = el.isConnected && StationNotes.html(book, id, { from, to, metric: C.fT(0).includes('C') });
+      if (t) { el.innerHTML = t; el.hidden = false; }
+    }
+  }
   function mountFigures(root) {
     if (state.observer) state.observer.disconnect();
     state.observer = new IntersectionObserver((entries) => {
@@ -11226,6 +11236,7 @@ const UI = (() => {
     linkHistory(rep,nav);
     mountFigures(rep);
     fillSnow(rep);
+    fillStationNotes(rep);
     if (secs) {
       const links = new Map($$('.toc a', rep).map((a) => [a.getAttribute('href').slice(1), a]));
       const tocObs = new IntersectionObserver((entries) => {
