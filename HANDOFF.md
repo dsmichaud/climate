@@ -12,6 +12,18 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Shared store of daily records and separate nightly steps
+
+Built 2026-12-28, ahead of the station check-up, snow for Portsmouth and the whole country, because all three need it. The user asked for tooling shared by several features to be built early. [nightly/README.md](nightly/README.md) is the guide for adding a feature.
+
+- **`nightly/records.cjs`** keeps full official daily histories (ACIS) for any U.S. station in the build cache. One full download, then the last 60 days each night, and the whole history again every four to six weeks. The last good copy stays when the source is down or a reply is empty or cut short. The store is not published.
+- **`nightly/run.cjs`** runs `nightly.cjs` in every feature folder in its own process. A failing step keeps its last good files. Results are in `data/nightly.json`. `refresh.py` publishes the page files of those folders without a line in `APP_FILES`.
+- **First user.** `record-index.cjs` now reads its 31 official series from the store instead of downloading them whole every night.
+- **Evidence.** With the same published station files, the old and new `record-index.cjs` wrote the same 117 files for all 19 stations, apart from build times and the order of stations in `headlines.json`. For all 30 stored series, a copy with its last 30 days cut off and 29 more altered, then updated, matched a full download exactly. 110 stations took 70 seconds and 8.1 MB at first, then 7 seconds.
+- **No feature steps yet**, so `data/nightly.json` lists none. A trial step for Portsmouth snow ran end to end locally and is not included.
+- Tests: `tests/test-daily-records.cjs`, `tests/test-nightly-steps.cjs`, `tests/test_feature_files.py`, and all existing test files.
+- Next action: after the merge, check that the build log says "Daily records: 30 up to date", that `data/nightly.json` exists, and that the second build asks for no whole histories except Plymouth's, which ACIS does not have.
+
 ## Then and now: ten-year averages at each station
 
 Merged as a621f58 on 2026-12-28 with the high and low fix below, and checked live the same day: all 19 stations, and Pease at phone size. Portland's chart and table were blank, because one stretch had enough years for NOAA's adjustment but too few for an average. `adjusted` in `then/engine.js` now gives nothing for such a stretch.

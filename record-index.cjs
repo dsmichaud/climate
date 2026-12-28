@@ -1,8 +1,9 @@
 // Run after the daily airport files are assembled. Only compact calendar
-// records go to Pages. Raw ACIS responses stay in the Actions cache.
+// records go to Pages. The full ACIS histories stay in the Actions cache (nightly/records.cjs).
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),z=require('node:zlib');
 const {reference,acisSeries,csvRows,summarize,selectedRows,selectSources,number}=require('./climate-check.js');
+const {Records}=require('./nightly/records.cjs');
 const {screen,blankRain}=require('./rain-screen.cjs'),temperatures=require('./temperature-screen.cjs');
 
 // NOAA fills gaps with the highest and lowest hourly reading (flag H) of a UTC day, so a cold evening lands on the next
@@ -14,10 +15,12 @@ function replaceSampled(ghcn,csv,iem){
   return n;
 }
 
-async function build(folder,cache,request=fetch){
+async function build(folder,cache,request=fetch,store=path.join(cache,'daily-records')){
   const stations=JSON.parse(fs.readFileSync(path.join(folder,'index.json'))).stations;
   fs.mkdirSync(cache,{recursive:true});
   const heads={},books=[],loaded=[];
+  const records=new Records(store,{request});
+  const fresh=new Set((await records.update(Object.keys(stations).flatMap(id=>[id,reference(id).area]).filter(Boolean))).fresh);
   async function load(id){
     const dir=path.join(folder,id),ref=reference(id),meta=stations[id].meta;
     const until=new Intl.DateTimeFormat('sv-SE',{timeZone:meta.tz||'UTC'}).format(new Date());
@@ -40,30 +43,14 @@ async function build(folder,cache,request=fetch){
       if(data)book.sources.ghcn=data;else delete book.sources.ghcn;
     }
     for(const sid of [id,ref.area].filter(Boolean)){
-      const file=path.join(cache,sid+'.json.gz');
-      const read=()=>JSON.parse(z.gunzipSync(fs.readFileSync(file)));
       try{
-        const fresh=fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<12*3600000;
-        let x;
-        if(fresh)x=read();
-        else{
-          const q=new URLSearchParams({sid,sdate:'por',edate:'por',elems:'maxt,mint,pcpn,snow',meta:'name,sids,ll'});
-          const r=await request('https://data.rcc-acis.org/StnData?'+q,{signal:AbortSignal.timeout(18000)});
-          if(!r.ok)throw Error('ACIS '+r.status);
-          x=await r.json();
-        }
-        const source=acisSeries(id,sid,x,until);
+        const x=records.read(sid);
+        if(!x)throw Error('No ACIS history');
+        const data=x.rows.map(r=>r.slice(0,5)),source=acisSeries(id,sid,{meta:{sids:x.sids},data},until);
         book.sources[source.code]=source;
-        rows[source.code]=selectedRows(x.data,sid);
-        if(!fresh)fs.writeFileSync(file,z.gzipSync(JSON.stringify(x)));
-      }catch(e){
-        try{
-          const x=read(),source=acisSeries(id,sid,x,until);
-          rows[source.code]=selectedRows(x.data,sid);
-          book.sources[source.code]=source;book.cached.push(sid);
-        }catch{book.missing.push(sid)}
-        console.warn(id,sid,e.message);
-      }
+        rows[source.code]=selectedRows(data,sid);
+        if(!fresh.has(sid))book.cached.push(sid);
+      }catch(e){book.missing.push(sid);console.warn(id,sid,e.message)}
     }
     const chosen=selectSources(book.sources,'auto');
     loaded.push({id,meta,book,rows,dir,until,rain:chosen.p?.code,temp:{hi:chosen.hi?.code,lo:chosen.lo?.code}});
@@ -120,5 +107,5 @@ async function build(folder,cache,request=fetch){
     }
   }catch(e){console.warn('Digest unavailable:',e.message)}
 }
-if(require.main===module)build(process.argv[2],process.argv[3]).catch(e=>{console.error(e);process.exitCode=1});
+if(require.main===module)build(process.argv[2],process.argv[3],fetch,process.argv[4]).catch(e=>{console.error(e);process.exitCode=1});
 module.exports=Object.assign(build,{replaceSampled});

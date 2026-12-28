@@ -8,7 +8,7 @@ This branch ports the interface from Station Climate v16 as published on Decembe
 
 The app is static and reads the existing public nightly archive at `https://dsmichaud.github.io/climate/data/`; other weather data come from the same upstream providers as in v16. No hosted Sites identity, credentials, private browser settings, or archive data are included. Browser-local settings do not transfer between the Sites and Pages domains. The nightly workflow and station list are unchanged. The older Windows installer is separate and not included here.
 
-**Preview this branch without deploying:** from the checkout run `python -m http.server 8765 --bind 127.0.0.1`, then open `http://127.0.0.1:8765/`. Use `python serve.py` if you need the existing local data relay. Run the regression tests with `node --test tests/*.cjs tests/*.mjs`.
+**Preview this branch without deploying:** from the checkout run `python -m http.server 8765 --bind 127.0.0.1`, then open `http://127.0.0.1:8765/`. Use `python serve.py` if you need the existing local data relay. Run the regression tests with `node --test tests/*.cjs tests/*.mjs`. To add a feature with its own nightly step, see [nightly/README.md](nightly/README.md).
 
 The documentation below describes the older 3.0 interface and Windows distribution; its screenshots or labels may not match v16.
 
