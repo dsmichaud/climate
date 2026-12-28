@@ -2,6 +2,7 @@
 // report 33 inches in a day (Pease, August 13, 2008) or 444 in a year (Sanford, 2002). Rain that no official station
 // nearby comes close to is blanked, never replaced.
 'use strict';
+const {falseRain}=require('./quality.js');
 const DAY=864e5,finite=Number.isFinite;
 const km=(a,b)=>{const r=Math.PI/180;return 6371*Math.hypot((a.lat-b.lat)*r,(a.lon-b.lon)*r*Math.cos(a.lat*r))};
 /** `rain` and each entry of `near` map a day (yyyy-mm-dd) to inches. Returns the days to blank. */
@@ -29,7 +30,10 @@ function screen(loaded,number,log=console.log){
     if(s.rain!=='iem'||!s.rows.iem)continue;
     const near=official.filter(o=>o.id!==s.id&&km(s.meta,o.meta)<130).map(o=>o.rain);
     // number() already refuses 30 inches or more, so read those as reported to blank them too.
-    const raw=new Map(s.rows.iem.map(r=>[r[0],parseFloat(r[3])]).filter(r=>finite(r[1])&&r[1]>=0)),bad=badRain(raw,near);
+    const raw=new Map(s.rows.iem.map(r=>[r[0],parseFloat(r[3])]).filter(r=>finite(r[1])&&r[1]>=0)),bad=new Set();
+    // Hours known to be false (quality.js) make the day's total false. The rest is judged without them.
+    for(const d of raw.keys())if(falseRain(s.id,d)){bad.add(d);raw.delete(d)}
+    for(const d of badRain(raw,near))bad.add(d);
     if(!bad.size)continue;
     for(const r of s.rows.iem)if(bad.has(r[0]))r[3]='None';
     out.set(s.id,bad);log(s.id,'rain blanked on',bad.size,'days');

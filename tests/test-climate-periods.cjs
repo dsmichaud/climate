@@ -3,12 +3,12 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const {sources,reference,matchesIdentity,index,coverage,selectedRows,result}=require('../climate-check.js');
+const {parts,join,sources,reference,matchesIdentity,index,coverage,selectedRows,result}=require('../climate-check.js');
 const airports=read('stations.txt').split(/\r?\n/).filter(s=>/^K/.test(s)).map(line=>line.split(/\s/)[0]);
 for(const id of airports)assert.ok(reference(id).ghcn,id);
 assert.equal(reference('KPSM').start,null);
 assert.equal(reference('KCON').start,1868);
-assert.equal(reference('KMDW').area,null);
+assert.equal(reference('KMDW').area,'MDW3SW');
 assert.equal(reference('KCON').area,'CONthr');
 assert.equal(matchesIdentity({sids:['KCON 5','USW00014745 6']},'KCON'),true);
 assert.equal(matchesIdentity({sids:['KCON 5','USW00004743 6']},'KCON'),false);
@@ -27,6 +27,13 @@ assert.equal(day('snow').full,9);
 assert.equal(day('snow').comparison,'No reading');
 assert.equal(result(index(rows),'2026-04-01','hi').full,84);
 assert.equal(result(index([['2024-02-29','32','15','T','0']]),'2024-02-29','p').record,false);
+{ // Midway: the airport, then 3SW from September 1980 through 2011, then the airport, with gaps filled from the other
+  const airport=[['1980-08-31','85','63','1.55','0.0'],['1980-09-01','81','66','1.02','M'],['1997-06-01','70','50','M','M'],['2012-01-01','44','30','0.02','M']];
+  const observer=[['1980-09-01','80','M','1.00','0.0'],['1983-12-23','-3','-17','T','T'],['1997-06-01','71','51','0.10','0.0'],['2012-01-01','43','29','0.05','T']];
+  assert.deepEqual(join('MDW3SW',[airport,observer]),[['1980-08-31','85','63','1.55','0.0'],['1980-09-01','80','66','1.00','0.0'],
+    ['1983-12-23','-3','-17','T','T'],['1997-06-01','71','51','0.10','0.0'],['2012-01-01','44','30','0.02','T']]);
+  assert.deepEqual(parts('MDW3SW'),['KMDW','MDWI2']);assert.deepEqual(parts('CONthr'),['CONthr']);
+}
 const gap=coverage([['1970-11-23','50','34','T','M'],['2025-11-23','51','M','M','M'],['2026-11-23','68','35','0','M']]);
 assert.equal(gap[0][4],'1971–2024');
 assert.equal(gap[1][4],'1971–2025');

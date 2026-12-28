@@ -2,7 +2,7 @@
 // records go to Pages. The full ACIS histories stay in the Actions cache (nightly/records.cjs).
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),z=require('node:zlib');
-const {reference,acisSeries,csvRows,summarize,selectedRows,selectSources,number}=require('./climate-check.js');
+const {reference,acisSeries,csvRows,summarize,selectedRows,selectSources,number,parts,join}=require('./climate-check.js');
 const {Records}=require('./nightly/records.cjs');
 const {screen,blankRain}=require('./rain-screen.cjs'),temperatures=require('./temperature-screen.cjs');
 
@@ -20,7 +20,7 @@ async function build(folder,cache,request=fetch,store=path.join(cache,'daily-rec
   fs.mkdirSync(cache,{recursive:true});
   const heads={},books=[],loaded=[];
   const records=new Records(store,{request});
-  const fresh=new Set((await records.update(Object.keys(stations).flatMap(id=>[id,reference(id).area]).filter(Boolean))).fresh);
+  const fresh=new Set((await records.update([...new Set(Object.keys(stations).flatMap(id=>[id,...parts(reference(id).area)]).filter(Boolean))])).fresh);
   async function load(id){
     const dir=path.join(folder,id),ref=reference(id),meta=stations[id].meta;
     const until=new Intl.DateTimeFormat('sv-SE',{timeZone:meta.tz||'UTC'}).format(new Date());
@@ -44,12 +44,13 @@ async function build(folder,cache,request=fetch,store=path.join(cache,'daily-rec
     }
     for(const sid of [id,ref.area].filter(Boolean)){
       try{
-        const x=records.read(sid);
-        if(!x)throw Error('No ACIS history');
-        const data=x.rows.map(r=>r.slice(0,5)),source=acisSeries(id,sid,{meta:{sids:x.sids},data},until);
+        const all=parts(sid).map(s=>records.read(s));
+        if(!all.every(Boolean))throw Error('No ACIS history');
+        const each=all.map(x=>x.rows.map(r=>r.slice(0,5))),one=each.length===1;
+        const data=one?each[0]:join(sid,each),source=acisSeries(id,sid,{meta:{sids:one?all[0].sids:[sid]},data},until);
         book.sources[source.code]=source;
         rows[source.code]=selectedRows(data,sid);
-        if(!fresh.has(sid))book.cached.push(sid);
+        if(!parts(sid).every(s=>fresh.has(s)))book.cached.push(sid);
       }catch(e){book.missing.push(sid);console.warn(id,sid,e.message)}
     }
     const chosen=selectSources(book.sources,'auto');

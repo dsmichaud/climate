@@ -9,7 +9,7 @@
     KBOS:['BOX',1872,'BOSthr','USW00014739'],KDAW:['GYX',null,null,'USW00054791'],
     KPHX:['PSR',1895,'PHXthr','USW00023183'],KBOI:['BOI',1875,'BOIthr','USW00024131'],
     KMIA:['MFL',1895,'MIAthr','USW00012839'],KDEN:['BOU',1872,'DENthr','USW00003017'],
-    KMDW:['LOT',1928,null,'USW00014819'],KGSP:['GSP',1884,'GSPthr','USW00003870'],
+    KMDW:['LOT',1928,'MDW3SW','USW00014819'],KGSP:['GSP',1884,'GSPthr','USW00003870'],
     KMLB:['MLB',1939,'MLBthr','USW00012838'],KSFM:['GYX',null,null,'USW00064709'],
     KALB:['ALY',1874,'ALBthr','USW00014735'],KMHT:['GYX',1885,'MHTthr','USW00014710'],
     K1P1:['GYX',null,null,'USW00064773'],KBVY:['BOX',null,null,'USW00054733'],
@@ -22,8 +22,22 @@
     CONthr:['1868-09-01','1868-01-01','1868-01-01'],
     PWMthr:['1940-11-01','1871-01-01','1882-01-01']
   };
+  // NWS continued Midway's climate record at an observer 3 miles southwest: https://www.weather.gov/lot/observation_history
+  // ACIS keeps the two apart, so they are joined here. The observer's readings count from `from` up to `to`, the airport's
+  // otherwise, and either fills a day the other missed. The dates fit the records NWS publishes (RECORD-PERIODS.md).
+  const joined={MDW3SW:{parts:['KMDW','MDWI2'],from:'1980-09-01',to:'2012-01-01'}};
+  const parts=sid=>joined[sid]?.parts||[sid];
+  function join(sid,[airport,observer]){
+    const {from,to}=joined[sid],days=new Map(airport.map(r=>[r[0],[r]]));
+    for(const r of observer)days.get(r[0])?.push(r)??days.set(r[0],[,r]);
+    return [...days].sort((a,b)=>a[0]<b[0]?-1:1).map(([day,[a,o]])=>{
+      const [first,second]=day>=from&&day<to?[o,a]:[a,o];
+      return [day,...[1,2,3,4].map(i=>[first?.[i],second?.[i]].find(v=>v!=null&&v!=='M')??'M')];
+    });
+  }
   const exceptions={
-    KMDW:'Midway 3SW continued the climate record during a gap in airport observations. Inspect both files separately. For example, only 3SW reports the −17°F low on December 23, 1983.',
+    KCON:'NWS reports still print some snowfall records that NWS later corrected. For January 4, 2003 they give 17.5 in, but the NWS monthly summary and NOAA have 10.6 in.',
+    KMDW:'NWS continued Midway’s record at an observer 3 miles southwest (3SW). MDW3SW joins the two, with 3SW from September 1980 through 2011 and the airport otherwise. Only 3SW has the −17°F low on December 23, 1983.',
     KPSM:'Pease has large gaps in its ACIS daily record. The station archive can contain observations missing from ACIS, including November 23, 1999.',
     K1P1:'No ACIS daily series returned for Plymouth Municipal during verification. Airport observations and IEM summaries remain available when reported.',
     KMLB:'The Melbourne area series begins before the general NWS period. Earlier observations are included for comparison.',
@@ -74,6 +88,7 @@
     loHi:['Coldest high',1,-1],p:['Precipitation',3,1],snow:['Snowfall',4,1]};
   const cache=new Map();
   function series(sid,timeout=45000){
+    if(joined[sid])return Promise.all(parts(sid).map(s=>series(s,timeout))).then(all=>({meta:{sids:[sid]},data:join(sid,all.map(x=>x.data))}));
     if(!cache.has(sid)){
       if(cache.size>=4)cache.delete(cache.keys().next().value);
       const q=new URLSearchParams({sid,sdate:'por',edate:'por',elems:'maxt,mint,pcpn,snow',meta:'name,sids,ll'});
@@ -488,7 +503,7 @@
     return {...chartRecords(R,days,selected),selected,mode,names,summary,status:status.join(' · '),area:ref.area};
   }
 
-  if(typeof module==='object'&&module.exports)module.exports={number,csvRows,sources,reference,matchesIdentity,index,coverage,selectedRows,result,acisSeries,csvSeries,summarize,graph,modeFor,selectSources,chartRecords};
+  if(typeof module==='object'&&module.exports)module.exports={number,parts,join,csvRows,sources,reference,matchesIdentity,index,coverage,selectedRows,result,acisSeries,csvSeries,summarize,graph,modeFor,selectSources,chartRecords};
   else window.ClimateCheck={office:id=>sources[id]?.[0],mount,loadBook,graph,modeFor};
 
 })();
