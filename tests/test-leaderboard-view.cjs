@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {rank,place,board,conditions,missing}=require('../regional-extremes.js'),{scope,addSynop}=require('../national-extremes.js');
+const {rank,place,board,conditions,missing}=require('../regional-extremes.js'),{scope,addSynop,synopReports}=require('../national-extremes.js');
 const now=Date.UTC(2026,11,27,14);
 assert.equal(place({name:'Miami',region:'FL',country:'US'},'US'),'Miami, FL');
 assert.equal(place({name:'Miami',region:'FL',country:'US'}),'Miami, FL, USA');
@@ -36,4 +36,13 @@ assert.match(conditions([{label:'Hail',stations:[1,2,3,4]}],3,x=>'s'+x),/s1.*s3.
   assert.equal(place(d.stations[0],'US'),'Key West, FL');
   delete globalThis.CityNames;
 }
-console.log('PASS: place names, card markup, state scope with outside neighbors, and SYNOP names.');
+{ // tapping a SYNOP site lists its reports, newest first, with gaps shown as dashes
+  const f=v=>v.toFixed(1),fmt={temp:f,dew:f,slp:f,wind:f},esc=x=>String(x).replace(/</g,'&lt;');
+  const h=synopReports('24266',[['Verho<jansk','RU',67.55,133.38,137,'Asia/Sakhalin',null,null,'SA'],[[now/1000-10800,-50.1,null,1020,0],[now/1000,-52.2,-58,1021,2]]],fmt,esc);
+  assert.match(h,/Verho&lt;jansk.*WMO 24266 · Russia/);
+  assert.equal(h.match(/<tr>/g).length,3);
+  assert.ok(h.indexOf('-52.2')<h.indexOf('-50.1'));
+  assert.match(h,/>-50\.1<\/td><td[^>]*>–<\/td>/);
+  assert.match(synopReports('24266',undefined,fmt,esc),/No reports from this station/);
+}
+console.log('PASS: place names, card markup, state scope with outside neighbors, SYNOP names and SYNOP report lists.');
