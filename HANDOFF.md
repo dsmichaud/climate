@@ -21,6 +21,16 @@ Built 2026-12-28 at the user's request: stations in the archive or already saved
 - A refresh that fails, loses the daily reports or takes over 45 seconds leaves the saved copy up with its time and **Try again**. A slow first load says so after 12 seconds, and slow older years after 24.
 - Compare pages still use the banner. Not checked: real phones, and live NWS panels during an update.
 
+## One look on every page (`site.css`, Crisp)
+
+Dan chose Crisp from four looks on 2026-12-28: white pages, Geist, one blue accent, thin rules in place of most boxes. Dan also asked for less white space, above all around closed sections.
+
+- **`site.css` holds the colors, type and spacing for every page and loads last.** Change the look there. The main page and `events/shell.css` no longer carry their own colors. Chart text and accent colors are the constants beside `FONT` in `index.html`; colors that stand for data did not change.
+- **`events/tools.css`** brings seven older pages to the shared look (rankings, coast, comfort, seasons, atlas, forecast-history, visitors). They now have the site's bar. New pages need `events/shell.css` and `site.css`, not this file.
+- Closed sections stack as a plain list with one rule between them. A section that opens with a figure or a closed block takes no rule or gap of its own.
+- After editing `site.css` or `events/tools.css`, raise its `?v=` on every page, in `refresh.py` and in `sw.js`.
+- Checked in a browser at phone and desktop size on 21 pages. `tests/test-page-styles.cjs` checks that every page loads the shared styles last.
+
 ## Every station on the home page
 
 Built 2026-12-28 at the user's request. The home page shows every recently opened station (up to eight) and every archive station, with current weather, as it opens. The "more stations" fold is gone. Weather is filled in state by state, four requests at a time, so a slow state holds up only its own cards. Next action: none planned.
@@ -121,7 +131,7 @@ Fifth item built from the roadmap. The user approved the merge on 2026-12-27.
 
 - **Overview** (`#/STATION/years/events`): a question box, famous storms (New England stations) and the worst storm of each type at the station. Famous storms show this station's own reading, or the strongest archived airport reading when the station has no reports for those days. Names open the replay and dates open the region page.
 - **Four tabs** on every event page: Overview, Storms here, Find days, Similar days. `find` is a new route for the old threshold finder, which was at `events`. All other addresses are unchanged.
-- **Standalone tools** (`events/`, `events/library.html`, `events/analogs.html`, `stories/`, `storm1993/`) keep their addresses and features. `events/shell.js` and `events/shell.css` give them the site's bar, tabs, type and colors. `refresh.py` adds the same bar to the 1993 replay when it builds the site. Plain names replace "Event discovery" and "Historical analog finder".
+- **Standalone tools** (`events/`, `events/library.html`, `events/analogs.html`, `stories/`, `storm1993/`) keep their addresses and features. `events/shell.js` and `events/shell.css` give them the site's bar and tabs, and `site.css` the type and colors. `refresh.py` adds the same bar to the 1993 replay when it builds the site. Plain names replace "Event discovery" and "Historical analog finder".
 - **`events/data.js`** lets previews and copies without a data folder read the published files. It does nothing on the live site.
 - **Questions** about whole months, seasons and years ("coldest winter", "driest summer") are answered as such. Before, they ranked single days. A season cut off by either end of the record is not ranked.
 - **Lone wind spikes.** `qcGrid` sets aside an hourly wind of 35 mph or more when the hours around it are calm, no gust was reported and no thunder was near. At Pease it removes 75 kt on 2010-05-04 (next hour 8 kt), which led the storm list, and 57 kt on 2003-04-03 (between 6 and 7).
