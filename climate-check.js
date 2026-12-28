@@ -25,7 +25,7 @@
   // NWS continued Midway's climate record at an observer 3 miles southwest: https://www.weather.gov/lot/observation_history
   // ACIS keeps the two apart, so they are joined here. The observer's readings count from `from` up to `to`, the airport's
   // otherwise, and either fills a day the other missed. The dates fit the records NWS publishes (RECORD-PERIODS.md).
-  const joined={MDW3SW:{parts:['KMDW','MDWI2'],from:'1980-09-01',to:'2012-01-01'}};
+  const joined={MDW3SW:{name:'Midway airport and 3SW',parts:['KMDW','MDWI2'],from:'1980-09-01',to:'2012-01-01'}};
   const parts=sid=>joined[sid]?.parts||[sid];
   function join(sid,[airport,observer]){
     const {from,to}=joined[sid],days=new Map(airport.map(r=>[r[0],[r]]));
@@ -88,7 +88,7 @@
     loHi:['Coldest high',1,-1],p:['Precipitation',3,1],snow:['Snowfall',4,1]};
   const cache=new Map();
   function series(sid,timeout=45000){
-    if(joined[sid])return Promise.all(parts(sid).map(s=>series(s,timeout))).then(all=>({meta:{sids:[sid]},data:join(sid,all.map(x=>x.data))}));
+    if(joined[sid])return Promise.all(parts(sid).map(s=>series(s,timeout))).then(all=>({meta:{name:joined[sid].name,sids:[sid]},data:join(sid,all.map(x=>x.data))}));
     if(!cache.has(sid)){
       if(cache.size>=4)cache.delete(cache.keys().next().value);
       const q=new URLSearchParams({sid,sdate:'por',edate:'por',elems:'maxt,mint,pcpn,snow',meta:'name,sids,ll'});
@@ -503,7 +503,7 @@
     return {...chartRecords(R,days,selected),selected,mode,names,summary,status:status.join(' · '),area:ref.area};
   }
 
-  if(typeof module==='object'&&module.exports)module.exports={number,parts,join,csvRows,sources,reference,matchesIdentity,index,coverage,selectedRows,result,acisSeries,csvSeries,summarize,graph,modeFor,selectSources,chartRecords};
+  if(typeof module==='object'&&module.exports)module.exports={number,parts,join,series,csvRows,sources,reference,matchesIdentity,index,coverage,selectedRows,result,acisSeries,csvSeries,summarize,graph,modeFor,selectSources,chartRecords};
   else window.ClimateCheck={office:id=>sources[id]?.[0],mount,loadBook,graph,modeFor};
 
 })();

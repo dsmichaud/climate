@@ -3,7 +3,7 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const {parts,join,sources,reference,matchesIdentity,index,coverage,selectedRows,result}=require('../climate-check.js');
+const {parts,join,series,sources,reference,matchesIdentity,index,coverage,selectedRows,result}=require('../climate-check.js');
 const airports=read('stations.txt').split(/\r?\n/).filter(s=>/^K/.test(s)).map(line=>line.split(/\s/)[0]);
 for(const id of airports)assert.ok(reference(id).ghcn,id);
 assert.equal(reference('KPSM').start,null);
@@ -34,6 +34,10 @@ assert.equal(result(index([['2024-02-29','32','15','T','0']]),'2024-02-29','p').
     ['1983-12-23','-3','-17','T','T'],['1997-06-01','71','51','0.10','0.0'],['2012-01-01','44','30','0.02','T']]);
   assert.deepEqual(parts('MDW3SW'),['KMDW','MDWI2']);assert.deepEqual(parts('CONthr'),['CONthr']);
 }
+(async()=>{ // the browser fetches both parts, and the joined series has a name to show
+  const real=globalThis.fetch;globalThis.fetch=async url=>({ok:true,json:async()=>({meta:{name:'x',sids:[]},data:[['1983-12-23',String(url).includes('MDWI2')?'-5':'M','M','M','M']]})});
+  const x=await series('MDW3SW');globalThis.fetch=real;assert.equal(x.meta.name,'Midway airport and 3SW');assert.equal(x.data[0][1],'-5');
+})().catch(e=>{console.error(e);process.exit(1)});
 const gap=coverage([['1970-11-23','50','34','T','M'],['2025-11-23','51','M','M','M'],['2026-11-23','68','35','0','M']]);
 assert.equal(gap[0][4],'1971–2024');
 assert.equal(gap[1][4],'1971–2025');
