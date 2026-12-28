@@ -97,6 +97,14 @@
     }
     return {count,oldest};
   }
+  // The reports behind one SYNOP site, newest first.
+  function synopReports(code,entry,fmt,esc){
+    if(!entry?.[1]?.length)return '<h2>WMO '+esc(code)+'</h2><p>No reports from this station in the past day.</p>';
+    const [m,obs]=entry,value=(k,v)=>Number.isFinite(v)?esc(fmt[k](v)):'–';
+    return '<h2 style="margin-top:0">'+esc(m[0])+'</h2><p class="pnote">WMO '+esc(code)+' · '+esc(regional.countryName(m[1]))+' · Raw SYNOP reports in the latest daily feed. Times are station-local with UTC fallback.</p>'
+      +'<div class="dt-wrap"><table class="dt" style="width:100%"><thead><tr>'+['Reported','Temp','Dew point','Pressure','Wind'].map((c,i)=>'<th scope="col" style="white-space:normal;padding-inline:6px'+(i?'':';text-align:left')+'">'+c+'</th>').join('')+'</tr></thead><tbody>'
+      +obs.slice().reverse().map(([t,v,d,p,w])=>'<tr><th scope="row" style="white-space:normal;padding-inline:6px">'+esc(regional.localTime(t*1000,m[5]))+'</th>'+[['temp',v],['dew',d],['slp',p],['wind',w]].map(([k,x])=>'<td style="padding-inline:6px">'+value(k,x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  }
   // Kept between visits to the page: one download serves every area for three minutes.
   const feeds=new Map();let synFeed;
   const clock=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
@@ -150,12 +158,10 @@
       dialog.innerHTML='<form method="dialog"><button class="tbtn" style="float:right">Close</button></form><div>Loading reports…</div>';
       dialog.addEventListener('close',()=>dialog.remove());el.append(dialog);dialog.showModal();
       const box=dialog.querySelector('div'),code=b.dataset.synopHistory;
-      try{
-        const feed=(await synFeed?.data)||await snapshot();
-        const [m,obs]=feed.stations[code],value=(k,v)=>Number.isFinite(v)?esc(fmt[k](v)):'–';
-        box.innerHTML='<h2>'+esc(m[0])+'</h2><p class="pnote">WMO '+esc(code)+' · '+esc(regional.countryName(m[1]))+' · Raw SYNOP reports in the latest daily feed. Times are station-local with UTC fallback.</p>'+
-          table(['Reported','Temperature','Dew point','Pressure','Wind'],obs.slice().reverse().map(([t,v,d,p,w])=>[esc(regional.localTime(t*1000,m[5])),value('temp',v),value('dew',d),value('slp',p),value('wind',w)]));
-      }catch{box.textContent='Recent SYNOP reports unavailable. Try refreshing the leaderboard.'}
+      let feed;
+      try{feed=(await synFeed?.data)||await snapshot()}
+      catch{box.textContent='SYNOP reports could not be downloaded. Close this and try again.';return}
+      box.innerHTML=synopReports(code,feed.stations[code],fmt,esc);
     });
     result.addEventListener('click',e=>{const b=e.target.closest('[data-nat-metric]');if(!b)return;
       category.value=b.dataset.natMetric;remember();render();
@@ -237,6 +243,6 @@
     el.querySelector('[data-nat-refresh]').addEventListener('click',()=>show(true));
     restore();show();
   }
-  const api={addSynop,snapshot,mount,decode,url,scope,eligible,extras,rankings};
+  const api={addSynop,synopReports,snapshot,mount,decode,url,scope,eligible,extras,rankings};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NationalExtremes=api;
 })(globalThis);

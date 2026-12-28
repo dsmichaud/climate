@@ -162,6 +162,8 @@ Requested by the user on Dec 27.
 - IEM refuses a full download for a moment after a burst of requests. The board retries once, keeps one download for three minutes across visits, and keeps a fuller saved result when a refresh fails.
 - The panel release (bb04f82, [build](https://github.com/dsmichaud/climate/actions/runs/52118981159)) was checked live: 2024 reads Warmest year on record at Pease.
 - Merged as 2d3c6fd.
+- That rewrite dropped the table helper the SYNOP report popup used, so from 075ca32 every WMO station on the board said "Recent SYNOP reports unavailable" even with a healthy feed. Fixed on 2026-12-28: `synopReports()` in `national-extremes.js` builds the popup and is covered by `tests/test-leaderboard-view.cjs`. A failed download and a station without reports now have their own messages.
+- Longer history for WMO stations is not built. On 2026-12-28 the feed had 4,434 stations: 3,410 carry a GHCN-Daily ID, and 2,470 of those have highs spanning 30 or more years and reaching 2025 or later. NCEI's daily-summaries service allows browser requests from the site.
 
 ## How unusual is this?, one station line, one phone menu
 
