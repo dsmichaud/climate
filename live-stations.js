@@ -177,6 +177,10 @@
   async function currents(stations,getText,now=Date.now()){
     const networks=new Map(), rows=new Map(), failed=new Set();
     for(const s of stations){
+      if(s.wmo){
+        try{const r=await root.WmoHistory.live(s.id,now);if(r.length)rows.set(s.id,r.slice(-1));else failed.add(s.id)}catch{failed.add(s.id)}
+        continue;
+      }
       if(!s.net||!/^[A-Z0-9_]{2,14}$/.test(s.net)){failed.add(s.id);continue;}
       if(!networks.has(s.net))networks.set(s.net,[]);
       networks.get(s.net).push(s);
@@ -199,7 +203,7 @@
     }));
     return {rows,failed};
   }
-  function latest(rows,now=Date.now(),age=3*H){
+  function latest(rows,now=Date.now(),age=rows?.[0]?.synop?7*H:3*H){ // SYNOP stations report every 3 or 6 hours
     return (rows||[]).filter(r=>r.at<=now&&r.at>=now-age&&([r.temp,r.dew,r.wind,r.visibility,r.slp,r.skyCode].some(Number.isFinite)||r.weather)).at(-1)||null;
   }
   function daily(rows,midnight,now=Date.now()){

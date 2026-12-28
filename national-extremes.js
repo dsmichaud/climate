@@ -124,7 +124,9 @@
     const check=el.querySelector('[data-nat-qc]'),syn=el.querySelector('[data-nat-syn]'),mwn=el.querySelector('[data-nat-mwn]');
     // The area picker already names the country when there is only one.
     const home=()=>/^(us|48|state-)/.test(area.value)?'US':area.value.startsWith('country-')?area.value.slice(8):'';
-    const station=s=>(s.synop?'<button type="button" class="linkbtn" data-synop-history="'+esc(s.id.slice(4))+'">'+esc(place(s,home()))+'</button>':'<a href="'+esc(link(s.id))+'">'+esc(place(s,home()))+'</a>')+' <small>'+esc(s.id)+'</small>';
+    // A WMO station with an hourly history opens its station page; the rest list the reports in the feed.
+    const paged=s=>s.synop&&root.WmoHistory?.get(s.id.slice(4))?s.id.slice(4):'';
+    const station=s=>paged(s)?'<a href="'+esc(link(paged(s)))+'">'+esc(place(s,home()))+'</a> <small>'+esc(s.id)+'</small>':(s.synop?'<button type="button" class="linkbtn" data-synop-history="'+esc(s.id.slice(4))+'">'+esc(place(s,home()))+'</button>':'<a href="'+esc(link(s.id))+'">'+esc(place(s,home()))+'</a>')+' <small>'+esc(s.id)+'</small>';
     const stamp=x=>{
       const label=esc(regional.localTime(x.at,x.s.tz))+(x.r?.synop?' · SYNOP':'');
       if(!x.s.tz||x.s.synop)return label;
@@ -212,6 +214,7 @@
             feeds.set(win,feed);
             feed.text.catch(()=>{if(feeds.get(win)===feed)feeds.delete(win)});
           }
+          if(useSyn)await root.WmoHistory?.ready().catch(()=>{});
           if(useSyn&&(force||!synFeed||now-synFeed.time>180000))synFeed={time:now,data:snapshot().catch(()=>null)};
           const [raw,land]=await Promise.all([feed.text.catch(()=>null),useSyn?synFeed.data:null]);
           let d;
