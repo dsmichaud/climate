@@ -860,8 +860,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
     <ul id="hres" class="hres" aria-live="polite" hidden></ul>
     <p class="pnote" id="homeSearchHint">Try Durham, NH or KPSM. Save a station and it leads this page.</p>
     <nav class="doors" aria-label="Start here">
-      <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="forecast-history/">Forecast accuracy</a></div>
-      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a id="homeHourly" href="?hourly=KPSM" data-hourly>Hourly climate</a><a href="seasons/">Seasonal milestones</a><a href="comfort/">Outdoor comfort</a></div>
+      <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="digest/">What stands out</a><a href="forecast-history/">Forecast accuracy</a></div>
+      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a id="homeHourly" href="?hourly=KPSM" data-hourly>Hourly climate</a><a href="seasons/">Seasonal milestones</a><a href="comfort/">Outdoor comfort</a><a href="then/">Then and now</a></div>
       <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a href="stories/">Storm replays</a><a href="events/">Search by conditions</a></div>
       <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="coast/">Coast vs. inland</a><a href="rankings/">Climate rankings</a></div>
     </nav>
@@ -11774,7 +11774,7 @@ const UI = (() => {
       <button type="button" class="scard-x" data-remove-view="${C.esc(v.href)}" aria-label="Unpin ${C.esc(v.label)}">×</button></div>`).join('')}</div>`;
     if(mine.length)h+=`<h2>My stations</h2>${cards(mine,true)}`;
     if(rec.length)h+=`<h2>Recently opened</h2>${cards(rec)}`;
-    if(rest.length)h+=`<h2 class="h2-row">Around the archive <span class="h2-all"><a href="digest/">What stands out</a><a href="country/">U.S. cities</a><a href="then/">Then and now</a></span></h2>${cards(rest.slice(0,6))}${rest.length>6?`<details class="hmore" id="homeMore"${$('#homeMore')?.open?' open':''}><summary>${rest.length-6} more stations</summary>${cards(rest.slice(6))}</details>`:''}`;
+    if(rest.length)h+=`<h2 class="h2-row">Around the archive <span class="h2-all"><a href="country/">U.S. cities</a></span></h2>${cards(rest.slice(0,6))}${rest.length>6?`<details class="hmore" id="homeMore"${$('#homeMore')?.open?' open':''}><summary>${rest.length-6} more stations</summary>${cards(rest.slice(6))}</details>`:''}`;
     if (Svc.present) h += `<p class="pnote">The Station Climate service is running on this PC. It downloads the whole record of every station in My stations, keeps it on disk and refreshes it each day, so those stations open at once.</p>`;
     $('#homeSearchHint').textContent=f.length?'Try Durham, NH or KPSM.':'Try Durham, NH or KPSM. Save a station and it leads this page.';
     $('#homeArchive').innerHTML='Observations prepared by the <a href="https://github.com/dsmichaud/climate" target="_blank" rel="noopener">Station Climate archive build</a>' +
