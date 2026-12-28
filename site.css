@@ -24,6 +24,7 @@ main a{text-decoration-color:color-mix(in srgb,var(--blue) 35%,transparent);text
 main .doors>div>a.door,.scard{border-radius:8px;box-shadow:none}
 .hl-i{border-left:0;padding-left:0}
 main table,.dt-wrap{border-radius:0}
+main>section div.wide{margin-inline:0;padding-inline:0}
 #nowObs .hl-i{padding-left:0}#periodStats{padding-inline:0}
 .recordCheck.card{border:0;border-block:1px solid var(--rule);border-radius:0;padding-inline:4px;box-shadow:none}
 
