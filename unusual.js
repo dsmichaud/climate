@@ -145,6 +145,20 @@
     return {before:as[i-1]||null,after:as[i+1]||null,as};
   }
 
+  /** Normal daily mean: 1991-2020 where the record holds 20 of those years, else every year. */
+  function normals({hi,lo},end){
+    const read=(f,t)=>{const v=f.data[t-f.base];return finite(v)?v:NaN};
+    const sums=(a,b)=>{const s=new Map(),years=new Set();
+      for(let t=Math.max(hi.base,lo.base);t<=end;t++){const [y,m,d]=parts(t);if(y<a||y>b)continue;const v=(read(hi,t)+read(lo,t))/2;if(!finite(v))continue;
+        const k=m*32+d,x=s.get(k)||[0,0];x[0]+=v;x[1]++;s.set(k,x);years.add(y);}
+      return [s,years.size];};
+    let basis=[1991,2020],[table,count]=sums(...basis);
+    if(count<20){basis=null;[table]=sums(0,9999);}
+    const known=new Map(),normal=t=>{const [,m,d]=parts(t),k=m*32+d;
+      if(!known.has(k)){let a=0,n=0;for(let o=-7;o<=7;o++){const [,q,e]=parts(date(2000,m,d)+o),x=table.get(q*32+e);if(x){a+=x[0];n+=x[1];}}known.set(k,n?a/n:NaN);}
+      return known.get(k);};
+    return {normal,basis};
+  }
   /* ---------- the news for one station: its most unusual recent facts, most striking first ----------
      Works from the published daily series alone, so the nightly build and the home page share it.
      Everything returned is plain data; newsText() puts it into words and units. */
@@ -155,17 +169,7 @@
     const until=Date.parse(book.until)/864e5-1;
     let end=until;while(end>until-7&&!(finite(read('hi',end))&&finite(read('lo',end))))end--;
     if(!(finite(read('hi',end))&&finite(read('lo',end))))return [];
-    // Normal daily mean: 1991-2020 where the record holds 20 of those years, else every year.
-    const sums=(a,b)=>{const s=new Map(),years=new Set();
-      for(let t=Math.max(hi.base,lo.base);t<=end;t++){const [y,m,d]=parts(t);if(y<a||y>b)continue;const v=(read('hi',t)+read('lo',t))/2;if(!finite(v))continue;
-        const k=m*32+d,x=s.get(k)||[0,0];x[0]+=v;x[1]++;s.set(k,x);years.add(y);}
-      return [s,years.size];};
-    let basis=[1991,2020],[table,count]=sums(...basis);
-    if(count<20){basis=null;[table]=sums(0,9999);}
-    const known=new Map(),normal=t=>{const [,m,d]=parts(t),k=m*32+d;
-      if(!known.has(k)){let a=0,n=0;for(let o=-7;o<=7;o++){const [,q,e]=parts(date(2000,m,d)+o),x=table.get(q*32+e);if(x){a+=x[0];n+=x[1];}}known.set(k,n?a/n:NaN);}
-      return known.get(k);};
-    const out=[],[year,month,dom]=parts(end);
+    const {normal,basis}=normals(fields,end),out=[],[year,month,dom]=parts(end);
     const windowOf=(type,start,mode,scores)=>{
       const cur=aggregate(read,start,end),r=period(fields,start,end,mode,cur,end,read,normal);
       if(!r)return;
@@ -290,6 +294,6 @@
     if(all[id])return all[id];
     try{return news(await H.load(id))}catch{return []}
   }
-  if(typeof module==='object'&&module.exports)module.exports={day,period,run,storm,news,newsText,dayHtml,periodHtml};
-  else window.Unusual={mount,box,storm,day,news,newsText,headlines,stationNews};
+  if(typeof module==='object'&&module.exports)module.exports={day,period,run,storm,normals,news,newsText,dayHtml,periodHtml};
+  else window.Unusual={mount,box,storm,day,normals,news,newsText,headlines,stationNews};
 })();
