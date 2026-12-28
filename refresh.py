@@ -135,6 +135,24 @@ APP_FILES = [
     'noaa-names.js',
     'thresholds.js',
 ]
+
+
+def feature_files(root):
+    """Page files of every feature folder: one beside index.html that holds a nightly.cjs (see nightly/README.md)."""
+    out = []
+    for name in sorted(os.listdir(root)):
+        folder = os.path.join(root, name)
+        if not re.fullmatch('[a-z][a-z0-9-]*', name) or not os.path.isfile(os.path.join(folder, 'nightly.cjs')):
+            continue
+        for at, dirs, files in os.walk(folder):
+            dirs[:] = sorted(d for d in dirs if d not in ('tests', '__pycache__'))
+            out += [os.path.relpath(os.path.join(at, f), root).replace(os.sep, '/') for f in sorted(files)
+                    if not f.startswith('.') and not f.endswith(('.cjs', '.py', '.md'))]
+    return out
+
+
+_here = os.path.dirname(os.path.abspath(__file__))
+APP_FILES += feature_files(_here if os.path.exists(os.path.join(_here, 'index.html')) else os.path.dirname(_here))
 IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
 DAILY_RULE = 5         # raise when screen_daily or report_extremes.py changes, so daily summaries are checked again
 BLOCK_YEARS = 10       # hourly years per request
@@ -893,7 +911,10 @@ def main():
     import sys
     subprocess.run([sys.executable, os.path.join(root, 'seasons', 'build.py'), os.path.join(a.out, 'data')], check=True)
     subprocess.run(['node', os.path.join(root, 'record-index.cjs'), os.path.join(a.out, 'data'),
-                    os.path.join(a.cache, 'record-series')], check=True)
+                    os.path.join(a.cache, 'record-series'), os.path.join(a.cache, 'daily-records')], check=True)
+    # Features with their own folder. One that fails keeps its last good files and never stops the build.
+    if subprocess.run(['node', os.path.join(root, 'nightly', 'run.cjs'), os.path.join(a.out, 'data'), a.cache]).returncode:
+        log('::warning::Nightly feature steps did not finish')
     from storage import publish
     publish(a.out)
     log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in idx['stations'].items()))
