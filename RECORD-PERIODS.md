@@ -57,7 +57,7 @@ To repeat a check, request StnData using the listed ACIS identifier, sdate and e
 
 ## Nightly index
 
-The Pages build requests IEM daily summaries back to 1900 independently of the first hourly year. It reads the available NOAA daily file and requests ACIS airport and area data for their full periods. The builder skips the incomplete local day and saves a compressed index per station. Calendar dates keep their own extreme, tied years and the previous record. February 29 has its own entry. Empty amounts, dry days and traces do not earn wet or snow markers. ACIS download failures can use the cached series and are identified in the graph. The browser can calculate the reference from source files if no index exists. Raw histories and compressed indexes stay outside Git.
+The Pages build requests IEM daily summaries back to 1900 independently of the first hourly year. From July 1996 their highs and lows are replaced by the 6-hour and 24-hour groups in the raw reports, or by NOAA's daily value where a report is missing (`report_extremes.py`). It reads the available NOAA daily file and requests ACIS airport and area data for their full periods. The builder skips the incomplete local day and saves a compressed index per station. Calendar dates keep their own extreme, tied years and the previous record. February 29 has its own entry. Empty amounts, dry days and traces do not earn wet or snow markers. ACIS download failures can use the cached series and are identified in the graph. The browser can calculate the reference from source files if no index exists. Raw histories and compressed indexes stay outside Git.
 
 ## Annual comparison
 

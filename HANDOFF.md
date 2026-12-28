@@ -4,6 +4,8 @@ Updated 2026-12-28 · [Development instructions](AGENTS.md) · [Application guid
 
 ## Resume here
 
+Highs and lows from the raw reports are built and waiting for the user's review. See the next section for what to check after the merge.
+
 Verify the annual and monthly NZSP pages and the spatial filters after deployment. Added guards for annual and monthly polar periods with no paired sunrise and sunset. Replaced pressure-only checks with opt-out field-level checks across all numeric leaderboard measures and dependencies. Non-pressure checks restrict elevation differences and use shorter ranges for local phenomena. Pressure uses up to 330 km and 90 minutes to cover sparse areas, requiring stronger evidence when only two neighbors agree. No station blacklist. Preserve true storms and summit readings where possible. Countries use English labels except USA, UK and UAE. Tests include simulated Tok and Coldfoot readings, KLVL, sparse peers and polar day/night. Visitor counts and a country map are wired to the home footer and More. See analytics/README.md for the public endpoint, scope, privacy choices and limitations. The hosted D1 migration passed locally and the deployed GET returned an empty list with GitHub Pages CORS. Four simulated views in two browsers passed SQLite tests. No past traffic is inferred. Verify the first real requests. WMO buttons open the latest rolling snapshot with station-local observation history, not a historical climate archive.
 
 [First deployment](https://github.com/dsmichaud/climate/actions/runs/52098280700) and [second deployment](https://github.com/dsmichaud/climate/actions/runs/52098821908) succeeded. Live browser checks on Dec 27 found 5,100 METAR-only vs 8,035 combined current stations, distinct local dates and zones, and 239,760 reports from 8,547 stations over 24 hours. The final build showed one suspect pressure hidden worldwide and NZSP 2024–2026 showed seven Open-Meteo cards and populated date records and percentiles. Four Node test files passed. The extreme winter days and Alaska pressure cases are checked (section 2 below). Check that scheduled SYNOP snapshots continue advancing.
@@ -25,6 +27,22 @@ Merged as a621f58 on 2026-12-28 with the high and low fix below, and checked liv
 - Tests: `tests/test-then.cjs`, `tests/test_station_changes.py`, and every control in a browser at phone size plus eight cases at phone and desktop size, in °C, with short records and for a station outside the archive.
 - Next action: after the Portland fix is merged, check `then/?station=KPWM` on the live site.
 
+## Highs and lows from the raw reports
+
+First item of the "Station Climate next steps" roadmap. The user chose the order on 2026-12-28: the report's own 6-hour highs and lows first, then NOAA's daily value where a report is missing. Local results below. Not merged or checked live yet.
+
+- **What was wrong.** IEM's daily summaries went by hourly temperatures and passed over the 6-hour (`10222 20150`) and 24-hour (`402220083`) groups in the same METARs. Across 19 stations 28% of published highs and lows were a degree or more off the reports, 5,800 of them by 3 or more. Rochester read 64 on 2001-12-06 where the reports had 72, its warmest December day.
+- **`report_extremes.py`.** `extract` reads the groups from raw METARs and `update` keeps them in `cache/reports/ID.csv.gz` (about 1 MB a station, not published). The first build downloads them back to July 1996, about 30 seconds a station. Later builds ask for the last 10 days only. `daily` works out each day, midnight to midnight standard time. `merge` puts the result into `daily.csv`.
+- **How a day is settled.** The 24-hour group is used if it agrees with the readings and the 6-hour groups. Otherwise the 6-hour groups are, if they cover the day. One that runs across midnight counts for the side whose readings reach it. If neither can be shown, NOAA's value is used, unless the readings rule it out or NOAA took it from hourly readings (flag H). Then the screened IEM value stands. Before the first group nothing changes.
+- **The last nine minutes.** The 24-hour group goes out near 11:51 PM. On an evening still cooling, NOAA's low can be 1 to 3 degrees lower, and it is used then.
+- **Set aside.** Groups before July 1996 (IEM's converted older reports hold other numbers there), a pair repeated three times in a row (Plymouth, 2011), a lone 1- or 2- group (peak wind), a value 8 or more beyond the readings when no hour is missing, or 15 when some are, and one that equals a garbled reading.
+- **Evidence.** Worked out from the reports alone, against NOAA's daily values at 17 stations: highs 99.6% identical of 172,127, lows 97.6% of 171,509, with 99.9% and 99.7% within a degree. The published values matched the reports on 71% and 72%. In the large differences opened, NOAA was often the wrong one: 91.9 at Manchester on 2010-01-06, 46 for a low at Portland on 2020-05-29 when no group went below 64. A few go the other way, such as Boise on 2004-11-06 (65 from a lone spike, NOAA 50).
+- **On the site.** `data/ID/extrema24.json`, which only Pease had, is now written for every station and comes first on station pages. `daily.csv` feeds the ranks at the 8 stations without a longer official series and Melbourne's highs, plus seasons and event search. Ranks at the other 10 keep the official NWS series. `daily-corrected.csv` has a new `source` column.
+- **New records.** Lebanon's highest since 1948 is now 100 on 2025-06-24, which NOAA also has. Most all-time records stand.
+- Limits: Sanford has no groups in several years, and NOAA's days there end at 11 PM. Rankings built in climate-data (`rankings/`) still use the old files.
+- Tests: `tests/test_report_extremes.py`, the nightly station step and `record-index.cjs` on all 19 stations, and day and month pages in a browser.
+- Next action: after the merge, check that the first build finishes (about 10 minutes longer than usual) and that Rochester's 2001-12-06 reads 72 on the live site.
+
 ## Daily highs and lows that a day's own readings rule out
 
 Found while checking numbers for Then and now. Merged as a621f58. On the live site Pease's low for 2019-01-27 is 16.5, Manchester's for 2022-08-01 is 71 and Lebanon's high for 1996-08-31 is 84.2, in the daily files and in the ranks on the day pages.
@@ -35,7 +53,6 @@ Found while checking numbers for Then and now. Merged as a621f58. On the live si
 - **`temperature-screen.cjs`**, run by `record-index.cjs` beside the rain check, blanks a high or low 20 or more beyond every official station within 130 km on the day before, that day and the day after. It covers years with no hourly reports: 38 values at Manchester, 37 at Beverly, 16 at Sanford (a failing thermometer in August and September 1999) and 4 at Lebanon.
 - **NOAA lows flagged H** are picked from the hourly readings of a UTC day, so a cold evening lands on the next date. `record-index.cjs` uses the airport's own summary on those days. This affects 135 lows at Rochester, 69 of them since November 2025.
 - **Not corrected yet:** Pease in the U.S. climate rankings (`rankings/`). That page reads files built in climate-data on 2026-12-18 from the old daily file, so 2019 has 121 days with lows below 32 where the corrected file has 126. The files there need rebuilding with `rank.py`.
-- Not covered: highs and lows between hourly reports that the summaries miss, such as 119 highs at Rochester 3 or more below NOAA's. Those need the 6-hour groups in the raw reports.
 - Tests: `tests/test_screen_daily.py`, `tests/test-temperature-screen.cjs`, and a replay of the nightly step on all 19 stations.
 
 ## What stands out: the archive ranked each night, and a weekly digest
@@ -153,7 +170,7 @@ Reported by the user on Dec 27: Pease's record low for July 13 read 27°F (2014)
 
 - Cause: the 1:58 PM METAR ends `PK WND 21028/31 SLP131 T03040183 21028`. The repeated peak wind (210° at 28 kt) also reads as a 6-hour minimum of −2.8°C, or 27.0°F. The older 40° neighbor-day check missed it by about a degree.
 - The user asked that highs and lows between hourly readings, carried in METAR remarks, be respected. In 202,690 valid 6-hour groups at ten airports (NOAA ISD, seven years) 315 were 5° or more beyond the hourly reports, 19 were 10° or more, and the 7 at 15° or more were errors.
-- Rule: on days with at least 18 hours, an IEM daily value goes only when it is more than 15° beyond every report from 10 PM the evening before to 2 AM the day after, or when a low at least 8° beyond equals that day's peak wind code. NOAA daily values and Pease 24-hour METAR extremes are untouched. The hourly extreme takes its place.
+- Rule: on days with at least 18 hours, an IEM daily value goes only when it is more than 15° beyond every report from 10 PM the evening before to 2 AM the day after, or when a low at least 8° beyond equals that day's peak wind code. NOAA daily values are untouched. The hourly extreme takes its place. Since July 1996 the raw reports come first (section above).
 - `DailyEvidence.temperatures` applies it in the browser and lists it under Data quality. `screen_daily` in `refresh.py` applies it to the published `daily.csv`, which also feeds the History record index, Seasonal milestones and event search. Originals go to `data/ID/daily-corrected.csv`. Keep the two rules in step.
 - Since 1991 it corrects 6 values at KPSM, 4 KPWM (including 118°F), 7 KALB, 15 KMHT and 5 KBOS. July 13 at Pease is now 55°F in 1999 in both views.
 - Tables opened from a chart use the chart's daily highs and lows, say when an extreme fell between hourly reports, and link each date to its day page.

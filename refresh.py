@@ -136,7 +136,7 @@ APP_FILES = [
     'thresholds.js',
 ]
 IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
-DAILY_RULE = 4         # raise when screen_daily changes, so daily summaries are checked again
+DAILY_RULE = 5         # raise when screen_daily or report_extremes.py changes, so daily summaries are checked again
 BLOCK_YEARS = 10       # hourly years per request
 _last_iem = [0.0]
 
@@ -580,6 +580,17 @@ def screen_daily(data, years, read_year, limit=15, wind_gap=8, filled=()):
     return '\n'.join([lines[0], *(','.join(f) for f in out)]) + '\n', changed
 
 
+def official_extremes(ghcnd, begin):
+    """{day: [high, low]} from ghcnd.csv since `begin`. Values NOAA took from hourly readings (flag H) are left out."""
+    out = {}
+    for r in csv.DictReader(io.StringIO(ghcnd)):
+        if r['date'] >= begin:
+            pair = [float(r[k]) if r.get(k) and r.get(k + '_origin') != 'H' else None for k in ('tmax', 'tmin')]
+            if pair != [None, None]:
+                out[r['date']] = pair
+    return out
+
+
 def no_gauge(rows, run=200, share=.25):
     """Days whose zero precipitation means no gauge, from (day, amount) rows.
 
@@ -740,6 +751,31 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
             if not have(path, 20):
                 files[name] = False
 
+    ghcn, wban = (prev.get('ghcn'), prev.get('wban')) if prev.get('ghcn') else ghcn_for(icao, cache)
+    if ghcn:
+        extra('ghcnd', 'ghcnd.csv', 7 * 24, lambda: ghcn_trim(text(f'https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/{ghcn}.csv', timeout=600, pace_iem=False, tries=2)))
+    # The 6-hour and 24-hour groups of the raw reports hold the highs and lows that fall between hourly readings.
+    extremes, late = {}, set()
+    if not meta.get('tzApprox'):
+        import report_extremes
+        os.makedirs(os.path.join(cache, 'reports'), exist_ok=True)
+        groups = os.path.join(cache, 'reports', f'{icao}.csv.gz')
+        def raw(a, b):
+            say(done, total, f'Reading highs and lows from the {a.year} reports')
+            return text(f'{IEM}/cgi-bin/request/asos.py?station={urllib.parse.quote(iem_id)}&data=metar&year1={a.year}&month1={a.month}&day1={a.day}'
+                        f'&year2={b.year}&month2={b.month}&day2={b.day}&tz=Etc%2FUTC&format=onlycomma&missing=M&trace=T&direct=no&report_type=3', timeout=600, stop=stop)
+        try:
+            rows = report_extremes.update(groups, years[0], raw)
+        except Stopped:
+            raise
+        except Exception as e:
+            log(f'  raw reports: {e}')
+            rows = report_extremes.stored(groups)
+        extremes, late = report_extremes.daily(rows, report_extremes.standard_offset(tz), believable)
+        today = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=report_extremes.standard_offset(tz))
+        extremes = {d: v for d, v in extremes.items() if d < str(today)[:10]}
+        log(f'  reports: highs and lows for {len(extremes)} days')
+
     net = meta.get('net') or (f"{meta['state']}_ASOS" if meta.get('state') else None)
     if net:
         # Keep long daily summaries even where hourly replay starts in 1991.
@@ -749,23 +785,21 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
             if not data.startswith('station,day,') or len(data.strip().splitlines()) < 2:
                 raise ValueError('empty daily summaries')
             data, changed = screen_daily(data, years, lambda y: read_text(ypath(y)), filled={r[0][:10] for r in filled if r[1] == 'tmpf'})
-            write_text(os.path.join(sdir, 'daily-corrected.csv'), 'day,field,published,used\n' + ''.join('%s,%s,%s,%s\n' % c for c in changed), False)
             log(f'  daily: {len(changed)} extreme(s) ruled out by the hourly reports')
+            changed = [(*c, 'hourly') for c in changed]
+            if extremes:
+                noaa = official_extremes(read_text(os.path.join(sdir, 'ghcnd.csv')), min(extremes))
+                wrong = {c[:2] for c in screen_daily('day,max_temp_f,min_temp_f\n' + ''.join(f'{d},{a},{b}\n' for d, (a, b) in noaa.items()),
+                                                     [y for y in years if y >= int(min(extremes)[:4])], lambda y: read_text(ypath(y)))[1]}
+                data, merged, used = report_extremes.merge(data, extremes, late, noaa, lambda day, field: (day, field) not in wrong)
+                write_text(os.path.join(sdir, 'extrema24.json'), json.dumps(used, separators=(',', ':')))
+                files['extrema24'] = True
+                changed += merged
+                log(f'  daily: {len(merged)} highs and lows changed to the reports or NOAA')
+            write_text(os.path.join(sdir, 'daily-corrected.csv'), 'day,field,published,used,source\n' + ''.join('%s,%s,%s,%s,%s\n' % c for c in sorted(changed, key=lambda c: c[:2])), False)
             files['fullDaily'], files['dailyScreened'] = True, DAILY_RULE
             return data
         extra('daily', 'daily.csv', 12 if files.get('fullDaily') and files.get('dailyScreened') == DAILY_RULE else 0, full_daily)
-    if icao == 'KPSM':
-        from pease import extremes
-        def pease_reports():
-            end = dt.date.today() + dt.timedelta(days=1)
-            url = (f'{IEM}/cgi-bin/request/asos.py?station=PSM&data=metar&year1=2025&month1=1&day1=1'
-                   f'&year2={end.year}&month2={end.month}&day2={end.day}&tz=Etc%2FUTC'
-                   '&format=onlycomma&missing=M&trace=T&direct=no&report_type=3')
-            return extremes(text(url, timeout=100, tries=2, stop=stop))
-        extra('extrema24','extrema24.json',8,pease_reports)
-    ghcn, wban = (prev.get('ghcn'), prev.get('wban')) if prev.get('ghcn') else ghcn_for(icao, cache)
-    if ghcn:
-        extra('ghcnd', 'ghcnd.csv', 7 * 24, lambda: ghcn_trim(text(f'https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/{ghcn}.csv', timeout=600, pace_iem=False, tries=2)))
     if meta.get('lat') is not None:
         extra('pfds', 'pfds.json', 180 * 24, lambda: pfds(meta['lat'], meta['lon']))
         extra('spc', 'spc.json', 30 * 24, lambda: spc_reports(meta['lat'], meta['lon'], cache))
