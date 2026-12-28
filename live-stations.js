@@ -203,7 +203,7 @@
     }));
     return {rows,failed};
   }
-  function latest(rows,now=Date.now(),age=3*H){
+  function latest(rows,now=Date.now(),age=rows?.[0]?.synop?7*H:3*H){ // SYNOP stations report every 3 or 6 hours
     return (rows||[]).filter(r=>r.at<=now&&r.at>=now-age&&([r.temp,r.dew,r.wind,r.visibility,r.slp,r.skyCode].some(Number.isFinite)||r.weather)).at(-1)||null;
   }
   function daily(rows,midnight,now=Date.now()){

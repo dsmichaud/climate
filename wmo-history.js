@@ -34,6 +34,8 @@
   const weather=ww=>ww>=41&&ww<=47?'FG':WX[ww]||'';
   const okta=n=>n===0?'CLR':n<=2?'FEW':n<=4?'SCT':n<=7?'BKN':n===8?'OVC':n===9?'VV':'';
   const good=q=>q==null||q===''||/^[01459]$/.test(q); // 2, 3, 6 and 7 are suspect or wrong; letters are failed GHCNh checks
+  /** Altimeter setting (inHg) from station pressure (hPa) and elevation (m). SYNOP reports leave it out. */
+  const altimeter=(p,m)=>p==null||!Number.isFinite(m)?NaN:(p-.3)*(1+8.422881e-5*m/(p-.3)**.190284)**(1/.190284)/33.8639;
   const F=c=>c==null?NaN:c*1.8+32, kt=ms=>ms==null?NaN:ms*1.943844;
   function csvLine(line){
     const out=[];let i=0;
@@ -43,7 +45,7 @@
     }
     return out;
   }
-  function decodeIsd(text){
+  function decodeIsd(text,elevM){
     const lines=text.split(/\r?\n/).filter(Boolean);if(lines.length<2)return [];
     const head=csvLine(lines[0]),ix=Object.fromEntries(head.map((k,i)=>[k,i]));
     if(ix.DATE==null)throw Error('NOAA returned an unexpected answer for the hourly reports.');
@@ -52,9 +54,9 @@
     return lines.slice(1).flatMap(line=>{
       const f=csvLine(line),type=(f[ix.REPORT_TYPE]||'').trim(),at=Date.parse(f[ix.DATE]+'Z');
       if(!Number.isFinite(at)||/^SO[DM]/.test(type))return [];
-      const w=part(f,'WND'),vis=part(f,'VIS'),rain=part(f,'AA1'),cloud=part(f,'GF1'),ww=part(f,'MW1'),gust=part(f,'OC1');
+      const w=part(f,'WND'),vis=part(f,'VIS'),rain=part(f,'AA1'),cloud=part(f,'GF1'),ww=part(f,'MW1'),gust=part(f,'OC1'),level=part(f,'MA1');
       const speed=w[3]&&w[3]!=='9999'&&good(w[4])?+w[3]/10:null;
-      return [{at,first:type==='FM-12'?0:1,temp:F(tenth(f,'TMP',9999)),dew:F(tenth(f,'DEW',9999)),slp:tenth(f,'SLP',99999)??NaN,
+      return [{at,first:type==='FM-12'?0:1,temp:F(tenth(f,'TMP',9999)),dew:F(tenth(f,'DEW',9999)),slp:tenth(f,'SLP',99999)??NaN,alt:altimeter(level[2]&&level[2]!=='99999'&&good(level[3])?+level[2]/10:null,elevM),
         dir:speed&&w[0]&&w[0]!=='999'&&good(w[1])?+w[0]:NaN,kt:kt(speed),gust:gust[0]&&gust[0]!=='9999'&&good(gust[1])?kt(+gust[0]/10):NaN,
         vis:vis[0]&&vis[0]!=='999999'&&good(vis[1])?+vis[0]/1609.344:NaN,
         rain:+rain[0]===1&&rain[1]&&rain[1]!=='9999'&&good(rain[3])?+rain[1]/254:NaN,
@@ -63,23 +65,23 @@
     });
   }
   const COLUMNS=['DATE','temperature','temperature_Quality_Code','temperature_Report_Type','dew_point_temperature','dew_point_temperature_Quality_Code',
-    'sea_level_pressure','sea_level_pressure_Quality_Code','wind_direction','wind_direction_Quality_Code','wind_speed','wind_speed_Quality_Code','wind_gust','wind_gust_Quality_Code',
+    'station_level_pressure','station_level_pressure_Quality_Code','sea_level_pressure','sea_level_pressure_Quality_Code','wind_direction','wind_direction_Quality_Code','wind_speed','wind_speed_Quality_Code','wind_gust','wind_gust_Quality_Code',
     'visibility','visibility_Quality_Code','precipitation','precipitation_Quality_Code','pres_wx_MW1','sky_condition','REM'];
-  function decodeGhcnh(rows){
+  function decodeGhcnh(rows,elevM){
     return rows.flatMap(r=>{
       const at=r.DATE instanceof Date?+r.DATE:Date.parse(String(r.DATE).slice(0,19)+'Z');
       if(!Number.isFinite(at))return [];
       const v=k=>r[k]==null||r[k]===''||!Number.isFinite(+r[k])||!good(r[k+'_Quality_Code'])?null:+r[k];
       const dir=v('wind_direction'),speed=v('wind_speed'),ww=/:(\d\d)$/.exec(r.pres_wx_MW1||'')?.[1],n=/^0?(\d)(?:;|$)/.exec(r.sky_condition||'')?.[1];
-      return [{at,first:/FM-?12/.test(r.temperature_Report_Type||'')?0:1,temp:F(v('temperature')),dew:F(v('dew_point_temperature')),slp:v('sea_level_pressure')??NaN,
+      return [{at,first:/FM-?12/.test(r.temperature_Report_Type||'')?0:1,temp:F(v('temperature')),dew:F(v('dew_point_temperature')),slp:v('sea_level_pressure')??NaN,alt:altimeter(v('station_level_pressure'),elevM),
         dir:speed&&dir!=null&&dir<=360?dir:NaN,kt:kt(speed),gust:kt(v('wind_gust')),vis:v('visibility')==null?NaN:v('visibility')/1.609344,
         rain:v('precipitation')==null?NaN:v('precipitation')/25.4,sky:n==null?'':okta(+n),wx:ww==null?'':weather(+ww),raw:String(r.REM||'').replace(/^SYN\d{3}/,'').trim()}];
     });
   }
-  const decodeFeed=obs=>(obs||[]).map(([sec,t,td,p,w])=>({at:sec*1000,first:0,temp:t??NaN,dew:td??NaN,slp:p??NaN,dir:NaN,kt:w==null?NaN:w/KT,gust:NaN,vis:NaN,rain:NaN,sky:'',wx:'',raw:''}));
+  const decodeFeed=obs=>(obs||[]).map(([sec,t,td,p,w])=>({at:sec*1000,first:0,temp:t??NaN,dew:td??NaN,slp:p??NaN,alt:NaN,dir:NaN,kt:w==null?NaN:w/KT,gust:NaN,vis:NaN,rain:NaN,sky:'',wx:'',raw:''}));
 
   /* ---------- the IEM layout ---------- */
-  const HEAD='station,valid,tmpf,dwpf,drct,sknt,gust,skyc1,skyc2,skyc3,skyc4,skyl1,skyl2,skyl3,skyl4,p01i,wxcodes,mslp,vsby';
+  const HEAD='station,valid,tmpf,dwpf,drct,sknt,gust,skyc1,skyc2,skyc3,skyc4,skyl1,skyl2,skyl3,skyl4,p01i,wxcodes,mslp,vsby,alti';
   function localTime(tz,offsetMs){
     const seen=new Map();
     return at=>{ // clocks change on a quarter hour, so one lookup serves each
@@ -90,16 +92,16 @@
   }
   function toCsv(code,rows,tz,offsetMs,raw=false){
     const local=localTime(tz,offsetMs),n=(v,d)=>Number.isFinite(v)?v.toFixed(d):'M';
-    return [HEAD+(raw?',metar,alti':'')].concat(rows.slice().sort((a,b)=>a.at-b.at||a.first-b.first).map(r=>
-      [code,local(r.at),n(r.temp,2),n(r.dew,2),n(r.dir,0),n(r.kt,1),n(r.gust,1),r.sky||'M','M','M','M','M','M','M','M',n(r.rain,2),r.wx||'M',n(r.slp,1),n(r.vis,2)]
-        .concat(raw?[r.raw.replace(/,/g,' ')||'M','M']:[]).join(','))).join('\n');
+    return [HEAD+(raw?',metar':'')].concat(rows.slice().sort((a,b)=>a.at-b.at||a.first-b.first).map(r=>
+      [code,local(r.at),n(r.temp,2),n(r.dew,2),n(r.dir,0),n(r.kt,1),n(r.gust,1),r.sky||'M','M','M','M','M','M','M','M',n(r.rain,2),r.wx||'M',n(r.slp,1),n(r.vis,2),n(r.alt,2)]
+        .concat(raw?[r.raw.replace(/,/g,' ')||'M']:[]).join(','))).join('\n');
   }
 
   /* ---------- requests ---------- */
   const day=t=>new Date(t).toISOString().slice(0,10);
   async function isd(st,from,to,{getText,signal,raw}={}){
-    const url=ISD+'TMP,DEW,SLP,WND,VIS,AA1,MW1,GF1,OC1'+(raw?',REM':'')+'&stations='+st.id+'099999&startDate='+day(from)+'&endDate='+day(to);
-    return decodeIsd(await getText(url,{signal,timeout:150000,retries:2}));
+    const url=ISD+'TMP,DEW,SLP,WND,VIS,AA1,MW1,GF1,OC1,MA1'+(raw?',REM':'')+'&stations='+st.id+'099999&startDate='+day(from)+'&endDate='+day(to);
+    return decodeIsd(await getText(url,{signal,timeout:150000,retries:2}),st.elevM);
   }
   const files=new Map();
   let reader;
@@ -114,7 +116,7 @@
       const file=await r.arrayBuffer();
       reader=reader||import('./wmo/parquet.js');
       const {parquetReadObjects}=await reader.catch(e=>{reader=null;throw e});
-      return decodeGhcnh(await parquetReadObjects({file,columns:COLUMNS}));
+      return decodeGhcnh(await parquetReadObjects({file,columns:COLUMNS}),st.elevM);
     })();
     if(files.size>=6)files.delete(files.keys().next().value);
     files.set(key,{at:Date.now(),rows});rows.catch(()=>files.delete(key));
@@ -140,8 +142,20 @@
   }
   /** Reports in the form live-stations.js uses. */
   async function live(code,now=Date.now()){
-    return (await recent(code)).filter(r=>r.at<=now).map(r=>({sid:code,at:r.at,temp:r.temp,dew:r.dew,direction:NaN,wind:r.kt*KT,windKt:r.kt,variable:false,gust:NaN,peak:NaN,peakTime:NaN,
+    return (await recent(code)).filter(r=>r.at<=now).map(r=>({sid:code,synop:true,at:r.at,temp:r.temp,dew:r.dew,direction:NaN,wind:r.kt*KT,windKt:r.kt,variable:false,gust:NaN,peak:NaN,peakTime:NaN,
       precip:NaN,trace:false,visibility:NaN,sky:'',skyCode:null,weather:'',slp:r.slp,metar:''}));
+  }
+  /** Whether a year of days can have a high and low: a daily record, or a report in every quarter of the day. */
+  function enough(g){
+    let n=0;
+    for(const r of g.officialDaily?.values()||[])if(Number.isFinite(r.tmax)&&+r.date.slice(0,4)>=g.y0&&++n>=365)return true;
+    n=0;
+    for(let d=0;d<g.nDays;d++){
+      let parts=0,k=0;
+      for(let h=0;h<24;h++)if(Number.isFinite(g.T[d*24+h])){parts|=1<<Math.floor(h/6);k++}
+      if(parts===15&&k>=4&&++n>=365)return true;
+    }
+    return false;
   }
   /** Days with no reports between the end of NOAA's hourly files and the start of the feed. */
   function gap(g){
@@ -151,6 +165,6 @@
     let end=start;while(end>=0&&!has(end))end--;
     return last-start<=4&&end>=0&&start-end>=30?{from:end+1,to:start}:null;
   }
-  const api={isCode,ready,use,get,all,loaded,weather,decodeIsd,decodeGhcnh,decodeFeed,toCsv,reports,live,gap};
+  const api={isCode,ready,use,get,all,loaded,weather,decodeIsd,decodeGhcnh,decodeFeed,toCsv,altimeter,reports,live,gap,enough};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.WmoHistory=api;
 })(globalThis);

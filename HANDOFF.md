@@ -182,7 +182,20 @@ Requested by the user on Dec 27.
 - The panel release (bb04f82, [build](https://github.com/dsmichaud/climate/actions/runs/52118981159)) was checked live: 2024 reads Warmest year on record at Pease.
 - Merged as 2d3c6fd.
 - That rewrite dropped the table helper the SYNOP report popup used, so from 075ca32 every WMO station on the board said "Recent SYNOP reports unavailable" even with a healthy feed. Fixed on 2026-12-28: `synopReports()` in `national-extremes.js` builds the popup and is covered by `tests/test-leaderboard-view.cjs`. A failed download and a station without reports now have their own messages.
-- Longer history for WMO stations is not built. On 2026-12-28 the feed had 4,434 stations: 3,410 carry a GHCN-Daily ID, and 2,470 of those have highs spanning 30 or more years and reaching 2025 or later. NCEI's daily-summaries service allows browser requests from the site.
+- WMO stations with hourly history now open as ordinary station pages; see the next section. The popup remains for the few without one.
+
+## Station pages for WMO stations
+
+Dan asked on 2026-12-28 for WMO stations from the worldwide leaderboard to look like any hourly station, so they use the same pages rather than a new one.
+
+- **Data.** `wmo-history.js` rewrites NOAA's reports in the layout of an IEM download. The Integrated Surface Database (ISD) comes first; it ends on 2025-08-24. GHCNh follows where it has a current file, then the last day of the SYNOP feed. Highs, lows, precipitation and snow come from GHCN-Daily first. The browser asks NCEI directly; its services allow that.
+- **Coverage.** `wmo/stations.json` lists 4,341 of the feed's 4,434 stations; 1,866 have current GHCNh files. The rest have no hourly reports between August 2025 and the past day, and the page says so. Rebuild the list with `tools/wmo-stations.py`, then raise its `?v=` in `wmo-history.js` and `VERSION` in `sw.js`.
+- **3- and 6-hourly reports.** `grid.sparse` lets a day count when each quarter of it has a report. Highs and lows without a GHCN-Daily value are the extremes of those reports and can miss the true ones. Hour records need 10 earlier years. Coverage is measured against the station's usual schedule. Work windows are not offered.
+- **Precipitation.** Only one-hour amounts enter the hourly record. Longer SYNOP totals are not used, so a station without GHCN-Daily values shows no precipitation.
+- **Too few reports.** Stations with fewer than a year of usable days (Punalur, 43354, sends two reports a day) show their latest reports and the reason.
+- `wmo/parquet.js` is hyparquet 1.35.3 (MIT), used because GHCNh's text files are about 20 times larger.
+- Not built: keeping the feed's own reports to close the gap after August 2025.
+- Tests: `tests/test-wmo-history.cjs`, plus a browser pass over 40 pages at each of three stations.
 
 ## How unusual is this?, one station line, one phone menu
 
