@@ -1,4 +1,4 @@
-// "What stands out" across the archive: every station ranked against its own record, and a digest of each finished week.
+// "Unusual right now" across the archive: every station ranked against its own record, and a digest of each finished week.
 // The nightly build writes the result. The page runs the same code when that file is missing, so the two agree.
 // Ranks come from history-ranks.js and records from unusual.js, as on the station pages.
 (()=>{

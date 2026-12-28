@@ -117,7 +117,7 @@
   if(row.group==='s')$('table').querySelector(`[data-show="${row.id}"]`)?.closest('tr').classList.add('on');
   const missing=S.missing,part=S.through<S.last+'-12-31';
   $('foot').innerHTML=[missing.length?`Too few complete years to compare ${T.list(missing)}.`:'',part?`${S.last} runs through ${new Date(S.through).toLocaleDateString('en-US',{timeZone:'UTC',month:'long',day:'numeric'})}.`:'',`<a href="${page('longrec')}">Every year on file</a>`].filter(Boolean).join(' ');
-  $('more').hidden=S.blocks.length<3;$('more').textContent=$('table').classList.contains('few')?`Show all ${S.blocks.filter((b,i)=>S.rows[0].cells[i]).length} ten-year averages`:'Show only then and now';
+  $('more').hidden=S.blocks.length<3;$('more').textContent=$('table').classList.contains('few')?`Show all ${S.blocks.filter((b,i)=>S.rows[0].cells[i]).length} ten-year averages`:'Show only the two compared';
  }
 
  function changes(){
@@ -140,7 +140,7 @@
   if(!row.cells[S.then]){const i=S.usable.find(i=>row.cells[i]);if(i===undefined)row=S.rows[0];else S.then=i;$('then').value=S.then;$('show').value=row.id}
   words();wide=$('chart').clientWidth;chart();months();table();changes();
   const p=new URLSearchParams({station:$('station').value});if(row.id!=='mean')p.set('show',row.id);if(S.then!==S.first0)p.set('then',S.blocks[S.then].from);
-  back.href=page('now');back.hidden=false;history.replaceState(null,'','?'+p);document.title=`${name($('station').value)} then and now · Station Climate`;
+  back.href=page('now');back.hidden=false;history.replaceState(null,'','?'+p);document.title=`${name($('station').value)}: decades compared · Station Climate`;
  }
  async function load(){
   const id=$('station').value,want=row?.id||q.get('show');

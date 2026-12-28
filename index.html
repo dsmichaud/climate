@@ -853,7 +853,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <main>
   <section id="welcome" class="home" hidden>
     <h1 class="sr">Station Climate: weather and climate by station</h1>
-    <section id="homeNews" class="hn" aria-label="What stands out"></section>
+    <section id="homeNews" class="hn" aria-label="Unusual right now"></section>
     <div class="hsearch">
       <input id="hq" type="search" placeholder="City, airport or station ID" autocomplete="off" spellcheck="false" aria-label="Find a station" aria-describedby="homeSearchHint" aria-controls="hres">
       <button type="button" class="ghost" id="nearBtn">Near me</button>
@@ -861,8 +861,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
     <ul id="hres" class="hres" aria-live="polite" hidden></ul>
     <p class="pnote" id="homeSearchHint">Try Durham, NH or KPSM. Save a station and it leads this page.</p>
     <nav class="doors" aria-label="Start here">
-      <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="digest/">What stands out</a><a href="forecast-history/">Forecast accuracy</a></div>
-      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a id="homeHourly" href="?hourly=KPSM" data-hourly>Hourly climate</a><a href="seasons/">Seasonal milestones</a><a href="comfort/">Outdoor comfort</a><a href="then/">Then and now</a></div>
+      <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="digest/">Unusual right now</a><a href="forecast-history/">Forecast accuracy</a></div>
+      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a id="homeHourly" href="?hourly=KPSM" data-hourly>Hourly climate</a><a href="seasons/">Seasonal milestones</a><a href="comfort/">Outdoor comfort</a><a href="then/">Decades compared</a></div>
       <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a href="stories/">Storm replays</a><a href="events/">Search by conditions</a></div>
       <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="coast/">Coast vs. inland</a><a href="rankings/">Climate rankings</a></div>
     </nav>
@@ -10026,7 +10026,7 @@ const Pages4 = (() => {
       + (L.years.some((r) => !isNaN(r.snow)) ? UI.h.figure('lrS', 'Annual snowfall (calendar year)', 'Years with at least 300 days of snowfall values.', { height: 300 }) : '')
       + UI.h.figure('lrHot', 'Days at 90 °F or more', 'Per year.', { height: 280 }) + UI.h.figure('lrSeason', 'Freeze-free season', 'Days from the last spring freeze to the first fall freeze.', { height: 280 })
       + `<h2 class="sub2">By decade</h2>` + table(['Decade', 'Mean temp.', 'Precipitation', 'Snowfall', 'Days ≥ 90 °F', 'Freezing nights', 'Freeze-free days'], decRows)
-      + prose('<p class="caveat">GHCN-Daily values have NOAA’s quality checks but no adjustment for station moves or instrument changes, so long trends can include steps from those; ' + (meta.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(meta.id)}">Then and now</a> compares ten-year averages from one site, with NOAA’s corrections where it has them.` : 'compare with the hourly record and the Data quality page.') + '</p>');
+      + prose('<p class="caveat">GHCN-Daily values have NOAA’s quality checks but no adjustment for station moves or instrument changes, so long trends can include steps from those; ' + (meta.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(meta.id)}">Decades compared</a> compares ten-year averages from one site, with NOAA’s corrections where it has them.` : 'compare with the hourly record and the Data quality page.') + '</p>');
     UI.mount(out);
   }
 
@@ -10708,7 +10708,7 @@ const UI = (() => {
       ${grp('Region', active === 'region', `<a href="${link('region')}"${active === 'region' && !ev && !archiveActive ? ' class="on" aria-current="page"' : ''}>Climate averages</a><a href="${contextLink('region',state.contextDate || OfficialCalendar.date(g.dayY[ld],g.dayM[ld],g.dayD[ld]))}"${active === 'region' && ev ? ' class="on" aria-current="page"' : ''} >A day or event</a><a href="${contextLink('archive')}"${archiveActive ? ' class="on" aria-current="page"' : ''}>NWS archive</a>`)}
       ${grp('Events', isEvents(active), `${EVENT_TABS.map(([k, t]) => L(k, t)).join('')}<a href="events/library.html">Famous storms</a>`)}
       ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
-      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Then and now</a>` : '') + (label === 'Records' && SnowHistory.has(m.id) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : '') + (label === 'Records' && m.loadStats?.repo ? `<a href="checkup/?station=${encodeURIComponent(m.id)}">Station check-up</a>` : ''))).join('')}
+      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Decades compared</a>` : '') + (label === 'Records' && SnowHistory.has(m.id) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : '') + (label === 'Records' && m.loadStats?.repo ? `<a href="checkup/?station=${encodeURIComponent(m.id)}">Station check-up</a>` : ''))).join('')}
       <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a><a href="#/national">Weather leaderboard</a><a data-hourly="${C.esc(m.id)}" href="?hourly=${encodeURIComponent(m.id)}">Hourly climate</a></div>
       <div class="nvg"><a href="visitors/">Visitor map by country</a></div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
@@ -10818,7 +10818,7 @@ const UI = (() => {
       ['Storm replays','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
       ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
       ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
-      ['Famous storms','events/library.html'],['What stands out','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Then and now','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station=KPSM','Portsmouth since 1954'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
+      ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station=KPSM','Portsmouth since 1954'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
       ['analogs', 'Similar days'], ['find', 'Find days'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
