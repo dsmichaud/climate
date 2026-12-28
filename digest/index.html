@@ -18,7 +18,7 @@ td small{display:block;font-size:12.5px;color:var(--muted)}
 dl{margin:0}dl div{display:grid;grid-template-columns:14em 1fr;gap:2px 14px;padding:9px 0;border-top:1px solid var(--soft)}dt{color:var(--muted);font-size:14px}dd{margin:0}
 h3{font:700 16px/1.3 var(--ui);margin:20px 0 4px}details>summary{cursor:pointer;color:var(--blue);padding:10px 0}details p{font-size:14px;margin:0 0 8px}.foot{font-size:14px;margin:12px 0 0}
 select{font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);min-height:40px}
-.rc td:nth-child(1){width:4.6em;white-space:nowrap}.rc td:last-child{text-align:right;white-space:nowrap}
+.when{font-size:14px;color:var(--muted)}.split{margin:0 0 8px}.rc td:nth-child(1){width:4.6em;white-space:nowrap}.rc td:last-child{text-align:right;white-space:nowrap}
 @media(max-width:600px){main{padding:12px 12px 40px}section{padding:14px}h2{font-size:20px}.rk td:nth-child(1){width:34%}.rk td:nth-child(3){width:35%}.bar{grid-template-columns:1fr;gap:3px}.seg :is(button,a){padding:10px 11px}dl div{grid-template-columns:1fr}td{font-size:14.5px}}
 </style></head>
 <body><main>
@@ -31,8 +31,11 @@ select{font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:
 <section id="week" hidden><div class="head"><h2 id="wh"></h2><select id="weeks" aria-label="Choose a week"></select></div>
 <p class="lead" id="weekLead"></p><dl id="facts"></dl><h3 id="rh"></h3><table class="rc"><tbody id="recs"></tbody></table><details id="more" hidden><summary></summary><table class="rc"><tbody></tbody></table></details>
 <p class="foot"><a href="../data/digest.xml">RSS feed</a>, one entry a week</p></section>
-<details id="how" hidden><summary>How this is counted</summary><p>Each stretch is compared with the same dates in every other year on file at that station. A year needs at least 90% of its days. Normal is the 1991–2020 average, or every year on file where fewer than 20 of those exist.</p><p>Records are counted from each station’s daily series as it stood that week. Some stations have moved, and years on file run from about 20 to 160, so a record at one is not equal to a record at another. The newest reports are preliminary.</p><p>A finished week, Sunday to Saturday, is written up from the Monday after it.</p></details>
+<section id="cities" hidden><div class="head"><h2>Across U.S. cities</h2><span class="when" id="cw"></span></div>
+<p class="lead" id="cLead"></p><dl id="cFacts"></dl><h3 id="cuh">Longest runs</h3><dl id="cRuns"></dl>
+<h3 id="ch"></h3><p class="foot split" id="cSplit"></p><table class="rc"><tbody id="cRecs"></tbody></table><details id="cMore" hidden><summary></summary><table class="rc"><tbody></tbody></table></details></section>
+<details id="how" hidden><summary>How this is counted</summary><p>Each stretch is compared with the same dates in every other year on file at that station. A year needs at least 90% of its days. Normal is the 1991–2020 average, or every year on file where fewer than 20 of those exist.</p><p>Records are counted from each station’s daily series as it stood that week. Some stations have moved, and years on file run from about 20 to 160, so a record at one is not equal to a record at another. The newest reports are preliminary.</p><p>A finished week, Sunday to Saturday, is written up from the Monday after it.</p><p>U.S. cities use the official record for each city, from NOAA’s regional climate centers. A city or a record counts only with 50 or more years on file. A run is days in a row on one side of normal, still going when the week ended.</p></details>
 </main>
 <script src="../city-names.js?v=1"></script><script src="../events/data.js?v=1"></script><script src="../events/shell.js?v=2"></script>
-<script src="../history-ranks.js?v=5"></script><script src="../unusual.js?v=3"></script><script src="../digest.js?v=2"></script><script src="../checkup/notes.js?v=1"></script><script src="app.js?v=2"></script>
+<script src="../history-ranks.js?v=5"></script><script src="../unusual.js?v=3"></script><script src="../digest.js?v=3"></script><script src="../checkup/notes.js?v=1"></script><script src="app.js?v=3"></script>
 </body></html>

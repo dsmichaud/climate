@@ -916,6 +916,7 @@ def main():
     # Features with their own folder. One that fails keeps its last good files and never stops the build.
     if subprocess.run(['node', os.path.join(root, 'nightly', 'run.cjs'), os.path.join(a.out, 'data'), a.cache]).returncode:
         log('::warning::Nightly feature steps did not finish')
+    subprocess.run(['node', os.path.join(root, 'digest', 'feed.cjs'), os.path.join(a.out, 'data')])
     from storage import publish
     publish(a.out)
     log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in idx['stations'].items()))

@@ -36,6 +36,28 @@ const info=id=>({name:id+' & Co, NH'});
   assert.ok(!/&(?!(amp|lt|gt|quot);)/.test(xml),'escaped');assert.ok(!/NaN|undefined|Invalid/.test(xml));assert.match(xml,/KAAA &amp;amp; Co/);
   assert.equal(xml,D.feed(later,'https://example.org/'));
 }
+{ // the same week across U.S. cities, on the page and in the feed
+  const start=date(2026,11,20),end=start+6,row=(dep,rank,more={})=>({t:{v:50,dep,rank,first:1950},...more}),rec=(k,v,head,scope,years)=>({t:start+2,k,v,head,scope,years});
+  const rows={AAA:row(5,[1,1,77,0],{run:{days:33,sign:1,start:end-32},day:{t:end,v:20},records:[rec('hi',70,'Warmest December 22 on record','date',77),rec('p',3,'Wettest December day on record','month',90)]}),
+    BBB:row(2,[20,1,60,0],{run:{days:12,sign:1,start:end-11},low:{t:start,v:-3},records:[rec('lo',-3,'Lowest temperature on record','ever',60),rec('hi',10,'Coldest high for December 22 on record','date',49)]}),
+    CCC:row(-9,[2,-1,49,0],{run:{days:80,sign:-1,start:end-79}}),DDD:{end}};
+  const w=D.gather(rows,start,end,50),n=D.nation(w,US);
+  assert.equal(n.lead,'Both cities ran warmer than normal, and one had a top-three warm week.','49 years is too few');
+  assert.deepEqual(w.runs.map(r=>r.id),['AAA','BBB']);assert.equal(n.runs[0].text,'33 days above normal, since November 24');
+  assert.deepEqual(n.records.map(r=>r.scope),['ever','month','date']);assert.equal(n.count,'3 records set or tied');
+  assert.equal(n.split,'1 for warmth, 1 for cold and 1 for precipitation. 1 for any time of year, 1 for the month and the rest for the date.');
+  assert.ok(!n.facts.some(f=>f.label==='Longest run'));assert.ok(!('records' in w.rows.AAA));
+  const quiet=D.nation(D.gather({},start,end,50),US);assert.deepEqual([quiet.lead,quiet.count,quiet.split],['','No records set','']);
+  const base=D.build([book('KAAA','2026-12-28')],info),cities={names:{AAA:'Aa & Bb, NH',BBB:'Bb, VT'},weeks:[w]},xml=D.feed(base,'https://example.org/',cities);
+  assert.equal(xml.split('Across U.S. cities&lt;').length,2,'only the week that has city figures');assert.match(xml,/Aa &amp;amp; Bb/);assert.ok(!/NaN|undefined|Invalid/.test(xml));
+  const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'feed-')),write=require('../digest/feed.cjs');
+  fs.writeFileSync(path.join(dir,'digest.json'),JSON.stringify(base));fs.writeFileSync(path.join(dir,'digest.xml'),'first');
+  assert.throws(()=>write(dir));assert.equal(fs.readFileSync(path.join(dir,'digest.xml'),'utf8'),'first','a night without city figures keeps the feed');
+  fs.mkdirSync(path.join(dir,'country'));fs.writeFileSync(path.join(dir,'country/weeks.json'),JSON.stringify(cities));
+  assert.equal(write(dir),1);assert.match(fs.readFileSync(path.join(dir,'digest.xml'),'utf8'),/Across U\.S\. cities/);fs.rmSync(dir,{recursive:true});
+  const html=read('digest/index.html');for(const [,id] of read('digest/app.js').matchAll(/\$\('([a-z]+)'\)/gi))assert.ok(html.includes(`id="${id}"`),id);
+  assert.match(read('refresh.py'),/'digest', 'feed\.cjs'/);
+}
 { // early January still ranks the year that just ended
   let d=D.build([book('KAAA','2027-01-04')],info);assert.deepEqual([d.windows.year.start,d.windows.year.end].map(D.iso),['2026-01-01','2026-12-31']);
   d=D.build([book('KAAA','2027-02-04')],info);assert.deepEqual([d.windows.year.start,d.windows.year.end].map(D.iso),['2027-01-01','2027-02-03']);
