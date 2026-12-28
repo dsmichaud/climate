@@ -97,7 +97,8 @@
     for(let y=S.blocks[i].from;y<=S.blocks[i].to;y++){const x=y-first<adj.length?adj[y-first]:adj.at(-1),r=S.years.get(y);if(finite(x)&&r&&warmDays(r))v.push(x)}
     return v.length>5?average(v):null;
   }
-  const adjusted=(S,i)=>{const a=adjustment(S,i),b=S.info.adj?adjustment(S,S.blocks.length-1):null;return a===null||b===null?null:{then:a,now:b}};
+  // A stretch with too few years for an average has no adjusted one either.
+  const adjusted=(S,i)=>{if(!S.rows.find(r=>r.id==='mean').cells[i])return null;const a=adjustment(S,i),b=S.info.adj?adjustment(S,S.blocks.length-1):null;return a===null||b===null?null:{then:a,now:b}};
   /** Change in the average of nearby adjusted records, for a station that has none of its own. */
   function region(S,i){
     const g=S.info.region;if(!g)return null;

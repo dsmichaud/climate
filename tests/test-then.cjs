@@ -52,6 +52,9 @@ const plain=(y,m,d)=>{const warm=y>=2017?3:0,cold=m<3||m===12,hot=m>5&&m<9,up=wo
 { // NOAA's adjustment is averaged over the years it covers, the comparison starts where it does, and its last value holds
   const adj=Array.from({length:59},(_,i)=>i<30?1:i===55?null:0),S=T.build(station(1955,'2026-12-31',plain),{first:1967,adj});
   assert.equal(S.blocks[S.then].from,1967);assert.deepEqual(T.adjusted(S,S.then),{then:1,now:0});assert.equal(T.adjusted(S,0),null);
+  // seven usable years are enough for an adjustment but not for an average, so the stretch has neither (Portland, 1937-1946)
+  const seven=T.build(station(1957,'2026-12-31',(y,m,d)=>y<1960&&m===2?[]:plain(y,m,d)),{first:1957,adj:Array(70).fill(1)});
+  assert.equal(cell(seven,'mean',0),null);assert.equal(T.adjusted(seven,0),null);assert.deepEqual(T.adjusted(seven,1),{then:1,now:1});
   const R=T.build(station(1955,'2026-12-31',plain),{region:{of:['KBOS'],first:1950,anom:Array.from({length:76},(_,i)=>i<30?-1:1.5)}});near(T.region(R,R.then),2.5);
 }
 { // the published facts
