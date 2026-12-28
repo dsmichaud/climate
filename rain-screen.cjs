@@ -36,10 +36,10 @@ function screen(loaded,number,log=console.log){
   }
   return out;
 }
-/** The same days blanked in the published daily file, everything else untouched. */
-function blankRain(text,bad){
-  const lines=text.split('\n'),head=lines.find(l=>l.startsWith('station,day')||/(^|,)day,/.test(l))?.trim().split(',')||[],d=head.indexOf('day'),p=head.indexOf('precip_in');
+/** The same days blanked in one column of the published daily file, everything else untouched. */
+function blankRain(text,bad,column='precip_in'){
+  const lines=text.split('\n'),head=lines.find(l=>l.startsWith('station,day')||/(^|,)day,/.test(l))?.trim().split(',')||[],d=head.indexOf('day'),p=head.indexOf(column);
   if(d<0||p<0)return text;
   return lines.map(l=>{const f=l.split(',');if(f.length<=p||!bad.has(f[d]))return l;f[p]='None';return f.join(',')}).join('\n');
 }
-module.exports={badRain,screen,blankRain};
+module.exports={km,badRain,screen,blankRain};

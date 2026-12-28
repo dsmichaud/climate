@@ -3,7 +3,16 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),z=require('node:zlib');
 const {reference,acisSeries,csvRows,summarize,selectedRows,selectSources,number}=require('./climate-check.js');
-const {screen,blankRain}=require('./rain-screen.cjs');
+const {screen,blankRain}=require('./rain-screen.cjs'),temperatures=require('./temperature-screen.cjs');
+
+// NOAA fills gaps with the highest and lowest hourly reading (flag H) of a UTC day, so a cold evening lands on the next
+// date. Rochester's low for December 14, 2025 came as 24.1 with 14 at 10:51 PM. The airport's own summary replaces those.
+function replaceSampled(ghcn,csv,iem){
+  const lines=csv.trim().split(/\r?\n/).filter(l=>l&&l[0]!=='#'),head=lines[0].split(','),at=[[1,'tmax_origin'],[2,'tmin_origin']].map(([i,name])=>[i,head.indexOf(name)]);
+  const own=new Map((iem||[]).map(r=>[r[0],r]));let n=0;
+  ghcn.forEach((r,k)=>{const f=lines[k+1].split(',');for(const [i,j] of at)if(j>=0&&f[j]==='H'){r[i]=own.get(r[0])?.[i]??'';n++}});
+  return n;
+}
 
 async function build(folder,cache,request=fetch){
   const stations=JSON.parse(fs.readFileSync(path.join(folder,'index.json'))).stations;
@@ -12,7 +21,7 @@ async function build(folder,cache,request=fetch){
   async function load(id){
     const dir=path.join(folder,id),ref=reference(id),meta=stations[id].meta;
     const until=new Intl.DateTimeFormat('sv-SE',{timeZone:meta.tz||'UTC'}).format(new Date());
-    const rows={};
+    const rows={};let noaa='';
     const file24=path.join(dir,'extrema24.json');
     const direct=id==='KPSM'&&fs.existsSync(file24)?JSON.parse(fs.readFileSync(file24)):{};
     const book={id,version:1,area:ref.area,ghcn:meta.ghcn,until,sources:{},missing:[],cached:[]};
@@ -23,6 +32,7 @@ async function build(folder,cache,request=fetch){
         if(!fs.existsSync(file)&&!fs.existsSync(file+'.gz'))continue;
         const csv=fs.existsSync(file)?fs.readFileSync(file,'utf8'):z.gunzipSync(fs.readFileSync(file+'.gz')).toString();
         rows[code]=csvRows(code,csv);
+        if(code==='ghcn')noaa=csv;
         if(code==='iem')for(const row of rows.iem){
           const pair=direct[row[0]];
           if(pair){row[1]=pair[0];row[2]=pair[1]}
@@ -30,6 +40,10 @@ async function build(folder,cache,request=fetch){
         const data=rows[code]&&summarize(code,rows[code],until);
         if(data)book.sources[code]=data;
       }catch(e){console.warn(id,name,e.message);book.missing.push(code)}
+    }
+    if(rows.ghcn&&replaceSampled(rows.ghcn,noaa,rows.iem)){
+      const data=summarize('ghcn',rows.ghcn,until);
+      if(data)book.sources.ghcn=data;else delete book.sources.ghcn;
     }
     for(const sid of [id,ref.area].filter(Boolean)){
       const file=path.join(cache,sid+'.json.gz');
@@ -57,7 +71,8 @@ async function build(folder,cache,request=fetch){
         console.warn(id,sid,e.message);
       }
     }
-    loaded.push({id,meta,book,rows,dir,until,rain:selectSources(book.sources,'auto').p?.code});
+    const chosen=selectSources(book.sources,'auto');
+    loaded.push({id,meta,book,rows,dir,until,rain:chosen.p?.code,temp:{hi:chosen.hi?.code,lo:chosen.lo?.code}});
   }
   async function finish({id,meta,book,rows,dir}){
     try{
@@ -88,16 +103,18 @@ async function build(folder,cache,request=fetch){
     }));
   };
   await each(Object.keys(stations),load);
-  // Rain can only be checked against official stations once every station is loaded. The daily files are corrected too.
+  // Neighbors can only be compared once every station is loaded. The daily files are corrected too.
   try{
-    for(const [id,bad] of screen(loaded,number)){
+    const blanks=temperatures.screen(loaded,number);
+    for(const [id,bad] of screen(loaded,number))blanks.set(id,{...blanks.get(id),precip_in:bad});
+    for(const [id,columns] of blanks){
       const s=loaded.find(x=>x.id===id),data=summarize('iem',s.rows.iem,s.until);
       if(data)s.book.sources.iem=data;
       const file=path.join(s.dir,'daily.csv'),gz=!fs.existsSync(file),text=gz?z.gunzipSync(fs.readFileSync(file+'.gz')).toString():fs.readFileSync(file,'utf8');
-      const fixed=blankRain(text,bad);
+      const fixed=Object.entries(columns).reduce((t,[column,bad])=>blankRain(t,bad,column),text);
       fs.writeFileSync(gz?file+'.gz':file,gz?z.gzipSync(fixed):fixed);
     }
-  }catch(e){console.warn('Rain check unavailable:',e.message)}
+  }catch(e){console.warn('Neighbor check unavailable:',e.message)}
   await each(loaded,finish);
   // The home page leads with these.
   fs.writeFileSync(path.join(folder,'headlines.json'),JSON.stringify({built:new Date().toISOString(),stations:heads}));
@@ -115,4 +132,4 @@ async function build(folder,cache,request=fetch){
   }catch(e){console.warn('Digest unavailable:',e.message)}
 }
 if(require.main===module)build(process.argv[2],process.argv[3]).catch(e=>{console.error(e);process.exitCode=1});
-module.exports=build;
+module.exports=Object.assign(build,{replaceSampled});
