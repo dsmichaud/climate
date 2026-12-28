@@ -103,6 +103,7 @@ GitHub pauses scheduled workflows in public repositories after 60 days without c
 | **Records** | Records and extremes, return periods, NOAA Atlas 14; monthly tables; long record (GHCN-Daily) |
 | **Events** | Overview (ask the record, famous storms, worst storms here); storms here; find days; similar days. Replays, the condition search and hour-by-hour matching share the same tabs |
 | **What stands out** (`digest/`) | Every archived station ranked against its own record each night; a digest of each week with its records and an RSS feed |
+| **What stands out, U.S. cities** (`country/`) | About 390 U.S. cities ranked against their own official records each night, on a map and in a list, by temperature, precipitation or snow |
 | **Then and now** (`then/`) | Ten-year averages at each archived station, what changed between them, and how much of it NOAA puts down to changes at the station |
 | **Analysis** | Trends and variability; explore conditions; climate calendar; data quality with the ERA5 check; 1-minute wind |
 | **Applications** | Wind resource screening; work windows |
