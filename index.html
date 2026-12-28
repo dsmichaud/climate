@@ -830,7 +830,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./unusual.js?v=3"></script>
 <script src="./now-products.js?v=1"></script>
 <script src="./report-audit.js?v=2"></script>
-<script src="./climate-check.js?v=7"></script>
+<script src="./climate-check.js?v=8"></script>
 <script src="./staged-load.js?v=1"></script>
 <script src="./filled-reports.js?v=1"></script>
 <script src="./thresholds.js?v=1"></script>
@@ -1804,7 +1804,7 @@ const Data = (() => {
     meta.tz = tz; meta.iemId = iemId; meta.id = icao;
     if (known) { meta.net = known.net; meta.country=known.country; if (!meta.name || meta.name === icao) meta.name = known.name; if (!meta.state && known.country === 'US') meta.state = known.region; if (!isFinite(meta.lat)) { meta.lat = known.lat; meta.lon = known.lon; } }
     meta.full = meta.full || meta.name; meta.name = Stations.cityName(icao, meta.name);
-    const directReq=icao==='KPSM'?repoText(icao,'extrema24.json').then(t=>JSON.parse(t||'{}')).catch(()=>({})):null;
+    const directReq=rst?.files?.extrema24?repoText(icao,'extrema24.json').then(t=>JSON.parse(t||'{}')).catch(()=>({})):null; // highs and lows from the reports (report_extremes.py)
     const officialReq = known&&known.country!=='US'?null:OfficialCalendar.load(meta); // start the independent daily record while the hourly years load
     // which years exist: IEM's station metadata gives the archive start; the site's own files list theirs
     const req = [y0, y1];
@@ -2746,7 +2746,9 @@ const DailyEvidence = (() => {
         const consistent=v=>!plausible(observed)||sign*(Math.round(v)-Math.round(observed))>=0;
         const sampled=rows[d]?.[field+'Hourly'];
         const order=sampled?[3,1,0,2]:[3,0,1,2];
-        const k=order.find(i=>plausible(values[i])&&consistent(values[i])&&
+        // The build has checked the report's own value (3) against the readings of its day, which runs on standard time. In summer
+        // the reading just after midnight belongs to the day before, so it can't rule that value out.
+        const k=order.find(i=>plausible(values[i])&&(i===3||consistent(values[i]))&&
           (i===3||!([ref[d-1],ref[d+1]].every(n=>finite(n)&&(values[i]-n)*sign>=40))));
         if(k!=null){result[d]=values[k];source[d]=k+1}
       }
@@ -6749,7 +6751,7 @@ const Charts2 = (() => {
     }
     const highs=days.map(d=>standing(d,'hi')), lows=days.map(d=>standing(d,'lo'));
     const rh=highs.map(r=>cv(r.v)), rl=lows.map(r=>cv(r.v));
-    const sources=['Missing','NOAA daily','IEM daily','Hourly archive','24-hour METAR'];
+    const sources=['Missing','NOAA daily','IEM daily','Hourly archive','6-hour and 24-hour METAR groups'];
     const extrema=d=>({hi:D.Tmax[d],lo:D.Tmin[d],
       source:D.highSource[d]===D.lowSource[d]?sources[D.highSource[d]]:sources[D.highSource[d]]+' high / '+sources[D.lowSource[d]]+' low'});
     const dep = days.map((d) => (D.Tmax[d] + D.Tmin[d]) / 2 - (N.hi[g.dayDoy[d]] + N.lo[g.dayDoy[d]]) / 2);
@@ -7891,7 +7893,7 @@ const Pages = (() => {
     const rankBox = $('#hdDailyRanks');
     const dayKey=OfficialCalendar.date(y,m,dd);
     if(isPast){
-      const labels=['Unavailable','NOAA daily','IEM daily','Hourly estimate','24-hour METAR'];
+      const labels=['Unavailable','NOAA daily','IEM daily','Hourly estimate','6-hour and 24-hour METAR groups'];
       const source=document.createElement('p');source.className='pnote';
       source.textContent='High · '+labels[D.highSource[d]]+'  /  Low · '+labels[D.lowSource[d]];
       rankBox.append(source);
@@ -8725,7 +8727,7 @@ const Pages = (() => {
     const compare=prose(`Running totals through the ${MODES[accMode].label.toLowerCase()} for the years you pick, against the average of complete years (dashed) and the highest and lowest running totals on record (gray band). ${st.view !== 'year' ? 'Switch to the yearly view to use water years or snow seasons.' : ''}`)
       + `<div class="ctl"><label class="tsel">Variable <select id="gAcc">${accVars.map(([k, t]) => `<option value="${k}" ${k === st.acc ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><div class="ctl accy">${yChecks}<button type="button" class="tbtn" id="gAccGo">Update</button></div>`
       + (acc ? UI.h.figure('cliAcc', `${acc.title}, ${MODES[accMode].label.toLowerCase()}`, `${acc.complete.length} complete years make up the normal and the range.`, { height: 380 }) : prose('No data for this variable.'));
-    const tempGraphs=UI.h.figure('cliTemp', `Daily temperatures, ${title}`, `Bars show the day’s high and low, using observed extremes. A verified 24-hour METAR takes priority. IEM daily values take precedence over hourly-derived NOAA values. Diamonds mark records set or tied (red high, blue low, orange warm low, teal cold high) to the nearest °F. Highs · ${esc(sourceName("hi"))}. Lows · ${esc(sourceName("lo"))}. Gray indicates a missing normal. Tap a day to open it.`, { height: 380 })
+    const tempGraphs=UI.h.figure('cliTemp', `Daily temperatures, ${title}`, `Bars show the day’s high and low, using observed extremes. The high and low in the station’s own 6-hour and 24-hour METAR groups come first, then NOAA’s daily value. Diamonds mark records set or tied (red high, blue low, orange warm low, teal cold high) to the nearest °F. Highs · ${esc(sourceName("hi"))}. Lows · ${esc(sourceName("lo"))}. Gray indicates a missing normal. Tap a day to open it.`, { height: 380 })
       + (yearly?fold('Daily temperature and dew point',UI.h.figure('histYearMeans',`Daily mean temperature and dew point, ${title}`,'Dashed lines show the average for each date. Select a day to open it.',{height:360}),'hy-means')
         :fold('Hourly temperature and dew point',UI.h.figure('histMonthTemp',`Hourly temperature and dew point, ${title}`,'Dashed lines show average highs and lows. Select an hour to open its day.',{height:360}),'hm-temp'))
       + UI.h.figure('cliDep', `Departure from normal, ${title}`, 'Daily mean temperature minus the normal daily mean, with a 7-day running mean.', { height: 260 })
@@ -10786,7 +10788,7 @@ const UI = (() => {
     html += stationFacts();
     html += figure('coverage', 'Observation coverage', 'Share of hours each month with a temperature report. Data lists wind, precipitation and sky cover.', { height: Math.max(220, 22 * R.coverage.length + 30) });
     html += how('Station and time zone', `IEM identifier ${C.esc(m.iemId)}, in local time (${C.esc(m.tz)}). Location comes from ${m.src === 'NWS' ? 'the National Weather Service' : 'IEM'}. Sun and moon times are computed.`);
-    html += how('Highs, lows and averages', 'Each hour holds the routine report nearest the top of the hour. Highs and lows use the end-of-day METAR extremes where available, then daily summaries checked against the hourly reports. Implausible values are flagged. Daily means need 18 reports. Day-of-year curves pool every year within 7 days of the date, or 15 for precipitation chances, and are lightly smoothed. February 29 counts with February 28. Records are for the loaded period and may differ from NWS city records.');
+    html += how('Highs, lows and averages', 'Each hour holds the routine report nearest the top of the hour. Highs and lows come from the 6-hour and 24-hour groups in the METARs since 1996, then NOAA’s daily value, then daily summaries checked against the hourly reports. Implausible values are flagged. Daily means need 18 reports. Day-of-year curves pool every year within 7 days of the date, or 15 for precipitation chances, and are lightly smoothed. February 29 counts with February 28. Records are for the loaded period and may differ from NWS city records.');
     html += how('Precipitation and snow', 'Daily precipitation uses NOAA first, then the hourly gauge where at least 18 hours are available. IEM daily totals are not used because some years report zeros without a working gauge. Snowfall and depth use NOAA first and IEM second. A blank snowfall counts as zero only on dry days or days that stayed at least 45 °F, in seasons with at least five winter snowfall reports and no sign of frozen precipitation. Snow depth is never inferred. Rain or snow comes from the weather code, or from the wet-bulb temperature when there is none.');
     html += how('Bands and seasons', `Temperature bands start at ${[15, 32, 45, 55, 65, 75, 85, 95].map((v) => C.fT(v)).join(', ')}, and humidity bands at dew points of ${[55, 60, 65, 70, 75].map((v) => C.fT(v)).join(', ')}. A wet day has at least ${wetDay()}. Hot and cool seasons are the longest runs above the 75th or below the 25th percentile of daily highs. Other seasons are the longest runs above or below the yearly average. The growing season is the longest run of days with lows at or above ${C.fT(32)}.`);
     html += how('Wind', 'Airport winds are 2-minute averages near the top of the hour, usually measured 10 m (33 ft) above the ground. Automated stations report winds under 3 knots as calm.');

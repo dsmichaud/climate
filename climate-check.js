@@ -164,7 +164,7 @@
     sel.add(new Option('Loaded station · '+g.y0+'–'+g.y1,'loaded'));
     if(ref.area)sel.add(new Option('Area · '+ref.area,ref.area));
     sel.add(new Option('ACIS airport · '+id,id));
-    if(id==='KPSM')sel.add(new Option('Pease · IEM + 24-hour reports','pease'));
+    if(id==='KPSM')sel.add(new Option('Pease · airport reports','pease'));
     if(id==='KMDW')sel.add(new Option('Midway 3SW · COOP','USC00111577'));
     const date=d=>g.dayY[d]+'-'+String(g.dayM[d]+1).padStart(2,'0')+'-'+String(g.dayD[d]).padStart(2,'0');
     const query=new URLSearchParams(location.hash.split('?')[1]);
@@ -182,10 +182,6 @@
         const keys=header.split(','),cols=['day','max_temp_f','min_temp_f','precip_in','snow_in'].map(k=>keys.indexOf(k));
         if(cols[0]<0)return null;
         const rows=lines.map(line=>{const a=line.split(',');return cols.map(i=>a[i])}).filter(r=>/^\d{4}-\d\d-\d\d$/.test(r[0]));
-        if(id==='KPSM')for(const r of rows){
-          const pair=g.directDaily?.[r[0]];
-          if(pair){r[1]=pair[0];r[2]=pair[1]}
-        }
         return rows.length?{first:rows[0][0].slice(0,4),calendar:index(rows)}:null;
       }).catch(()=>null);
     }
@@ -283,7 +279,7 @@
       if(sid==='pease'){
         const source=await iemHistory();
         if(token!==revision||!box.isConnected)return;
-        status.textContent=source?'IEM since '+source.first+' with Pease 24-hour extremes where available since 2025.':'IEM unavailable. Using loaded station years.';
+        status.textContent=source?'IEM since '+source.first+', with highs and lows from the 6-hour and 24-hour groups since 1996.':'IEM unavailable. Using loaded station years.';
         showStanding(key,source?.calendar,'Pease airport reports');
         return;
       }
