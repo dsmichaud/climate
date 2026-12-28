@@ -12,6 +12,10 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## One set of quality rules
+
+Built 2026-12-28. The hourly grid and quality rules are in `quality.js` only, used by the station pages and the nightly build. The two copies had drifted: the nightly one lacked the lone wind spike and dead gauge rules, so Events, Hourly climate, Comfort and Coast now leave out 81 false winds at 12 stations and Pease's 1999 hourly rain. Station pages are unchanged. Differences, evidence and how to change a rule are in [quality.md](quality.md). Next action: after the merge, check that Pease's 2010-05-04 wind is gone from the live Events files.
+
 ## Station check-up
 
 Built 2026-12-28, roadmap item 2. `checkup/` compares each archived station's highs and lows with up to eight airports every night and reports a lasting drift or a sudden fault. The user chose to flag drift and leave readings alone. It has a page (`checkup/`), a nightly step and a short caution on station day, month and year pages and on What stands out. `checkup/notes.js` lets any page show the same caution. Portsmouth is flagged since June 2024, and so are Manchester, Phoenix, Portland, Concord and Denver. Rules, evidence and next action are in [checkup/README.md](checkup/README.md).
@@ -236,13 +240,12 @@ Requested by the user on Dec 27. Now, Climate, month, Last 30 days and Region pa
 
 NZSP requests raw METAR and refreshes its station cache. The hourly floor is −130°F. Sampled daily extremes and mean require all four six-hour blocks or the normal 18 observations. No hours are interpolated. The original pressure filter (superseded) ran on reported sea-level pressure only and leaves original data intact. It checks for a spike over 18 mb bracketed by similar readings or departures over 25 mb from a consistent cluster of at least three stations within roughly 150 km and 45 minutes. Keep the summit switch independent.
 
-**Checked 2026-12-28.** `qcGrid`, in `index.html` and its mirror `hourly.cjs`, holds a short list (`FALSE`) of readings checked one by one and found false. The two copies must stay the same; a test compares them.
+**Checked 2026-12-28.** `qcGrid` in `quality.js` holds a short list (`FALSE`) of readings checked one by one and found false.
 
 - **South Pole:** −124.6°F on 1992-08-04 is false (the same report gives a low of −74.3°C). Twelve other coldest days from 2005 to 2025 match SYNOP reports or NOAA records. 2025-09-13 and 2026-07-18 and 19 have no independent source yet.
 - **Tok (PFTO) and Coldfoot (PACX)** always send sea-level pressure 50 to 65 mb above the altimeter setting. All of it is set aside from 2023 on; altimeter readings stay. If either is repaired, end its date range.
 - **Pressure limits** are 920 to 1085 mb for Alaska, so Shemya's 924.8 (2020-12-31) and Northway's 1078.4 (1989-01-31) can show. Other stations keep 925 to 1070: all 21 values outside that in the 19 archived stations lie outside anything recorded in their regions.
 - **Open:** Central (PACE) and Minchumina (PAMH) read 17 to 21 mb low and Grayling (PAGX) 16 to 20 mb high. The leaderboard filter misses them because it needs 24 mb. The page uses Macquarie Island time for the South Pole, which keeps New Zealand time.
-- `hourly.cjs` in climate-data does not have this change yet. The site builds from its own copy.
 - Test: `tests/test-false-readings.cjs`.
 
 ### 4. International climate records and percentiles — station comparisons implemented

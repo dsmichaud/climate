@@ -7,9 +7,9 @@ const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);assert.ok(i>=0&&j>
   for(const q of ['top 10 warmest December at 7 am','warmest low in July','coldest night in winter','warmest December 25','highest heat index in May','highest 20 wind gusts','most anomalous high temperatures ever'])assert.equal(ask(q),null,q);
 }
 { // one bad hourly wind is set aside; storms, thunder gusts and reported gusts are kept
-  const pass=cut('    // One strong hourly wind with calm hours','    for (let h = 0; h < N; h++) {\n      const W = g.W[h];\n      if (W > 100)');
-  const run=(W,extra={})=>{const n=W.length,nan=()=>Array(n).fill(NaN),g={W:W.slice(),G:extra.G||nan(),PK:extra.PK||nan(),wxs:extra.wxs||Array(n).fill('')},flags=[];
-    vm.runInNewContext(pass,{g,N:n,flag:(...a)=>flags.push(a)});return [flags.length,Number.isNaN(g.W[2])]};
+  const {createGrid,qcGrid}=require('../quality.js');
+  const run=(W,extra={})=>{const g=createGrid(2003,2003);W.forEach((x,h)=>{g.W[h]=x;g.G[h]=extra.G?.[h]??NaN;g.wxs[h]=extra.wxs?.[h]||''});
+    const flags=qcGrid(g);return [flags.length,Number.isNaN(g.W[2])]};
   assert.deepEqual(run([6.9,5.8,65.6,8,8]),[1,true],'57 kt between 6 and 7');
   assert.deepEqual(run([22,30,45,38,25]),[0,false],'real storm');
   assert.deepEqual(run([5,6,45,8,5],{wxs:['','','+TSRA','','']}),[0,false],'thunderstorm');

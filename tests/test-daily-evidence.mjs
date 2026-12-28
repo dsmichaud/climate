@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import Quality from '../quality.js';
 const h=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const pick=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)));
 const days=86400000, dayIndex=(g,y,m,d)=>Date.UTC(y,m,d)/days-g.t0;
 const Core={isLeap:y=>y%4===0&&(y%100!==0||y%400===0)};
 const {OfficialCalendar:O,DailyEvidence:E,parseGhcnd,yearSpans}=vm.runInNewContext([
-  pick('  const num = (s)', '  /** Parse an IEM'),
+  'const {num,numT}=Quality;',
   pick('  function splitCsv(line)','  async function ghcnIdFor'),
   pick('const OfficialCalendar =','/* ---------------------------------------------------------------------------\n   Climatology analysis.'),
   pick('  const BASIS_START =','  function precipMethod'),
   '({OfficialCalendar,DailyEvidence,parseGhcnd,yearSpans})'
-].join('\n'),{Data:{dayIndex}, C:Core});
+].join('\n'),{Data:{dayIndex}, C:Core, Quality});
 function grid(y0,y1){
   const t0=Date.UTC(y0,0,1)/days,nDays=Date.UTC(y1+1,0,1)/days-t0;
   const a=Array.from({length:nDays},(_,d)=>new Date((t0+d)*days));

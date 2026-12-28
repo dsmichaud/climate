@@ -131,6 +131,7 @@ APP_FILES = [
     'station-weather.js',
     'staged-load.js',
     'filled-reports.js',
+    'quality.js',
     'city-names.js',
     'noaa-names.js',
     'thresholds.js',
@@ -905,7 +906,7 @@ def main():
     except Exception as e:
         log(f'ONI: {e}')
     write_index(a.out, idx)
-    # Mirror of dsmichaud/climate-data hourly.cjs, built against this deploy's station files.
+    # Hourly climatology and event files, checked by the same rules as the station pages (quality.js).
     import subprocess
     subprocess.run(['node', os.path.join(root, 'hourly.cjs'), os.path.join(a.out, 'data')], check=True)
     import sys

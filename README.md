@@ -128,7 +128,7 @@ Every chart has **Data**, **CSV**, **Share** and **PNG** buttons. **Cite** copie
 - **Units.**
 - **Climatology period:** averages, normals and chances use these years. The default is the last 30 complete years of the loaded record. Records, trends, history and events always use the whole loaded record.
 - **Normals on the history graphs:** this record's averages, or the NWS 1991 to 2020 normals where available.
-- **Quality control:** suspect values are set aside before computing and listed on Data quality.
+- **Quality control:** suspect values are set aside before computing and listed on Data quality. The rules are in `quality.js`, shared with the nightly build ([quality.md](quality.md)).
 - **Uncertainty:** optional 95% ranges on monthly average temperatures.
 
 ## Data sources
