@@ -87,8 +87,23 @@ Of 4,745 station days across the 13 stations returning reports, 4,723 passed the
 The longest available history per field matched 13,680 of 15,446 published records by value and at least one cited year. Results describe this build and can change with archive revisions. Agreement does not certify official records.
 
 - Concord matched on every high, low and precipitation record. All nine differences were snowfall. For example, the [January 4 bulletin](https://mesonet.agron.iastate.edu/api/1/nwstext/202501050902-KGYX-CDUS41-CLICON) gives 17.5 inches in 2003. CONthr gives 13.0 inches in 2018.
-- The longer IEM temperature files drove most discrepancies at Manchester, Melbourne and Midway. Manchester has 74 years with highs in IEM and 72 in MHTthr, although the area observations start earlier. Selecting MHTthr in the annual check eliminated all 552 differences there. Selecting MLBthr reduced Melbourne's 579 differences to zero. The ACIS airport comparison reduced Midway's 550 to 278. Its historic 3SW observations still need separate review. These audit options leave the graph settings unchanged.
+- The longer IEM temperature files drove most discrepancies at Manchester, Melbourne and Midway. Manchester has 74 years with highs in IEM and 72 in MHTthr, although the area observations start earlier. Selecting MHTthr in the annual check eliminated all 552 differences there. Selecting MLBthr reduced Melbourne's 579 differences to zero. The ACIS airport comparison reduced Midway's 550 to 278. Its historic 3SW observations were joined later (below). These audit options leave the graph settings unchanged.
 - K1P1, KBVY, KDAW, KLEB, KPSM and KSFM returned no matching CLI series. Pease had 43 differences in daily highs and 99 in lows between NOAA and IEM across 365 days. These are readings, independent of record years. Plymouth lacked NOAA daily temperatures and uses IEM for the hourly diagnostic.
+
+### Midway and Concord settled, December 28, 2026
+
+**Midway.** NWS [continued Midway's climate record](https://www.weather.gov/lot/observation_history) at the observer 3 miles southwest (3SW) after January 1980, and airport observations resumed in May 1997. ACIS keeps the two apart, so the airport file has nothing from September 1980 to 1997. `MDW3SW` in `climate-check.js` joins them: 3SW from September 1, 1980 through 2011, the airport otherwise, and either one where the other has no value. The airport still has readings up to September 1, 1980. The end date is a fit, not an NWS statement: 2012 matches the most published records, and precipitation records of the 2000s are 3SW's. Against the 2025 bulletins, records that differ fell from 535 to 41 of 1,095: 4 highs, 18 lows and 19 precipitation amounts. It is now the longest series, so ranks and record markers use it.
+
+**Concord.** The archive is right and is unchanged. The bulletins still print record snowfalls that differ from the daily value NWS itself settled on:
+
+| Date | Bulletin | NOAA daily | Evidence |
+|---|---:|---:|---|
+| 2003-01-04 | 17.5 | 10.6 | First daily report said 17.5. NWS's monthly summary gives 10.6 as the greatest 24-hour snowfall and 28.0 for the month, which needs 10.6 |
+| 2003-12-15 | 9.7 | 3.1 | The month's final total, 33.9, needs 3.1 |
+| 2004-12-11 | 7.0 | Trace | High 39, low 36, and that day's own report said 0.0 |
+| 2007-12-03 | 7.3 | 7.1 | 7.3 is the month to date; that day's report said 7.1 |
+| 2007-12-20 | 11.5 | 10.9 | 11.5 is two days added; that day's report said 10.9 |
+| 2000-12-30 | 6.3 | Missing | Not settled. NOAA has no Concord snowfall for December 2000 |
 
 ### How to reproduce
 

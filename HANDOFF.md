@@ -96,6 +96,15 @@ First item of the "Station Climate next steps" roadmap. The user chose the order
 - Tests: `tests/test_report_extremes.py`, the nightly station step and `record-index.cjs` on all 19 stations, and day and month pages in a browser.
 - Next action: after the merge, check that the first build finishes (about 10 minutes longer than usual) and that Rochester's 2001-12-06 reads 72 on the live site.
 
+## Reading fixes: Sanford's rain, Alaska's pressures, Midway's record
+
+Built 2026-12-28, the next step in Trust the numbers. Evidence: [quality.md](quality.md#readings-found-false) and [RECORD-PERIODS.md](RECORD-PERIODS.md#midway-and-concord-settled-december-28-2026).
+
+- Sanford's false hourly rain and false dry spells are blank, in the hourly rules and in the daily totals (`rain-screen.cjs`). Six Alaska stations' false sea-level pressures are blank on station pages and hidden on the leaderboards.
+- Midway's record joins the airport and the 3SW observer as `MDW3SW`. The nightly build stores both ACIS histories. Concord needed no change.
+- Checked with old and new rules on all 19 stations, 1991 to 2026: only hourly rain at Sanford, Portland and Manchester changes, and every change is a value turned blank. `record-index.cjs` was run on the published files; Sanford's was the only daily file that changed. Tests: `tests/test-false-readings.cjs`, `tests/test-climate-periods.cjs`.
+- Open: Sanford's low readings in other months, and Concord's 6.3 in on 2000-12-30.
+
 ## Daily highs and lows that a day's own readings rule out
 
 Found while checking numbers for Decades compared. Merged as a621f58. On the live site Pease's low for 2019-01-27 is 16.5, Manchester's for 2022-08-01 is 71 and Lebanon's high for 1996-08-31 is 84.2, in the daily files and in the ranks on the day pages.
@@ -118,7 +127,7 @@ Merged as 11c9a6c on 2026-12-28 and checked live: the nightly files, the feed, S
 - Ranks use `history-ranks.js` and `unusual.js`, as the home page does. All 16 temperature ranks the two share matched.
 - **Bad rain totals.** Pease, Plymouth, Rochester, Sanford and Beverly have no official daily rain, so theirs is summed from hourly reports. `rain-screen.cjs` compares it with official stations within 130 km. It blanks a month that is over 2.5 times the wettest of them and 3 in or more above it, and a day of 4 in or more when none of them had a quarter of it. It removes 33.02 in at Pease on 2008-08-13, 444 in at Sanford in 2002 and 25.45 in there on 2017-04-01, 9.4 in at Rochester in January 2008, and 14 and 15 in at Beverly in 1979 and 1980. Days are blanked, never replaced, in both the ranks and the daily files other pages read. The comparison must use official totals: IEM's own 1960s totals for Boston, Concord and Portland hold about a third of the rain.
 - Melbourne's 11.51 in on 2026-11-02 was checked against its hourly reports (about 11.7 in over the same period) and is kept.
-- Limits: hourly rain at Sanford in those years is not changed. ACIS could not be reached from the development session, so the nightly step was replayed with the official series taken from the published station files.
+- Sanford's hourly rain is now corrected too (Reading fixes). ACIS could not be reached from the development session, so the nightly step was replayed with the official series taken from the published station files.
 - Tests: `tests/test-digest.cjs`; browser checks at phone and desktop size, in °C, with saved stations, and with the nightly file missing.
 
 ## Station plots on every home page card
@@ -285,7 +294,7 @@ NZSP requests raw METAR and refreshes its station cache. The hourly floor is −
 - **South Pole:** −124.6°F on 1992-08-04 is false (the same report gives a low of −74.3°C). Twelve other coldest days from 2005 to 2025 match SYNOP reports or NOAA records. 2025-09-13 and 2026-07-18 and 19 have no independent source yet.
 - **Tok (PFTO) and Coldfoot (PACX)** always send sea-level pressure 50 to 65 mb above the altimeter setting. All of it is set aside from 2023 on; altimeter readings stay. If either is repaired, end its date range.
 - **Pressure limits** are 920 to 1085 mb for Alaska, so Shemya's 924.8 (2020-12-31) and Northway's 1078.4 (1989-01-31) can show. Other stations keep 925 to 1070: all 21 values outside that in the 19 archived stations lie outside anything recorded in their regions.
-- **Open:** Central (PACE) and Minchumina (PAMH) read 17 to 21 mb low and Grayling (PAGX) 16 to 20 mb high. The leaderboard filter misses them because it needs 24 mb. The page uses Macquarie Island time for the South Pole, which keeps New Zealand time.
+- Central, Minchumina, Grayling, Anvik, Nulato and Ekwok are now set aside as well (Reading fixes). The page uses Macquarie Island time for the South Pole, which keeps New Zealand time.
 - Test: `tests/test-false-readings.cjs`.
 
 ### 4. International climate records and percentiles — station comparisons implemented
