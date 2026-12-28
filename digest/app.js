@@ -18,6 +18,7 @@
   }catch{}
  }
  if(!data){$('wait').textContent='The station records did not load. Reload the page to try again.';return}
+ const notes=await StationNotes.load('../data/');
  $('wait').hidden=true;for(const id of ['ranks','week','how'])$(id).hidden=false;
  const favs=(()=>{try{return JSON.parse(stored('sc-favs')||'[]').map(x=>typeof x==='string'?x:x?.id).filter(id=>data.stations[id])}catch{return []}})();
  const wins=data.windows,yr=D.parts(wins.year.end),whole=yr[1]===11&&yr[2]===31;
@@ -41,6 +42,10 @@
   $('vh').textContent=k==='t'?`Against normal, ${dates}`:`Total, ${dates}`;
   $('rows').innerHTML=rows.map(([id,x])=>{const v=x[k],d=size(v);
    return `<tr${top(v,1)||top(v,-1)?' class="top"':''}><td>${to(id,path,name(id))}${x.end<w.end?`<small>to ${D.day(x.end)}</small>`:''}</td><td><div class="bar"><span>${k==='t'?(d>=0?'+':'−')+f(Math.abs(d)):f(v.v)}</span><i${d<0?' class="lo"':''} style="width:${Math.max(1,Math.abs(d)/most*100).toFixed(0)}%"></i></div>${k==='t'?'':`<small>usually ${f(v.usual)}</small>`}</td><td>${D.rankText(k,v.rank)}</td></tr>`}).join('');
+  // Temperature ranks of a station whose thermometer has drifted come with the caution from the nightly check-up.
+  const caution=k==='t'?rows.filter(([id,x])=>StationNotes.text(notes[id],{from:D.iso(w.start),to:D.iso(x.end)})):[];
+  $('caution').hidden=!caution.length;
+  if(caution.length)$('caution').innerHTML=`${caution.length===1?'One station has':caution.length+' stations have'} drifted from the airports around ${caution.length===1?'it':'them'}, which can move a rank: ${list(caution.map(([id])=>`<a href="../checkup/?station=${id}">${name(id).replace(/, ..$/,'')}</a>`))}.`;
   const without=Object.keys(data.stations).filter(id=>!w.rows[id]?.[k]&&(!S.mine||favs.includes(id)));
   $('left').textContent=without.length?`Not ranked, too few days on file: ${list(without.map(id=>data.stations[id].name))}.`:'';
  }

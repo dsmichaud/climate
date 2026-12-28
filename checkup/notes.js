@@ -1,0 +1,39 @@
+// Short cautions about a station's thermometer, for any page to show beside a number. The nightly check-up writes them
+// to data/checkup/notes.json. A page loads this file, then:
+//     const book=await StationNotes.load('../data/');        // {} when there is nothing to say or it did not load
+//     StationNotes.html(book,'KPSM',{to:'2026-12-27',base:'../'})   // '' for a station or a time without a caution
+// `from` and `to` are the first and last day the number covers. `metric` gives °C.
+(()=>{
+  'use strict';
+  const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
+  const when=since=>{const [y,m]=since.split('-').map(Number);return MONTHS[m-1]+' '+y};
+  const amount=(size,metric)=>`${Math.abs(metric?size/1.8:size).toFixed(1)}${metric?'°C':'°F'}`;
+  const tone=size=>size>0?'warmer':'cooler',NAME={hi:'highs',lo:'lows'};
+  /** The parts of a caution that touch the days from `from` to `to`. */
+  function touching(note,{from,to}={}){
+    const out={drift:[],recent:[]};
+    for(const k of ['hi','lo']){
+      const d=note?.[k],r=note?.recent?.[k];
+      if(d&&(!to||to>=d.since+'-01'))out.drift.push([k,d]);
+      if(r&&(!to||to>=r.from)&&(!from||from<=r.to))out.recent.push([k,r]);
+    }
+    return out;
+  }
+  /** One or two plain sentences, or ''. */
+  function text(note,{from,to,metric}={}){
+    const {drift,recent}=touching(note,{from,to}),say=[];
+    if(drift.length){
+      const [[k,a],b]=drift;
+      say.push(`Since ${when(a.since)}, ${NAME[k]} here have run about ${amount(a.size,metric)} ${tone(a.size)} against nearby airports than in the five years before.`);
+      if(b)say.push(`Lows have run about ${amount(b[1].size,metric)} ${tone(b[1].size)} since ${when(b[1].since)}.`);
+    }
+    if(recent.length)say.push(`In the last two weeks ${list(recent.map(([k,r])=>`${NAME[k]} ran ${amount(r.size,metric)} ${tone(r.size)}`))} than usual against nearby airports.`);
+    return say.join(' ');
+  }
+  const html=(book,id,{base='',...rest}={})=>{const t=text(book[id],rest);return t&&`${t} <a href="${base}checkup/?station=${encodeURIComponent(id)}">Station check-up</a>`};
+  const kept={};
+  const load=(data='data/')=>kept[data]??=fetch(data+'checkup/notes.json',{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>x.version===1?x.notes:{}).catch(()=>{delete kept[data];return {}});
+  const api={load,text,html,amount,tone,when,list,touching};
+  globalThis.StationNotes=api;if(typeof module!=='undefined')module.exports=api;
+})();
