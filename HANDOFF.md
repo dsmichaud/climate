@@ -1,6 +1,6 @@
 # Station Climate development handoff
 
-Updated 2026-12-27 · [Development instructions](AGENTS.md) · [Application guide](README.md)
+Updated 2026-12-28 · [Development instructions](AGENTS.md) · [Application guide](README.md)
 
 ## Resume here
 
@@ -9,6 +9,21 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 [First deployment](https://github.com/dsmichaud/climate/actions/runs/52098280700) and [second deployment](https://github.com/dsmichaud/climate/actions/runs/52098821908) succeeded. Live browser checks on Dec 27 found 5,100 METAR-only vs 8,035 combined current stations, distinct local dates and zones, and 239,760 reports from 8,547 stations over 24 hours. The final build showed one suspect pressure hidden worldwide and NZSP 2024–2026 showed seven Open-Meteo cards and populated date records and percentiles. Four Node test files passed. Next verify extreme winter days against raw NZSP observations and specific Alaska pressure cases. Check that scheduled SYNOP snapshots continue advancing.
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
+
+## Then and now: ten-year averages at each station
+
+Built for review. On the working branch until the user approves the merge, together with the high and low fix below.
+
+- **Page** `then/`, linked from the home page's archive list, the station menu under Records, the search box and the Long record page. Pick a station, a ten-year stretch and a measure. It gives the answer in a sentence, a chart with every year and each ten-year average, the change by month, a table of every stretch, and what changed at the station. Every choice is kept in the address: `then/?station=KPSM&show=cold0&then=1977`.
+- **Which years count.** A year needs 350 days with both a high and a low, and a stretch needs 8 such years. Stretches count back from the last complete year, or the current one from about December 17. Snow is counted by winter. Hot, warm and cold thresholds are picked to suit each climate.
+- **Moves.** Years before readings came from the present site are left out: ten stations have one, found by matching the published record day by day with NOAA's record for each site. Melbourne's lows before 2000-07-01 are the Weather Service office's, 1.5 miles away. Manchester before 1998 has long gaps and ran 1 to 2 degrees warm against Concord, so it is left out too.
+- **Later shifts.** `then/stations.json` holds NOAA's own adjustment (GHCN-Monthly version 4, adjusted minus measured) by year for 16 stations. The page shows both figures and says so when they are a degree or more apart: Phoenix 6.6 measured and 3.7 adjusted, Boise 4.0 and 1.6. Pease has no adjusted record after 1970, so the average of Boston, Concord and Portland stands beside it (2.9 for all). Sanford and Plymouth have nothing to compare with, and the page says so.
+- **Yearly task.** Run `python3 tools/station-changes.py` each January and commit `then/stations.json`. It downloads about 90 MB from NOAA. Until then the last adjustment on file is carried forward.
+- **Pease**, 1957–1966 to 2017–2026 on the corrected files: 47.5 to 50.4, days at 0 or below 4.9 to 1.8, days that stay at or below freezing 43 to 29, nights at 70 or above 2.7 to 10.0, freeze-free season 175 to 193 days. Highs of 90 rose from 6.2 to 10.7, which is not clear of year-to-year swings. The live files still give 50.5 until the fix below is merged and built.
+- **Evidence.** A separate recount from ACIS daily values for Concord, Portland and Greenville matched the page for both stretches in temperature, day counts, freeze-free season and precipitation. Snow was not recounted. Adjusted changes match NOAA's monthly files read directly, to within 0.5 where some months are missing there. With no data folder beside it, as in a preview, the page reads the published files.
+- Limits: NOAA adjusts average temperature only, so highs, lows, day counts, rain and snow are as measured. A stretch only ten years from the last one says how large a part chance plays.
+- Tests: `tests/test-then.cjs`, `tests/test_station_changes.py`, and every control in a browser at phone size plus eight cases at phone and desktop size, in °C, with short records and for a station outside the archive.
+- Next action: the user's review. After a merge, check the live page, and Pease on 2019-01-27, Manchester on 2022-08-01 and Lebanon on 1996-08-31 in Rankings.
 
 ## Daily highs and lows that a day's own readings rule out
 
@@ -34,7 +49,6 @@ Merged as 11c9a6c on 2026-12-28 and checked live: the nightly files, the feed, S
 - Melbourne's 11.51 in on 2026-11-02 was checked against its hourly reports (about 11.7 in over the same period) and is kept.
 - Limits: hourly rain at Sanford in those years is not changed. ACIS could not be reached from the development session, so the nightly step was replayed with the official series taken from the published station files.
 - Tests: `tests/test-digest.cjs`; browser checks at phone and desktop size, in °C, with saved stations, and with the nightly file missing.
-- Next action: Then and now, the last item on the first roadmap.
 
 ## Station plots on every home page card
 
