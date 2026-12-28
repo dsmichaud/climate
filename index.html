@@ -11,20 +11,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Station Climate">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#17232b">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
 <script>window.echarts || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.6.0/echarts.min.js"><\/script>');</script>
 <style>
-:root {
-  --paper: #f2f5f4; --surface: #ffffff; --ink: #17232b; --muted: #5a6a73; --rule: #cfd8d7; --soft: #e7eeec;
-  --accent: #9c2a6e; --accent-ink: #7c1f57; --blue: #275c99;
-  --ui: 'B612', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --text: 'Source Serif 4', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
-  color-scheme: light;
-}
 * { box-sizing: border-box; }
 html { scroll-padding-top: 76px; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
@@ -811,6 +804,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
  #nowAfd pre {font-size:13px}
 }
 </style>
+<link rel="stylesheet" href="./site.css?v=1">
 <link rel="stylesheet" href="./replay-lanes.css?v=1">
 <link rel="stylesheet" href="./nws-search.css?v=1">
 <script src="./event-replay.js?v=14"></script>
@@ -5206,8 +5200,8 @@ const Detail = (() => {
 --------------------------------------------------------------------------- */
 const Charts = (() => {
   const C = Core, N = C.NDOY;
-  const FONT = "'B612', 'Segoe UI', system-ui, sans-serif";
-  const INK = '#17232b', MUTED = '#5a6a73', RULE = '#cfd8d7', GRIDLINE = '#e6ecea', ACCENT = '#9c2a6e';
+  const FONT = "Geist, system-ui, sans-serif";
+  const INK = '#111418', MUTED = '#5d6570', RULE = '#dfe3e8', GRIDLINE = '#eceff3', ACCENT = '#0b57d0';
   const HI = '#c8423b', LO = '#3a6fb8', GRAYLINE = '#46525b';
   const MID = new Set(C.CUM.slice(0, 12).map((v, m) => v + Math.floor(C.MDAYS[m] / 2)));
   const X = Array.from({ length: N }, (_, i) => i);

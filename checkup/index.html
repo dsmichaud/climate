@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Station check-up · Station Climate</title>
 <meta name="description" content="Each archived station's highs and lows compared every night with the airports around it, to catch a thermometer that has drifted.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../events/shell.css?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../events/shell.css?v=2">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-variant-numeric:tabular-nums}main{max-width:960px;margin:0 auto;padding:18px 22px 50px;--hi:#b8541c;--lo:#275c99}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 18px;margin:0 0 14px}.head h1{margin:0}.head label{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -18,7 +18,7 @@ th{font-weight:400;color:var(--muted);font-size:13px}th,td{padding:8px 6px;text-
 #rows :is(th,td){text-align:left}#rows td.on{font-weight:700}#rows td.no{color:var(--muted)}#rows td small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
 details>summary{cursor:pointer;color:var(--blue);padding:10px 0}details p{font-size:14px;margin:0 0 8px;max-width:78ch}
 @media(max-width:680px){main{padding:12px 12px 40px}.head label{width:100%}.head select{flex:1;min-width:0}section{padding:14px}h2{font-size:19px}.wide{margin:6px -14px 0;padding:0 14px}#rows td{font-size:14px}}
-</style></head>
+</style><link rel="stylesheet" href="../site.css?v=1"></head>
 <body data-tool="checkup"><main>
 <div class="head"><h1>Station check-up</h1><label>Station <select id="station"></select></label></div>
 <p id="wait" role="status">Loading…</p>
