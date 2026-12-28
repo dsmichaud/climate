@@ -4,7 +4,7 @@ Roadmap item 6. The user asked for it on 2026-12-28. A short summary is in [HAND
 
 ## What it does
 
-- **Page** `country/`, the second half of What stands out. A switch at the top of both pages moves between Archive stations (`digest/`) and U.S. cities. A map and a list rank each city against its own official record for the last 7 days, the last 30 days and the year so far, by temperature, precipitation or snow. A region picker zooms the map and shortens the list. Tapping a city, or finding it by name, shows all three measures with the record it is measured against. Cities in the archive link to their station pages. Choices are kept in the address.
+- **Page** `country/`, the second half of Unusual right now. A switch at the top of both pages moves between Archive stations (`digest/`) and U.S. cities. A map and a list rank each city against its own official record for the last 7 days, the last 30 days and the year so far, by temperature, precipitation or snow. A region picker zooms the map and shortens the list. Tapping a city, or finding it by name, shows all three measures with the record it is measured against. Cities in the archive link to their station pages. Choices are kept in the address.
 - **Nightly step** `nightly.cjs` writes `data/country/ranks.json`, about 250 KB. The records come from the shared store.
 - **`map.json`** holds the cities, their places on the map and the state outlines. `python3 tools/country-cities.py` rebuilds it. Run it only when NOAA adds or drops a city.
 

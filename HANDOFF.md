@@ -18,7 +18,7 @@ Built 2026-12-28. The hourly grid and quality rules are in `quality.js` only, us
 
 ## Station check-up
 
-Built 2026-12-28, roadmap item 2. `checkup/` compares each archived station's highs and lows with up to eight airports every night and reports a lasting drift or a sudden fault. The user chose to flag drift and leave readings alone. It has a page (`checkup/`), a nightly step and a short caution on station day, month and year pages and on What stands out. `checkup/notes.js` lets any page show the same caution. Portsmouth is flagged since June 2024, and so are Manchester, Phoenix, Portland, Concord and Denver. Rules, evidence and next action are in [checkup/README.md](checkup/README.md).
+Built 2026-12-28, roadmap item 2. `checkup/` compares each archived station's highs and lows with up to eight airports every night and reports a lasting drift or a sudden fault. The user chose to flag drift and leave readings alone. It has a page (`checkup/`), a nightly step and a short caution on station day, month and year pages and on Unusual right now. `checkup/notes.js` lets any page show the same caution. Portsmouth is flagged since June 2024, and so are Manchester, Phoenix, Portland, Concord and Denver. Rules, evidence and next action are in [checkup/README.md](checkup/README.md).
 
 ## Snow for Portsmouth
 
@@ -38,9 +38,9 @@ Built 2026-12-28, ahead of the station check-up, snow for Portsmouth and the who
 
 ## The whole country, each night
 
-Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the second half of What stands out. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Checked live the same day: the first build ranked 388 cities in 454 seconds, and the page works at phone and desktop size. The home page and search box link to it.
+Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the second half of Unusual right now. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Checked live the same day: the first build ranked 388 cities in 454 seconds, and the page works at phone and desktop size. The home page and search box link to it.
 
-## Then and now: ten-year averages at each station
+## Decades compared (`then/`, called Then and now until 2026-12-28): ten-year averages at each station
 
 Merged as a621f58 on 2026-12-28 with the high and low fix below, and checked live the same day: all 19 stations, and Pease at phone size. Portland's chart and table were blank, because one stretch had enough years for NOAA's adjustment but too few for an average. `adjusted` in `then/engine.js` now gives nothing for such a stretch.
 
@@ -73,9 +73,9 @@ First item of the "Station Climate next steps" roadmap. The user chose the order
 
 ## Daily highs and lows that a day's own readings rule out
 
-Found while checking numbers for Then and now. Merged as a621f58. On the live site Pease's low for 2019-01-27 is 16.5, Manchester's for 2022-08-01 is 71 and Lebanon's high for 1996-08-31 is 84.2, in the daily files and in the ranks on the day pages.
+Found while checking numbers for Decades compared. Merged as a621f58. On the live site Pease's low for 2019-01-27 is 16.5, Manchester's for 2022-08-01 is 71 and Lebanon's high for 1996-08-31 is 84.2, in the daily files and in the ranks on the day pages.
 
-- **What was wrong.** The station page already refused a low warmer than the coldest reading of a covered day. The published daily files did not, so Rankings, What stands out, the digest and Climate check used values the page rejected. Pease's low for 2019-01-27 was 37.6 with 16.5 at 6:56 AM, one of 38 such days there from January to March 2019. Manchester ranked July lows of 0 and 1 from 1973, a low of 28 on 2022-08-01 (82°F stored as 28°C) and a high of 7 on 2026-10-06. Lebanon's hottest day on record, 100.4 on 1996-08-31, was one garbled report between 82 and 84.
+- **What was wrong.** The station page already refused a low warmer than the coldest reading of a covered day. The published daily files did not, so Rankings, Unusual right now, the digest and Climate check used values the page rejected. Pease's low for 2019-01-27 was 37.6 with 16.5 at 6:56 AM, one of 38 such days there from January to March 2019. Manchester ranked July lows of 0 and 1 from 1973, a low of 28 on 2022-08-01 (82°F stored as 28°C) and a high of 7 on 2026-10-06. Lebanon's hottest day on record, 100.4 on 1996-08-31, was one garbled report between 82 and 84.
 - **`screen_daily` in `refresh.py`** (rule 4, so every station is checked again on the next build). A low gives way when two readings in a row are at least 2 degrees colder, and a high when two are warmer. The hour after midnight is left out because in summer it belongs to the day before. From 1996, `believable` drops garbled METARs first: a jump of 20 or more that comes back within 6 hours, a lone reading 15 or more above both neighbors, and a temperature below its dew point. A chill that came with weather stays.
 - **Evidence.** Seven stations have an official record to score against: Concord, Boston, Portland, Burlington, Albany, Boise and Denver. All 194 changes there move toward it. Earlier drafts failed at Phoenix (a real storm on 2008-08-28), Boise (1930 readings on two scales) and Denver (single cold hours on dry nights), and each is now a test. Where the site's value differs from NOAA's after the change, two readings in a row rule NOAA's out.
 - **`temperature-screen.cjs`**, run by `record-index.cjs` beside the rain check, blanks a high or low 20 or more beyond every official station within 130 km on the day before, that day and the day after. It covers years with no hourly reports: 38 values at Manchester, 37 at Beverly, 16 at Sanford (a failing thermometer in August and September 1999) and 4 at Lebanon.
@@ -83,7 +83,7 @@ Found while checking numbers for Then and now. Merged as a621f58. On the live si
 - **U.S. climate rankings and Temperature atlas.** Rebuilt on 2026-12-28 with `rank.py` in climate-data and `tools/atlas_frequency.py`, from Pease's published `daily.csv.gz`. Pease is the only station there that uses this site's file; the other 28,438 use NOAA's daily values and came out identical. Pease had 127 days with lows below 32 in 2019 (121 before), and 12.2 highs of 90 or above a year for 2016–2025 (10.2 before). `rankings/index.html` pins the climate-data commit, so later corrections to Pease need both scripts run again and the pin moved. NOAA's own Pease series is not used: it covers 2025 only and is picked from hourly readings. `atlas/pease.json` and `atlas/YYYY-YYYY.json` are older files no page reads and were not rebuilt.
 - Tests: `tests/test_screen_daily.py`, `tests/test-temperature-screen.cjs`, and a replay of the nightly step on all 19 stations.
 
-## What stands out: the archive ranked each night, and a weekly digest
+## Unusual right now (`digest/`, called What stands out until 2026-12-28): the archive ranked each night, and a weekly digest
 
 Merged as 11c9a6c on 2026-12-28 and checked live: the nightly files, the feed, Sanford's and Pease's corrected rain, and the page and home page at phone and desktop size.
 

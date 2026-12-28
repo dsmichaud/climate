@@ -6,7 +6,7 @@ Roadmap item 2, the first step of "Trust the numbers". The user asked for it on 
 
 - **Nightly step** `nightly.cjs` compares each archived station's own `daily.csv`, which is what the site shows, with up to eight airports from the shared store. It writes `data/checkup/stations.json` (the page) and `data/checkup/notes.json` (cautions for other pages).
 - **Page** `checkup/?station=KPSM`: the finding, a chart of 12-month averages, the change against each airport, and every station.
-- **Cautions** `notes.js`: one or two sentences any page can show beside a number, only for dates the drift covers. Station day, month and year pages and What stands out use it. The usage is at the top of that file.
+- **Cautions** `notes.js`: one or two sentences any page can show beside a number, only for dates the drift covers. Station day, month and year pages and Unusual right now use it. The usage is at the top of that file.
 - **`neighbors.json`** lists the airports. `node tools/checkup-neighbors.cjs DATA CACHE ID` picks them for a new station: within 130 miles and 3,500 feet, with the steadiest monthly difference since 2014. Airports only, because volunteers' days often end in the morning. Tidy the names by hand. A station without a list gets a build warning.
 
 ## How a drift is found (`check.js`)

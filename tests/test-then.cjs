@@ -70,6 +70,6 @@ const plain=(y,m,d)=>{const warm=y>=2017?3:0,cold=m<3||m===12,hot=m>5&&m<9,up=wo
   const refresh=read('refresh.py'),page=read('then/index.html'),main=read('index.html');
   for(const f of ['index.html','app.js','engine.js','stations.json'])assert.ok(refresh.includes(`'then/${f}'`),f);
   for(const f of ['history-ranks.js','city-names.js'])assert.equal(page.match(new RegExp(f+'\\?v=\\d+'))[0],main.match(new RegExp(f+'\\?v=\\d+'))[0],f);
-  assert.ok(main.includes('<a href="then/">Then and now</a>'));assert.equal(main.split('then/?station=').length,3,'station menu and Long record');assert.ok(main.includes("['Then and now','then/'+"),'search');
+  assert.ok(main.includes('<a href="then/">Decades compared</a>'));assert.equal(main.split('then/?station=').length,3,'station menu and Long record');assert.ok(main.includes("['Decades compared','then/'+"),'search');
 }
-console.log('PASS: years, stretches, moves, adjustments, months and shipped files for Then and now.');
+console.log('PASS: years, stretches, moves, adjustments, months and shipped files for Decades compared.');

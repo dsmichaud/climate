@@ -56,6 +56,6 @@ Built for days, months, years, seasons, the last 30 days and storms in the catal
 
 Original goal: add an event detail showing its place among comparable events, previous occurrences and the longest gap between them. Use a common period with adequate observations, clearly separate empirical counts from modeled return periods and link every claim back to observed dates.
 
-## 8. Then and now
+## 8. Decades compared
 
 Built (`then/`). Each archived station's ten-year averages from one site: temperature, hot and cold days, the freeze-free season, rain and snow, with NOAA's adjustment for changes at the station beside the measured figure. Run `tools/station-changes.py` each January.
