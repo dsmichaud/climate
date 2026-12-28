@@ -1,6 +1,6 @@
 # Station Climate development handoff
 
-Updated 2026-12-27 · [Development instructions](AGENTS.md) · [Application guide](README.md)
+Updated 2026-12-28 · [Development instructions](AGENTS.md) · [Application guide](README.md)
 
 ## Resume here
 
@@ -10,9 +10,36 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Then and now: ten-year averages at each station
+
+Built for review. On the working branch until the user approves the merge, together with the high and low fix below.
+
+- **Page** `then/`, linked from the home page's archive list, the station menu under Records, the search box and the Long record page. Pick a station, a ten-year stretch and a measure. It gives the answer in a sentence, a chart with every year and each ten-year average, the change by month, a table of every stretch, and what changed at the station. Every choice is kept in the address: `then/?station=KPSM&show=cold0&then=1977`.
+- **Which years count.** A year needs 350 days with both a high and a low, and a stretch needs 8 such years. Stretches count back from the last complete year, or the current one from about December 17. Snow is counted by winter. Hot, warm and cold thresholds are picked to suit each climate.
+- **Moves.** Years before readings came from the present site are left out: ten stations have one, found by matching the published record day by day with NOAA's record for each site. Melbourne's lows before 2000-07-01 are the Weather Service office's, 1.5 miles away. Manchester before 1998 has long gaps and ran 1 to 2 degrees warm against Concord, so it is left out too.
+- **Later shifts.** `then/stations.json` holds NOAA's own adjustment (GHCN-Monthly version 4, adjusted minus measured) by year for 16 stations. The page shows both figures and says so when they are a degree or more apart: Phoenix 6.6 measured and 3.7 adjusted, Boise 4.0 and 1.6. Pease has no adjusted record after 1970, so the average of Boston, Concord and Portland stands beside it (2.9 for all). Sanford and Plymouth have nothing to compare with, and the page says so.
+- **Yearly task.** Run `python3 tools/station-changes.py` each January and commit `then/stations.json`. It downloads about 90 MB from NOAA. Until then the last adjustment on file is carried forward.
+- **Pease**, 1957–1966 to 2017–2026 on the corrected files: 47.5 to 50.4, days at 0 or below 4.9 to 1.8, days that stay at or below freezing 43 to 29, nights at 70 or above 2.7 to 10.0, freeze-free season 175 to 193 days. Highs of 90 rose from 6.2 to 10.7, which is not clear of year-to-year swings. The live files still give 50.5 until the fix below is merged and built.
+- **Evidence.** A separate recount from ACIS daily values for Concord, Portland and Greenville matched the page for both stretches in temperature, day counts, freeze-free season and precipitation. Snow was not recounted. Adjusted changes match NOAA's monthly files read directly, to within 0.5 where some months are missing there. With no data folder beside it, as in a preview, the page reads the published files.
+- Limits: NOAA adjusts average temperature only, so highs, lows, day counts, rain and snow are as measured. A stretch only ten years from the last one says how large a part chance plays.
+- Tests: `tests/test-then.cjs`, `tests/test_station_changes.py`, and every control in a browser at phone size plus eight cases at phone and desktop size, in °C, with short records and for a station outside the archive.
+- Next action: the user's review. After a merge, check the live page, and Pease on 2019-01-27, Manchester on 2022-08-01 and Lebanon on 1996-08-31 in Rankings.
+
+## Daily highs and lows that a day's own readings rule out
+
+Found while checking numbers for Then and now. On the working branch until the user approves the merge.
+
+- **What was wrong.** The station page already refused a low warmer than the coldest reading of a covered day. The published daily files did not, so Rankings, What stands out, the digest and Climate check used values the page rejected. Pease's low for 2019-01-27 was 37.6 with 16.5 at 6:56 AM, one of 38 such days there from January to March 2019. Manchester ranked July lows of 0 and 1 from 1973, a low of 28 on 2022-08-01 (82°F stored as 28°C) and a high of 7 on 2026-10-06. Lebanon's hottest day on record, 100.4 on 1996-08-31, was one garbled report between 82 and 84.
+- **`screen_daily` in `refresh.py`** (rule 4, so every station is checked again on the next build). A low gives way when two readings in a row are at least 2 degrees colder, and a high when two are warmer. The hour after midnight is left out because in summer it belongs to the day before. From 1996, `believable` drops garbled METARs first: a jump of 20 or more that comes back within 6 hours, a lone reading 15 or more above both neighbors, and a temperature below its dew point. A chill that came with weather stays.
+- **Evidence.** Seven stations have an official record to score against: Concord, Boston, Portland, Burlington, Albany, Boise and Denver. All 194 changes there move toward it. Earlier drafts failed at Phoenix (a real storm on 2008-08-28), Boise (1930 readings on two scales) and Denver (single cold hours on dry nights), and each is now a test. Where the site's value differs from NOAA's after the change, two readings in a row rule NOAA's out.
+- **`temperature-screen.cjs`**, run by `record-index.cjs` beside the rain check, blanks a high or low 20 or more beyond every official station within 130 km on the day before, that day and the day after. It covers years with no hourly reports: 38 values at Manchester, 37 at Beverly, 16 at Sanford (a failing thermometer in August and September 1999) and 4 at Lebanon.
+- **NOAA lows flagged H** are picked from the hourly readings of a UTC day, so a cold evening lands on the next date. `record-index.cjs` uses the airport's own summary on those days. This affects 135 lows at Rochester, 69 of them since November 2025.
+- Not covered: highs and lows between hourly reports that the summaries miss, such as 119 highs at Rochester 3 or more below NOAA's. Those need the 6-hour groups in the raw reports.
+- Tests: `tests/test_screen_daily.py`, `tests/test-temperature-screen.cjs`, and a replay of the nightly step on all 19 stations.
+
 ## What stands out: the archive ranked each night, and a weekly digest
 
-Sixth item built from the roadmap. On the working branch until the user approves the merge.
+Merged as 11c9a6c on 2026-12-28 and checked live: the nightly files, the feed, Sanford's and Pease's corrected rain, and the page and home page at phone and desktop size.
 
 - **Page** `digest/`, linked from the home page's archive list and the search box. It ranks every archived station against its own record for the last 7 days, the last 30 days and the year so far, by temperature, precipitation or snow. Under it is a digest of each finished week: warmest or coldest station, longest run, biggest daily departure, wettest and snowiest day, lowest temperature, and every record set or tied. "My stations" limits both parts to saved stations. Choices are kept in the address.
 - **Nightly files** `data/digest.json` and `data/digest.xml` (RSS, one entry a week), written by `record-index.cjs` with `digest.js`. Weeks are worked out from the full record each time, so nothing has to be stored between builds. A Sunday-to-Saturday week is written up from the Monday after it. In early January the year ranked is still the one that just ended.
@@ -22,7 +49,6 @@ Sixth item built from the roadmap. On the working branch until the user approves
 - Melbourne's 11.51 in on 2026-11-02 was checked against its hourly reports (about 11.7 in over the same period) and is kept.
 - Limits: hourly rain at Sanford in those years is not changed. ACIS could not be reached from the development session, so the nightly step was replayed with the official series taken from the published station files.
 - Tests: `tests/test-digest.cjs`; browser checks at phone and desktop size, in °C, with saved stations, and with the nightly file missing.
-- Next action: merge when approved, then check `data/digest.json`, the feed and Sanford's rain on the live site. The last roadmap item is Then and now, which needs a station move check first.
 
 ## Station plots on every home page card
 

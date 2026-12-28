@@ -103,6 +103,7 @@ GitHub pauses scheduled workflows in public repositories after 60 days without c
 | **Records** | Records and extremes, return periods, NOAA Atlas 14; monthly tables; long record (GHCN-Daily) |
 | **Events** | Overview (ask the record, famous storms, worst storms here); storms here; find days; similar days. Replays, the condition search and hour-by-hour matching share the same tabs |
 | **What stands out** (`digest/`) | Every archived station ranked against its own record each night; a digest of each week with its records and an RSS feed |
+| **Then and now** (`then/`) | Ten-year averages at each archived station, what changed between them, and how much of it NOAA puts down to changes at the station |
 | **Analysis** | Trends and variability; explore conditions; climate calendar; data quality with the ERA5 check; 1-minute wind |
 | **Applications** | Wind resource screening; work windows |
 | **Compare** | Up to four stations side by side |
@@ -169,5 +170,6 @@ Atlas 14, the Oceanic Niño Index, the Drought Monitor and SPC reports cannot be
 | `station_climate_service.py` | The PC service: serves the app, keeps My stations on disk, relays blocked sources |
 | `install.ps1`, `Install Station Climate.cmd`, `Uninstall Station Climate.cmd`, `StationClimate.ico` | Desktop icon, Start menu entry and start at sign-in |
 | `build_station_index.py` | Rebuilds the station list inside `index.html` (run once or twice a year) |
+| `tools/station-changes.py` | Rebuilds `then/stations.json`, NOAA's adjustments for changes at each station (run each January) |
 
 City names for stations come from [GeoNames](https://www.geonames.org/) (CC BY 4.0) and [airportsdata](https://github.com/mborsetti/airportsdata) (MIT), built by `tools/city-names.py`.

@@ -81,6 +81,10 @@ APP_FILES = [
     'digest/index.html',
     'digest/app.js',
     'digest.js',
+    'then/index.html',
+    'then/app.js',
+    'then/engine.js',
+    'then/stations.json',
     'atlas/index.html',
     'atlas/v2/hi-1991-2020.gzdata',
     'atlas/v2/hi-1991-2025.gzdata',
@@ -132,7 +136,7 @@ APP_FILES = [
     'thresholds.js',
 ]
 IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
-DAILY_RULE = 3         # raise when screen_daily changes, so daily summaries are checked again
+DAILY_RULE = 4         # raise when screen_daily changes, so daily summaries are checked again
 BLOCK_YEARS = 10       # hourly years per request
 _last_iem = [0.0]
 
@@ -440,8 +444,37 @@ def clean_reports(sdir, years, fresh, checked):
     return sorted(rows)
 
 
+def believable(rows, leap=20, back=6, spike=15):
+    """Hourly readings that fit the ones around them, from (time in hours, day, hour, degrees, weather) rows in time order.
+
+    A garbled METAR jumps away and comes back. On October 6, 2026 Manchester went 46, 7, 7, 80, 10, 52: some reports held
+    Celsius. Readings `leap` or more from the last good one wait, and count only if the temperature is still away `back`
+    hours after it, as it is behind a front. One reading `spike` or more above both neighbors goes too. A single cold hour
+    stays, since Denver often has them on dry nights, and so does a chill that came with weather: Phoenix fell from 94 to
+    64 in a storm on August 28, 2008."""
+    good, held = [], []
+    for r in rows:
+        if good and r[0] - good[-1][0] <= back:
+            if abs(r[3] - good[-1][3]) >= leap and not (r[4] and r[3] < good[-1][3]):
+                held.append(r)
+                continue
+        else:
+            good += held
+        held = []
+        good.append(r)
+    good += held
+    return [b for a, b, c in zip([None, *good], good, [*good[1:], None])
+            if not (a and c and c[0] - a[0] <= 3 and b[3] - max(a[3], c[3]) >= spike)]
+
+
 def screen_daily(data, years, read_year, limit=15, wind_gap=8, filled=()):
     """Correct IEM daily highs and lows that the station's own hourly reports rule out.
+
+    A low can't be warmer than that day's readings, nor a high colder. Pease's low for January 27, 2019 came as 37.6 with
+    16.5 at 6:56 AM. It takes two readings in a row, since one can be a typing error, and two degrees for rounding. The
+    hour after midnight is left out because in summer it belongs to the day before in standard time.
+    Garbled METARs, a problem since 1996, don't count (see believable), nor does a temperature below its dew point. A daily
+    value taken from one goes: Lebanon's 100.4 on August 31, 1996 was a lone reading between 82 and 84.
 
     Extremes often fall between hourly reports, so only values more than `limit` degrees beyond every report from
     10 PM the evening before to 2 AM the day after give way to that day's hourly extreme, on days with reports in at
@@ -452,7 +485,8 @@ def screen_daily(data, years, read_year, limit=15, wind_gap=8, filled=()):
     or a high no higher than them when none came from noon to 5 PM. Pease was mostly observed by day before 1951.
     Precipitation from years with no gauge is blanked by no_gauge.
     Returns the corrected text and rows of (day, field, published, used)."""
-    seen = {}   # day -> [low, high, hours, early low, early high, late low, late high, peak winds]
+    seen = {}   # day -> [low, high, hours, early low, early high, late low, late high, peak winds, the low and high that two readings in a row
+    #        reach, garbled readings]
     inf = float('inf')
     for y in years:
         lines = iter((read_year(y) or '').splitlines())
@@ -461,13 +495,16 @@ def screen_daily(data, years, read_year, limit=15, wind_gap=8, filled=()):
             continue
         iv, it = head.index('valid'), head.index('tmpf')
         ip = head.index('peak_wind_gust') if 'peak_wind_gust' in head else None
+        iw = head.index('wxcodes') if 'wxcodes' in head else None
+        dew = head.index('dwpf') if 'dwpf' in head else None
+        rows, start = [], {}
         for line in lines:
             f = line.split(',')
             try:
-                day, hour = f[iv][:10], int(f[iv][11:13])
+                day, hour, minute = f[iv][:10], int(f[iv][11:13]), int(f[iv][14:16])
             except (ValueError, IndexError):
                 continue
-            r = seen.setdefault(day, [inf, -inf, set(), inf, -inf, inf, -inf, set()])
+            r = seen.setdefault(day, [inf, -inf, set(), inf, -inf, inf, -inf, set(), inf, -inf, []])
             try:
                 if ip is not None:
                     r[7].add(round(float(f[ip])))
@@ -477,7 +514,25 @@ def screen_daily(data, years, read_year, limit=15, wind_gap=8, filled=()):
                 v = float(f[it])
             except (ValueError, IndexError):
                 continue
+            try:
+                if dew is not None and float(f[dew]) > v + 2:
+                    r[10].append(v)
+                    continue
+            except (ValueError, IndexError):
+                pass
+            if day not in start:
+                start[day] = 24 * dt.date.fromisoformat(day).toordinal()
+            rows.append((start[day] + hour + minute / 60, day, hour, v, iw is not None and f[iw] not in ('M', '')))
+        last, good = None, believable(rows) if int(y) >= 1996 else rows
+        for row in set(rows) - set(good):
+            seen[row[1]][10].append(row[3])
+        for row in good:
+            _, day, hour, v, _ = row
+            r = seen[day]
             r[0] = min(r[0], v); r[1] = max(r[1], v); r[2].add(hour)
+            if last and last[1] == day and last[2] and row[0] - last[0] <= 2.5:
+                r[8] = min(r[8], max(v, last[3])); r[9] = max(r[9], min(v, last[3]))
+            last = row
             if hour < 2:
                 r[3] = min(r[3], v); r[4] = max(r[4], v)
             elif hour >= 22:
@@ -494,27 +549,27 @@ def screen_daily(data, years, read_year, limit=15, wind_gap=8, filled=()):
                 if f[i] in ('32', '32.0', '32.00') and not supported:
                     used = (r[1] if name == 'high' else r[0]) if r and len(r[2]) >= 18 else None
                     changed.append((f[iday], name, f[i], used)); f[i] = str(used)
-        if r and len(r[2]) >= 18:
+        if r and r[2]:
+            full = len(r[2]) >= 18
             day = dt.date.fromisoformat(f[iday])
             before, after = seen.get(str(day - dt.timedelta(days=1))), seen.get(str(day + dt.timedelta(days=1)))
             low = min(r[0], before[5] if before else inf, after[3] if after else inf)
             high = max(r[1], before[6] if before else -inf, after[4] if after else -inf)
-            for i, name, beyond, used in ((ihi, 'high', lambda v: v - high, r[1]), (ilo, 'low', lambda v: low - v, r[0])):
+            for i, name, sign, edge, own, pair, need in ((ihi, 'high', 1, high, r[1], r[9], range(12, 18)), (ilo, 'low', -1, low, r[0], r[8], range(3, 8))):
                 try:
                     v = float(f[i])
                 except ValueError:
                     continue
-                wind = name == 'low' and beyond(v) >= wind_gap and any(abs(abs(v - 32) - .18 * kt) < .06 for kt in r[7])
-                if beyond(v) > limit or wind:
-                    changed.append((f[iday], name, f[i], used)); f[i] = str(used)
-        elif r and r[2]:
-            for i, name, need, inside in ((ihi, 'high', range(12, 18), lambda v: v <= r[1] + 1), (ilo, 'low', range(3, 8), lambda v: v >= r[0] - 1)):
-                try:
-                    partial = not r[2] & set(need) and inside(float(f[i]))
-                except ValueError:
+                beyond, sampled = sign * (v - edge), full or bool(r[2] & set(need))
+                wind = name == 'low' and beyond >= wind_gap and any(abs(abs(v - 32) - .18 * kt) < .06 for kt in r[7])
+                garbled = sign * (v - own) > 2 and any(abs(v - g) < .6 for g in r[10])
+                if garbled or full and (beyond > limit or wind or sign * (pair - v) >= 2):
+                    used = own if sampled else None
+                elif not sampled and sign * (v - own) <= 1:
+                    used = None
+                else:
                     continue
-                if partial:
-                    changed.append((f[iday], name, f[i], None)); f[i] = 'None'
+                changed.append((f[iday], name, f[i], used)); f[i] = str(used)
         out.append(f)
     if 'precip_in' in head:
         ip = head.index('precip_in')

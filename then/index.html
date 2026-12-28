@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Then and now · Station Climate</title>
+<meta name="description" content="How the climate has shifted at each archived station, in ten-year averages from one site.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../events/shell.css?v=1">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-variant-numeric:tabular-nums}main{max-width:960px;margin:0 auto;padding:18px 22px 50px;--then:#275c99;--now:#9c2a6e}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 18px;margin:0 0 14px}.head h1{margin:0}
+.picks{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}.picks label{display:flex;align-items:center;gap:8px;font-size:14px}
+select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);min-height:42px;max-width:100%}
+section{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;margin:0 0 18px}
+h2{font-size:22px;line-height:1.3;margin:0;text-wrap:balance}h3{font:700 16px/1.3 var(--ui);margin:18px 0 2px}
+.lead{color:var(--ink);font-size:16px;margin:8px 0 0}.pick{margin:0 0 14px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:14px 0 0}.key i{display:inline-block;vertical-align:middle;margin-right:6px;background:#a9b6b9}.key .dot{width:7px;height:7px;border-radius:50%}.key .bar{width:20px;height:4px;border-radius:2px}.key .dash{width:20px;height:0;border-top:2px dashed var(--muted);background:none}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px var(--ui);fill:var(--muted)}svg text.v{fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}svg text.b{font-weight:700;font-size:14px}svg a text{fill:var(--blue)}svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+#year{margin:4px 0 0;font-size:14px;color:var(--ink);min-height:22px}
+.wide{overflow-x:auto;margin:10px -20px 0;padding:0 20px}table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{font-weight:400;color:var(--muted);font-size:13px;white-space:nowrap}th,td{padding:7px 6px;text-align:right}th:first-child,td:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}
+tbody td,tbody th{border-top:1px solid var(--soft)}tbody th{padding-top:16px;border-top:0;color:var(--ink);font-weight:700;font-size:14px}tbody th span{position:sticky;left:0}
+td button{all:unset;cursor:pointer;color:var(--blue);text-decoration:underline;text-underline-offset:2px}td button:hover{background:none;text-decoration-thickness:2px}td button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}tr.on td{background:var(--soft)}tr.on button{color:var(--ink);font-weight:700;text-decoration:none}
+tr.on td:first-child{box-shadow:-8px 0 var(--soft)}tr.on td:last-child{box-shadow:8px 0 var(--soft)}tr.sub td{border-top:0;padding-top:0;color:var(--muted);font-size:13px}
+th.a{color:var(--then);font-weight:700}th.z{color:var(--now);font-weight:700}td.a,td.z{font-weight:700}tr.sub td.a,tr.sub td.z{font-weight:400}td.un{color:var(--muted)}td small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.foot{font-size:13.5px;margin:12px 0 0}#more{display:none;margin:12px 0 0;border:1px solid var(--rule);background:var(--surface);border-radius:8px;padding:9px 13px;min-height:42px;cursor:pointer;font-size:14px}
+#site p{color:var(--ink);margin:6px 0 0}details>summary{cursor:pointer;color:var(--blue);padding:10px 0}details p{font-size:14px;margin:0 0 8px}
+@media(max-width:680px){main{padding:12px 12px 40px}.head{gap:8px}.picks{width:100%;display:grid;grid-template-columns:3fr 2fr;gap:8px}.picks label{display:grid;gap:3px;font-size:13px}.picks select{width:100%;padding-inline:8px}section{padding:14px}h2{font-size:19px}.wide{margin:8px -14px 0;padding:0 14px}
+#more{display:inline-block}.few .o{display:none}.few td:first-child{width:46%}table:not(.few) :is(td,thead th):first-child{position:sticky;left:-14px;padding-left:14px;margin-left:-14px;background:var(--surface);min-width:132px}table:not(.few) tr.on td:first-child{background:var(--soft);box-shadow:none}th,td{padding:8px 5px}}
+</style></head>
+<body data-tool="then"><main>
+<div class="head"><h1>Then and now</h1><div class="picks"><label>Station <select id="station"></select></label><label>Compare with <select id="then"></select></label></div></div>
+<p id="wait" role="status">Loading…</p>
+<section id="one" hidden><div class="pick"><select id="show" aria-label="What to compare"></select></div>
+<h2 id="said"></h2><p class="lead" id="also"></p>
+<p class="key"><span><i class="dot"></i>one year</span><span><i class="bar"></i>ten-year average</span><span id="dash"><i class="dash"></i>with station changes taken out</span></p>
+<div id="chart"></div><p id="year" aria-live="polite"></p>
+<h3 id="mh"></h3><div id="months"></div></section>
+<section id="all" hidden><h2>Ten-year averages</h2><div class="wide"><table id="table"></table></div><button type="button" id="more"></button><p class="foot" id="foot"></p></section>
+<section id="site" hidden><h2>Changes at the station</h2><div id="changes"></div></section>
+<details id="how" hidden><summary>How this is counted</summary><p>A year needs 350 days with both a high and a low, and a ten-year average needs eight such years. Highs and lows are rounded to whole degrees before days are counted. The freeze-free season runs from the last low of <span data-at="32">32°F</span> or below in spring to the first in fall. A winter is named for the year it ends.</p><p>“Unclear” marks a change no larger than the usual swings from year to year could produce.</p><p>NOAA’s adjusted record is <a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-monthly">GHCN-Monthly, version 4</a>. It compares each station with its neighbors and takes out shifts they did not share, such as a move, a new sensor or building nearby. It covers average temperature only, so day counts, rain and snow are as measured.</p></details>
+</main>
+<script src="../city-names.js?v=1"></script><script src="../events/data.js?v=1"></script><script src="../events/shell.js?v=2"></script>
+<script src="../history-ranks.js?v=5"></script><script src="engine.js?v=1"></script><script src="app.js?v=1"></script>
+</body></html>
