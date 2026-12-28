@@ -65,26 +65,40 @@
     const got=records(fields,read,start,end,end);if(got.length)out.records=got;
     return out;
   }
+  /** The latest day with both a high and a low, within 60 days of `until`. */
+  function lastDay(read,until){
+    let end=until;
+    while(end>until-60&&!complete(read,end))end--;
+    return end;
+  }
+  /** The latest day that at least half of the stations have finished. */
+  const typical=ends=>[...ends].sort((a,b)=>b-a)[Math.floor((ends.length-1)/2)];
+  /** The dates ranked: 7 days, 30 days and the year. Early in January that is still the year that just ended. */
+  function plan(through){
+    const [y]=parts(through),jan=date(y,0,1),young=through-jan<29;
+    return {d7:{start:through-6,end:through,mode:'rolling'},d30:{start:through-29,end:through,mode:'rolling'},
+      year:young?{start:date(y-1,0,1),end:jan-1,mode:'year'}:{start:jan,end:through,mode:'year'}};
+  }
+  /** One of those stretches at a station whose own record may stop a day or two sooner. */
+  function own({start,end,mode},last){
+    const e=Math.min(end,last);
+    return [mode==='year'?start:e-(end-start),e,mode];
+  }
   /** `books` are the published rank-days files. `info(id)` gives {name}. */
   function build(books,info,{weeks=8}={}){
     const S=books.filter(b=>b?.fields?.hi&&b.fields.lo).map(b=>{
-      const read=reader(b.fields),until=Date.parse(b.until)/864e5-1;let end=until;
-      while(end>until-60&&!complete(read,end))end--;
-      return {id:b.id,fields:b.fields,read,until,end};
+      const read=reader(b.fields),until=Date.parse(b.until)/864e5-1;
+      return {id:b.id,fields:b.fields,read,until,end:lastDay(read,until)};
     });
     if(!S.length)return null;
-    // The latest day that at least half of the stations have finished.
-    const ends=S.map(s=>s.end).sort((a,b)=>b-a),through=ends[Math.floor((ends.length-1)/2)],[y]=parts(through);
+    const through=typical(S.map(s=>s.end));
     const live=S.filter(s=>s.end>=through-STALE),stations={},windows={};
     for(const s of live)Object.assign(s,U.normals(s.fields,s.end));
     for(const b of books)if(b)stations[b.id]={...info(b.id),end:S.find(s=>s.id===b.id)?.end??null};
-    // Early in January the year to rank is still the one that just ended.
-    const jan=date(y,0,1),young=through-jan<29,plan=[['d7',7],['d30',30],['year',0]];
-    for(const [key,n] of plan){
-      const rows={},left=[];let start,end=through;
-      if(!n){start=young?date(y-1,0,1):jan;if(young)end=jan-1}else start=through-n+1;
+    for(const [key,w] of Object.entries(plan(through))){
+      const rows={},left=[],{start,end}=w;
       for(const s of live){
-        const e=Math.min(end,s.end),x=stretch(s.fields,s.read,s.normal,n?e-n+1:start,e,n?'rolling':'year');
+        const x=stretch(s.fields,s.read,s.normal,...own(w,s.end));
         if(x.t||x.p||x.snow)rows[s.id]=x;
       }
       for(const id in stations)if(!rows[id]?.t)left.push(id);
@@ -160,6 +174,6 @@
     });
     return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Station Climate: the week at the stations</title><link>${site}digest/</link><atom:link href="${site}data/digest.xml" rel="self" type="application/rss+xml"/><description>Records, runs and unusual weather at the archived stations, once a week.</description><language>en-us</language><lastBuildDate>${new Date(data.built).toUTCString()}</lastBuildDate>\n${items.join('\n')}\n</channel></rss>\n`;
   }
-  const api={build,facts,feed,rankText,value,day,brief,iso,parts};
+  const api={build,facts,feed,rankText,value,day,brief,iso,parts,stretch,lastDay,typical,plan,own,STALE};
   if(node)module.exports=api;else window.Digest=api;
 })();

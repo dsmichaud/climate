@@ -9,7 +9,7 @@
 h2{font-size:22px;margin:0}.sub{margin:0 0 18px}.lead{color:var(--ink);font-size:17px;margin:10px 0 12px}
 section{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;margin:0 0 18px}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}.seg button{border:0;border-left:1px solid var(--rule);background:var(--surface);font-size:14px;padding:9px 13px;min-height:40px;cursor:pointer}.seg button:first-child{border-left:0}.seg [aria-pressed=true]{background:var(--ink);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}.seg :is(button,a){border:0;border-left:1px solid var(--rule);background:var(--surface);font-size:14px;line-height:20px;padding:10px 13px;min-height:40px;cursor:pointer;color:var(--ink);text-decoration:none}.seg>:first-child{border-left:0}.scope{margin:0 0 16px}.seg :is([aria-pressed=true],[aria-current]){background:var(--ink);color:#fff}
 .picks{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 4px}#who{margin-bottom:14px}#who[hidden]{display:none}
 table{width:100%;border-collapse:collapse;font-size:15px}th{font-size:12.5px;font-weight:400;color:var(--muted);text-align:left;padding:4px 8px 6px 0}td{border-top:1px solid var(--soft);padding:9px 8px 9px 0;vertical-align:baseline}td:last-child,th:last-child{padding-right:0}
 .rk td:nth-child(1){width:32%}.rk td:nth-child(3){width:36%}.rk tr.top td:nth-child(3){font-weight:700}
@@ -19,10 +19,11 @@ dl{margin:0}dl div{display:grid;grid-template-columns:14em 1fr;gap:2px 14px;padd
 h3{font:700 16px/1.3 var(--ui);margin:20px 0 4px}details>summary{cursor:pointer;color:var(--blue);padding:10px 0}details p{font-size:14px;margin:0 0 8px}.foot{font-size:14px;margin:12px 0 0}
 select{font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);min-height:40px}
 .rc td:nth-child(1){width:4.6em;white-space:nowrap}.rc td:last-child{text-align:right;white-space:nowrap}
-@media(max-width:600px){main{padding:12px 12px 40px}section{padding:14px}h2{font-size:20px}.rk td:nth-child(1){width:34%}.rk td:nth-child(3){width:35%}.bar{grid-template-columns:1fr;gap:3px}.seg button{padding:9px 11px}dl div{grid-template-columns:1fr}td{font-size:14.5px}}
+@media(max-width:600px){main{padding:12px 12px 40px}section{padding:14px}h2{font-size:20px}.rk td:nth-child(1){width:34%}.rk td:nth-child(3){width:35%}.bar{grid-template-columns:1fr;gap:3px}.seg :is(button,a){padding:10px 11px}dl div{grid-template-columns:1fr}td{font-size:14.5px}}
 </style></head>
 <body><main>
 <h1>What stands out</h1><p class="sub" id="sub">Every archived station against its own record. Updated each night.</p>
+<nav class="seg scope" aria-label="Places"><a href="./" aria-current="page">Archive stations</a><a href="../country/">U.S. cities</a></nav>
 <div class="picks" id="who" hidden></div>
 <p id="wait" role="status">Loading…</p>
 <section id="ranks" hidden aria-label="Stations ranked"><div class="picks"><div class="seg" id="win" role="group" aria-label="Dates"></div><div class="seg" id="by" role="group" aria-label="Measure"></div></div>
@@ -33,5 +34,5 @@ select{font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:
 <details id="how" hidden><summary>How this is counted</summary><p>Each stretch is compared with the same dates in every other year on file at that station. A year needs at least 90% of its days. Normal is the 1991–2020 average, or every year on file where fewer than 20 of those exist.</p><p>Records are counted from each station’s daily series as it stood that week. Some stations have moved, and years on file run from about 20 to 160, so a record at one is not equal to a record at another. The newest reports are preliminary.</p><p>A finished week, Sunday to Saturday, is written up from the Monday after it.</p></details>
 </main>
 <script src="../city-names.js?v=1"></script><script src="../events/data.js?v=1"></script><script src="../events/shell.js?v=2"></script>
-<script src="../history-ranks.js?v=5"></script><script src="../unusual.js?v=3"></script><script src="../digest.js?v=1"></script><script src="app.js?v=1"></script>
+<script src="../history-ranks.js?v=5"></script><script src="../unusual.js?v=3"></script><script src="../digest.js?v=2"></script><script src="app.js?v=1"></script>
 </body></html>

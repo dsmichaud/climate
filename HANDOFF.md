@@ -20,9 +20,13 @@ Built 2026-12-28, ahead of the station check-up, snow for Portsmouth and the who
 - **`nightly/run.cjs`** runs `nightly.cjs` in every feature folder in its own process. A failing step keeps its last good files. Results are in `data/nightly.json`. `refresh.py` publishes the page files of those folders without a line in `APP_FILES`.
 - **First user.** `record-index.cjs` now reads its 31 official series from the store instead of downloading them whole every night.
 - **Evidence.** With the same published station files, the old and new `record-index.cjs` wrote the same 117 files for all 19 stations, apart from build times and the order of stations in `headlines.json`. For all 30 stored series, a copy with its last 30 days cut off and 29 more altered, then updated, matched a full download exactly. 110 stations took 70 seconds and 8.1 MB at first, then 7 seconds.
-- **No feature steps yet**, so `data/nightly.json` lists none. A trial step for Portsmouth snow ran end to end locally and is not included.
+- A trial step for Portsmouth snow ran end to end locally and is not included.
 - Tests: `tests/test-daily-records.cjs`, `tests/test-nightly-steps.cjs`, `tests/test_feature_files.py`, and all existing test files.
 - Next action: after the merge, check that the build log says "Daily records: 30 up to date", that `data/nightly.json` exists, and that the second build asks for no whole histories except Plymouth's, which ACIS does not have.
+
+## The whole country, each night
+
+Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the second half of What stands out. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Next action: after the merge, check that `data/nightly.json` lists `country` as ok and that the page loads. The first build downloads about 400 histories, which took 6 minutes in development against a 20-minute limit. If it is stopped, the store keeps what arrived and the next build finishes the rest.
 
 ## Then and now: ten-year averages at each station
 
