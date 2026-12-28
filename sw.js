@@ -1,7 +1,7 @@
 /* Station Climate offline support: the app shell, chart library and map library are cached so the app opens
    without a connection; station data are cached by the app itself (IndexedDB), and files prepared
    by the nightly GitHub step are kept here too. Map tiles, radar and live data always come from the network. */
-const VERSION = 'station-climate-pages-v33';
+const VERSION = 'station-climate-pages-v34';
 const DATA_CACHE = 'station-climate-pages-v1-data';
 const SHELL = ['./filled-reports.js?v=1','./city-names.js?v=1','./world-stations.js?v=1','./world-weather.js?v=2','./history-ranks.js?v=5','./unusual.js?v=3', './now-products.js?v=1', './report-audit.js?v=2', './climate-check.js?v=7', './', './index.html', './observation-snapshots.js?v=1', './regional-extremes.js?v=8', './national-extremes.js?v=8', './station-weather.js?v=1', './station-place-search.js?v=1', './station-history.js?v=2', './station-time-compare.js?v=1', './record-finder.js?v=5', './record-finder.css?v=1', './event-replay.js?v=14', './replay-lanes.css?v=1', './nws-search.js?v=13', './nws-search.css?v=1', './live-stations.js?v=15', './station-symbols.js?v=1', './station-model.js?v=15', './station-symbols-license.txt', './staged-load.js?v=1', './thresholds.js?v=1', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });

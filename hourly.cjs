@@ -155,6 +155,29 @@
   function qcGrid(g) {
     const flags = [], N = g.nH, cap = (n) => flags.length < 20000;
     const flag = (kind, i, v, val, reason) => { if (cap()) flags.push({ kind, i, v, val, reason }); };
+    // Readings checked one by one against NOAA records and found false: [first day, last day, fields, range]. No range means every reading.
+    const FALSE = {
+      KBOS: [['2013-02-09', '2013-02-09', ['G', 'PK'], [97, 98.5]]], // 85 kt for one minute between 33 and 39; NOAA's final peak that day is 60 kt
+      NZSP: [['1992-08-03', '1992-08-04', ['T'], [-125, -124]]], // -87°C between -73 and -68; the same report gives a low of -74.3°C
+      PFTO: [['2023-01-01', '9999-12-31', ['SLP']]], // sea-level pressure sent about 50 to 65 mb above the altimeter setting
+      PACX: [['2023-01-01', '9999-12-31', ['SLP']]], // the same, about 63 mb
+    };
+    const NAMES = { G: 'gust', PK: 'peak wind', T: 'temperature', SLP: 'sea-level pressure' };
+    for (const [from, to, fields, range] of FALSE[g.icao] || []) {
+      let first = -1, sample = NaN, count = 0; // a sensor that is always wrong gets one line in the list, not one per hour
+      for (let d = 0; d < g.nDays; d++) {
+        const day = `${g.dayY[d]}-${String(g.dayM[d] + 1).padStart(2, '0')}-${String(g.dayD[d]).padStart(2, '0')}`;
+        if (day < from || day > to) continue;
+        for (const f of fields) for (let h = d * 24; h < d * 24 + 24; h++) {
+          const x = g[f][h]; if (isNaN(x) || (range && !(x >= range[0] && x <= range[1]))) continue;
+          if (range) flag('hour', h, NAMES[f], x, 'checked against NOAA records and found false'); else { count++; if (first < 0) { first = h; sample = x; } }
+          g[f][h] = NaN;
+        }
+      }
+      if (count) flag('hour', first, NAMES[fields[0]], sample, `all ${count.toLocaleString('en-US')} hourly values from here on: the station always sends a false sea-level pressure`);
+    }
+    // Alaska has truly had 924.8 mb (Shemya, 2020) and 1078.4 mb (Northway, 1989). Elsewhere in the archive such values were all errors.
+    const [slpLow, slpHigh] = /^P[AFOP]/.test(g.icao || '') ? [920, 1085] : [925, 1070];
     const near = (arr, h, dir, span = 2) => { for (let k = 1; k <= span; k++) { const j = h + dir * k; if (j >= 0 && j < N && !isNaN(arr[j])) return arr[j]; } return NaN; };
     const robust = (arr) => {
       const b = Array.from({ length: 288 }, () => []);
@@ -196,7 +219,7 @@
       if (!isNaN(PK) && !gustOk(PK)) { flag('hour', h, 'peak wind', PK, 'not supported by the winds and gusts around it'); g.PK[h] = NaN; }
       const S = g.SLP[h];
       if (!isNaN(S)) {
-        let why = S < 925 || S > 1070 ? 'outside physical limits' : null;
+        let why = S < slpLow || S > slpHigh ? 'outside physical limits' : null;
         if (!why) { const a = near(g.SLP, h, -1), b = near(g.SLP, h, 1); if (!isNaN(a) && !isNaN(b) && ((S - a > 10 && S - b > 10) || (a - S > 10 && b - S > 10))) why = 'isolated spike against the neighboring hours'; }
         if (why) { flag('hour', h, 'sea-level pressure', S, why); g.SLP[h] = NaN; }
       }
@@ -267,7 +290,7 @@ function processStation(id,st){
   }
  }
  if(!loaded.length)return;
- finalize(g);const flags=qcGrid(g).length;
+ g.icao=id;finalize(g);const flags=qcGrid(g).length;
  require('./events/build.cjs')(dir,g,{rhFromTTd,heatIndexF,windChillF});
  for(const [from,to] of [[1991,2020],[1991,last],[last-9,last]]){
   const days=Array.from({length:12},()=>Array.from({length:32},()=>[])),buckets=Array.from({length:365},()=>[]);
