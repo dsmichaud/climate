@@ -39,6 +39,8 @@ APP_FILES = [
     'events/library.js',
     'events/shell.js',
     'events/shell.css',
+    'events/tools.css',
+    'site.css',
     'events/data.js',
     'comfort/index.html',
     'comfort/engine.js',
@@ -863,11 +865,11 @@ def add_storm_reader(html):
         raise ValueError('Check the station plot hooks in the 1993 replay template')
     # Reuse the decoded 1993 archive already embedded in the standalone viewer.
     # Give it the bar and tabs the other event tools have.
-    html = (html.replace('</style>', '</style><link rel="stylesheet" href="../events/shell.css?v=1"><body data-tab=events><script src="../city-names.js?v=1"></script><script src="../events/shell.js?v=1"></script>', 1)
+    html = (html.replace('</style>', '</style><link rel="stylesheet" href="../events/shell.css?v=2"><link rel="stylesheet" href="../site.css?v=1"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet"><body data-tab=events><script src="../city-names.js?v=1"></script><script src="../events/shell.js?v=1"></script>', 1)
             .replace('<small>STATION CLIMATE　 /　 07–15 MAR 1993</small>', '', 1))
     if '../events/shell.js' not in html:
         raise ValueError('Check the page head in the 1993 replay template')
-    return (html.replace('<div class=split>', '<link rel="stylesheet" href="../stories/imagery.css?v=3"><link rel="stylesheet" href="../stories/briefing.css"><div id="stormImages"></div><div id="nwsPanel"></div><div class=split>', 1)
+    return (html.replace('<div class=split>', '<link rel="stylesheet" href="../stories/imagery.css?v=3"><link rel="stylesheet" href="../stories/briefing.css"><link rel="stylesheet" href="../site.css?v=1"><div id="stormImages"></div><div id="nwsPanel"></div><div class=split>', 1)
             .replace('function replay(){', 'function replay(){window.NwsReader?.tick(Date.UTC(1993,2,7,0,+document.getElementById("clock").value));', 1)
             .replace('<div class="row spread"><h2 id=stamp></h2><div class=row>', '<div class="replayDock" role="group" aria-label="Replay controls"><div class="dockLine"><h2 id=stamp></h2><div id=transport>', 1)
             .replace('id=next>+1 h</button></div></div>', 'id=next>+1 h</button><select id="speed" aria-label="Replay speed"><option value="1400">Slow</option><option value="600" selected>1×</option><option value="350">2×</option><option value="160">5×</option></select></div><label class="repeat"><input id="repeatPlay" type="checkbox"> Loop</label></div>', 1)

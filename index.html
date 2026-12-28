@@ -11,20 +11,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Station Climate">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#17232b">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
 <script>window.echarts || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.6.0/echarts.min.js"><\/script>');</script>
 <style>
-:root {
-  --paper: #f2f5f4; --surface: #ffffff; --ink: #17232b; --muted: #5a6a73; --rule: #cfd8d7; --soft: #e7eeec;
-  --accent: #9c2a6e; --accent-ink: #7c1f57; --blue: #275c99;
-  --ui: 'B612', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --text: 'Source Serif 4', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
-  color-scheme: light;
-}
 * { box-sizing: border-box; }
 html { scroll-padding-top: 76px; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
@@ -514,6 +507,8 @@ body.has-report main { max-width: 1500px; }
 .starbtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); background: #fbf1f7; font-weight: 700; }
 .tabbar { display: none; }
 .stage-note { position: sticky; top: 108px; z-index: 11; margin: 10px 0 0; padding: 7px 12px; font-size: 13.5px; line-height: 1.45; background: var(--soft); border-left: 3px solid var(--accent); border-radius: 0 5px 5px 0; }
+.quiet-now { margin: 18px 0 0; font-size: 17px; }
+.quiet-wait { display: grid; gap: 14px; margin-top: 18px; } .quiet-wait i { height: 150px; border-radius: 10px; background: var(--soft); opacity: .7; } .quiet-wait i:first-child { height: 34px; width: 60%; }
 .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(23,35,43,.45); display: flex; align-items: flex-end; }
 .sheet-box { background: var(--paper); width: 100%; max-height: 88vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 6px 12px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 40px rgba(23,35,43,.3); }
 .sheet-h { position: sticky; top: -6px; background: var(--paper); display: flex; justify-content: space-between; align-items: center; padding: 12px 8px 8px; z-index: 1; font-size: 16px; }
@@ -809,6 +804,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
  #nowAfd pre {font-size:13px}
 }
 </style>
+<link rel="stylesheet" href="./site.css?v=1">
 <link rel="stylesheet" href="./replay-lanes.css?v=1">
 <link rel="stylesheet" href="./nws-search.css?v=1">
 <script src="./event-replay.js?v=14"></script>
@@ -831,7 +827,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./now-products.js?v=1"></script>
 <script src="./report-audit.js?v=2"></script>
 <script src="./climate-check.js?v=8"></script>
-<script src="./staged-load.js?v=1"></script>
+<script src="./staged-load.js?v=2"></script>
 <script src="./filled-reports.js?v=1"></script>
 <script src="./quality.js?v=1"></script>
 <script src="./thresholds.js?v=1"></script>
@@ -1467,6 +1463,31 @@ const Data = (() => {
   async function cacheClear() {
     const d = await db(); if (!d) return;
     return new Promise((res) => { try { const tx = d.transaction(STORE, 'readwrite'); tx.objectStore(STORE).clear(); tx.oncomplete = () => res(); } catch (e) { res(); } });
+  }
+
+  /* Whole prepared stations, kept so a station opens at once. StagedLoad.usable decides when a copy still fits. */
+  const keptKey = (id, qc) => `kept|${id}|${qc ? 'qc' : 'unchecked'}`;
+  const keptGet = (id, qc) => cacheGet(keptKey(id, qc));
+  async function keptPut(id, qc, value) {
+    const d = await db(); if (!d) return false;
+    return new Promise((res) => {
+      try {
+        const tx = d.transaction(STORE, 'readwrite'), st = tx.objectStore(STORE);
+        if (value) st.put(value, keptKey(id, qc)); else st.delete(keptKey(id, qc));
+        tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false);
+      } catch (e) { res(false); }
+    });
+  }
+  /** Years of a station already saved in this browser. The current year is never saved on its own. */
+  async function savedYears(id) {
+    const d = await db(), years = new Set(); if (!d) return years;
+    const sids = new Set([Stations.get(id)?.sid, id, /^K...$/.test(id) ? id.slice(1) : null].filter(Boolean));
+    await Promise.all([...sids].map((sid) => new Promise((res) => {
+      const pre = WmoHistory.isCode(id) ? `wmo1|${id}|` : `bin${id === 'NZSP' ? 2 : 1}|${sid}|`;
+      try { const q = d.transaction(STORE).objectStore(STORE).getAllKeys(IDBKeyRange.bound(pre, pre + '\uffff')); q.onsuccess = () => { q.result.forEach((k) => years.add(+k.split('|')[2])); res(); }; q.onerror = () => res(); }
+      catch (e) { res(); }
+    })));
+    return years;
   }
 
   /* ---------- station ID ---------- */
@@ -2476,7 +2497,7 @@ const Data = (() => {
     const j = JSON.parse(await getText(`https://mesonet.agron.iastate.edu/json/vtec_events_bypoint.py?lat=${(+lat).toFixed(3)}&lon=${(+lon).toFixed(3)}&sdate=${d0}&edate=${d1}`, { signal, timeout: 30000, retries: 1 }));
     return j.events || [];
   }
-  return { classifyId, loadMetar, fetchNws, fetchPointPeriods, fetchRecent, metarSky:sky, repoIndex, repoReset, repoText, fetchGhcnd, parseGhcnd, fetchOni, parseOni, fetchUsdm, normalizeUsdm, fetchPfds, parsePfds, fetchSpc, fetchEra5, fetchRegionClimate, fetchRegionDays, fetchNeighborRecords, fetchRegionHourly, fetchLsr, fetchVtec, Stations, netOf, dayNum, ymdOf, tzOffsetMs, localMidnightUTC, fetchNetworkRaw, STATE_FIPS, ingestYear, placeYear, createGrid, ingestIEM, ingestDaily, finalize, wxClass, cacheClear, detectProxy, dayIndex, getText,
+  return { classifyId, loadMetar, keptGet, keptPut, savedYears, fetchNws, fetchPointPeriods, fetchRecent, metarSky:sky, repoIndex, repoReset, repoText, fetchGhcnd, parseGhcnd, fetchOni, parseOni, fetchUsdm, normalizeUsdm, fetchPfds, parsePfds, fetchSpc, fetchEra5, fetchRegionClimate, fetchRegionDays, fetchNeighborRecords, fetchRegionHourly, fetchLsr, fetchVtec, Stations, netOf, dayNum, ymdOf, tzOffsetMs, localMidnightUTC, fetchNetworkRaw, STATE_FIPS, ingestYear, placeYear, createGrid, ingestIEM, ingestDaily, finalize, wxClass, cacheClear, detectProxy, dayIndex, getText,
     fetchDayReports, fetchOneMinute, fetchNetwork, fetchDaily, fetchHomr, parseTable, parseIemOneMin, parseNceiPg1 };
 })();
 
@@ -5249,8 +5270,8 @@ const Detail = (() => {
 --------------------------------------------------------------------------- */
 const Charts = (() => {
   const C = Core, N = C.NDOY;
-  const FONT = "'B612', 'Segoe UI', system-ui, sans-serif";
-  const INK = '#17232b', MUTED = '#5a6a73', RULE = '#cfd8d7', GRIDLINE = '#e6ecea', ACCENT = '#9c2a6e';
+  const FONT = "Geist, system-ui, sans-serif";
+  const INK = '#111418', MUTED = '#5d6570', RULE = '#dfe3e8', GRIDLINE = '#eceff3', ACCENT = '#0b57d0';
   const HI = '#c8423b', LO = '#3a6fb8', GRAYLINE = '#46525b';
   const MID = new Set(C.CUM.slice(0, 12).map((v, m) => v + Math.floor(C.MDAYS[m] / 2)));
   const X = Array.from({ length: N }, (_, i) => i);
@@ -11120,13 +11141,66 @@ const UI = (() => {
   }
   function storeStation(id, res, y0, y1, qc) {
     const R = Analysis.run(res.grid, res.meta, { clim: climOpt() }), key = stationKey(id, y0, y1, qc);
-    const entry = { id, meta: res.meta, R, grid: res.grid };
-    // keep at most four stations in memory
-    if (state.stations.size >= 4) state.stations.delete(state.stations.keys().next().value);
+    const entry = { id, meta: res.meta, R, grid: res.grid, at: res.at || Date.now() };
     const [la, lb] = R.period, realKey = stationKey(id, la, lb, qc);
+    // keep at most four stations in memory
+    if (!state.stations.has(realKey) && state.stations.size >= 4) state.stations.delete(state.stations.keys().next().value);
     state.stations.set(realKey, entry);
     if (realKey !== key) { (state.aliases || (state.aliases = new Map())).set(key, realKey); entry.clamped = { requested: [y0, y1], loaded: [la, lb] }; }
     return entry;
+  }
+  /* ---------- stations already saved or in the archive: shown at once, refreshed out of sight ---------- */
+  const KEPT_KEY = 'sc-kept', KEPT_MAX = 4, KEPT_V = 1, FRESH_MS = 30 * 60e3, SLOW_MS = 12e3;
+  const keptNotes = () => listOf(KEPT_KEY).filter((k) => k && k.id && k.v === KEPT_V);
+  const sameCopy = (k, id, qc) => k.id === id && k.qc === qc;
+  const realKey = (key) => (state.aliases && state.aliases.get(key)) || key;
+  function stationRef(r) {
+    const cls = Data.classifyId(r.id), qc = state.settings.qc !== false && !state.qcStationRaw.has(cls.id);
+    return { id: cls.id, known: cls.kind !== 'unknown', qc, key: stationKey(cls.id, r.y0, r.y1, qc) };
+  }
+  /** What a load found. The same signature from the same build of the site means nothing new to show. */
+  const signature = (g) => [g.y0, g.y1, g.nObs, g.iemDaily?.rows || 0, g.officialDaily?.size || 0].join('|');
+  /** The page frame for a station that is on its way, with no progress shown. */
+  function quietFrame(r, id, tz) {
+    const s = Data.Stations.get(id), nav = [r.page, ...r.args].join('/');
+    disposeCharts();
+    state.R = null; state.meta = { id, name: s?.name || id, full: s?.full, state: s?.country === 'US' ? s.region : null, tz: tz || s?.tz };
+    show(null);
+    $('#report').innerHTML = `<div class="shell"><aside class="side"></aside><div class="content">${contextBar(nav)}<p class="sr" role="status">Opening ${C.esc(state.meta.name)}</p>
+      <p id="quietNow" class="quiet-now" hidden></p><p id="quietMsg" class="pnote" role="status"></p><div class="quiet-wait" aria-hidden="true"><i></i><i></i><i></i></div></div></div>${tabBar(nav)}`;
+    $('#report').hidden = false; document.body.classList.add('has-report'); document.title = id; window.scrollTo({ top: 0 });
+  }
+  const quietSay = (text) => { const el = $('#quietMsg'); if (el) el.textContent = text; };
+  /** Open the copy saved in this browser, or null when there is none that fits. */
+  async function openKept(r, ref) {
+    const note = keptNotes().find((k) => sameCopy(k, ref.id, ref.qc) && StagedLoad.usable(k, r.y0, r.y1)); if (!note) return null;
+    quietFrame(r, ref.id, note.tz);
+    const copy = await Data.keptGet(ref.id, ref.qc); if (state.route !== r) return null;
+    try {
+      if (!copy || copy.v !== KEPT_V || !StagedLoad.usable({ ...note, period: copy.period }, r.y0, r.y1)) throw new Error('No saved copy');
+      return storeStation(ref.id, { grid: copy.grid, meta: copy.meta, at: note.at }, r.y0, r.y1, ref.qc);
+    } catch (e) { dropKept(ref.id, ref.qc); return null; }
+  }
+  function dropKept(id, qc) { store.set(KEPT_KEY, JSON.stringify(keptNotes().filter((k) => !sameCopy(k, id, qc)))); Data.keptPut(id, qc, null); }
+  /** Save a whole-record station once the page has settled. */
+  function keepSoon(entry, qc, y0, y1) {
+    clearTimeout(keepSoon.t);
+    keepSoon.t = setTimeout(async () => {
+      const notes = keptNotes(), old = notes.find((k) => sameCopy(k, entry.id, qc)), period = entry.R.period, sig = signature(entry.grid);
+      if (y0 > FULL_FROM && !(old && old.period[0] === period[0])) return; // a shorter period someone chose
+      const same = old && old.sig === sig && old.build === document.lastModified;
+      if (!same && !(await Data.keptPut(entry.id, qc, { v: KEPT_V, period, meta: entry.meta, grid: entry.grid }))) { if (old) dropKept(entry.id, qc); return; }
+      const note = { v: KEPT_V, id: entry.id, qc, req: [Math.min(y0, old ? old.req[0] : y0), y1], period, sig, build: document.lastModified, tz: entry.meta.tz, at: entry.at };
+      const rest = keptNotes().filter((k) => !sameCopy(k, entry.id, qc));
+      rest.splice(KEPT_MAX - 1).forEach((k) => Data.keptPut(k.id, k.qc, null));
+      store.set(KEPT_KEY, JSON.stringify([note, ...rest]));
+    }, 4000);
+  }
+  /** True when a station needs no first download: it is in the site's archive, or its years are saved here. */
+  async function isKnown(r, ref) {
+    if ((await Data.repoIndex())?.stations?.[ref.id]) return true;
+    const s = Data.Stations.get(ref.id);
+    return StagedLoad.saved(await Data.savedYears(ref.id), { y0: Math.max(r.y0, s?.y0 || r.y0), y1: Math.min(r.y1, s?.y1 || r.y1), thisYear: new Date().getFullYear() });
   }
   /* ---------- staged loading: recent years first, the older years in the background ---------- */
   /** The first year to show now, or null when this page should wait for the whole period. */
@@ -11140,14 +11214,48 @@ const UI = (() => {
     return from == null || (known?.y1 && known.y1 <= from) ? null : { from, id: cls.id, qc, key };
   }
   function stopFill() { const f = state.fill; state.fill = null; if (f && !f.res) f.ctl.abort(); }
-  function startFill(r, stage) {
+  /** Read a station in the background: older years (a stage), or newer data for a saved station (a refresh). */
+  function startFill(r, job) {
     const old = state.fill;
-    if (old && old.key === stage.key && !old.error) return;
+    if (old && old.key === job.key && !old.error) return;
     stopFill();
-    const fill = state.fill = { key: stage.key, id: stage.id, y0: r.requestedY0, y1: r.requestedY1, qc: stage.qc, ctl: new AbortController(), res: null, error: null, last: null, watch: null, apply: false };
-    fill.promise = readStation(fill.id, fill.y0, fill.y1, fill.qc, fill.ctl.signal, (p) => { if (p.total) fill.last = p; if (fill.watch) fill.watch(p); if (state.fill === fill) drawStage(); })
-      .then((res) => { fill.res = res; }, (err) => { fill.error = err; })
-      .then(() => { if (state.fill !== fill) return; drawStage(); if (fill.res && !fill.watch && !stageBusy()) applyFill(); });
+    const fill = state.fill = { key: job.key, id: job.id, y0: r.requestedY0, y1: r.requestedY1, qc: job.qc, quiet: !!r.quiet, refresh: !!job.refresh, slow: false, ctl: new AbortController(), res: null, error: null, last: null, watch: null, apply: false };
+    if (fill.quiet && !fill.refresh) setTimeout(() => { fill.slow = true; if (state.fill === fill) drawStage(); }, 2 * SLOW_MS);
+    if (fill.refresh) setTimeout(() => { if (state.fill === fill && !fill.res) fill.ctl.abort(); }, 45e3); // downloads retry for minutes; say so sooner
+    fill.promise = (fill.refresh && navigator.onLine === false ? Promise.reject(new Error('This device is offline.'))
+      : readStation(fill.id, fill.y0, fill.y1, fill.qc, fill.ctl.signal, (p) => { if (p.total) fill.last = p; if (fill.watch) fill.watch(p); if (state.fill === fill) drawStage(); }))
+      .then((res) => {
+        const had = fill.refresh && cachedStation(fill.key)?.grid;
+        if (had && ['iemDaily', 'officialDaily'].some((k) => had[k] && !res.grid[k])) throw new Error('The daily reports could not be loaded.');
+        fill.res = res;
+      }).catch((err) => { fill.error = err; })
+      .then(() => { if (state.fill !== fill) return; drawStage(); if (fill.quiet) settleFill(fill); else if (fill.res && !fill.watch && !stageBusy()) applyFill(); });
+  }
+  /** Put a finished quiet load in place of the station it updates. */
+  function commitFill(fill) {
+    const shown = cachedStation(fill.key), note = keptNotes().find((k) => sameCopy(k, fill.id, fill.qc));
+    if (state.fill === fill) state.fill = null;
+    if (fill.refresh && shown && note?.build === document.lastModified && signature(shown.grid) === signature(fill.res.grid)) { shown.at = Date.now(); keepSoon(shown, fill.qc, fill.y0, fill.y1); return false; }
+    keepSoon(storeStation(fill.id, fill.res, fill.y0, fill.y1, fill.qc), fill.qc, fill.y0, fill.y1);
+    return true;
+  }
+  let lastTouch = 0;
+  /** Update the page once nobody is touching it, keeping the reader's place. Pages with maps wait until the reader is back at the top. */
+  function settleFill(fill) {
+    if (state.fill !== fill || !fill.res || fill.watch) return;
+    const r = state.route;
+    if (uiBusy() || Date.now() - lastTouch < 1500 || (['now', 'region'].includes(r?.page) && window.scrollY > 200)) { setTimeout(() => settleFill(fill), 1000); return; }
+    let changed; try { changed = commitFill(fill); } catch (e) { fill.error = e; fill.res = null; state.fill = fill; drawStage(); return; }
+    if (!changed || !StagedLoad.PAGES.has(r.page)) return; // other pages use the new data when next opened
+    const place = () => $$('#report .content [id], #report .content h2, #report .content h3').filter((x) => x.offsetHeight), nameOf = (x) => x.id || x.textContent;
+    const el = window.scrollY > 0 ? place().find((x) => x.getBoundingClientRect().top >= 60) : null, name = el && nameOf(el), top = el?.getBoundingClientRect().top, y = window.scrollY;
+    const live = ['nowObs', 'nowAlerts', 'nowToday', 'nowFc'].map((id) => [id, document.getElementById(id)?.innerHTML]);
+    state.keepScroll = true;
+    route().then(() => {
+      if (r.page === 'now') live.forEach(([id, html]) => { const box = document.getElementById(id); if (box && html && /^Loading/.test(box.textContent)) box.innerHTML = html; });
+      window.scrollTo({ top: y });
+      const now2 = name && place().find((x) => nameOf(x) === name); if (now2) window.scrollBy({ top: now2.getBoundingClientRect().top - top });
+    });
   }
   async function finishFill(fill) {
     drawStage('Working out records and ranks'); await new Promise((done) => setTimeout(done, 30));
@@ -11156,23 +11264,29 @@ const UI = (() => {
     return entry;
   }
   /** Someone reading or using the page chooses when it changes; otherwise it updates by itself. */
-  const stageBusy = () => window.scrollY > 200 || !!state.detail || !!document.querySelector('dialog[open], #navSheet:not([hidden]), #stationPanel.open, #report details.per[open]') || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+  const stageBusy = () => window.scrollY > 200 || uiBusy();
+  const uiBusy = () => !!state.detail || !!document.querySelector('dialog[open], #navSheet:not([hidden]), #stationPanel.open, #report details.per[open]') || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
   function applyFill() { if (!state.fill?.res) return; state.fill.apply = true; rerender(); }
   function stageText(busy) {
-    const f = state.fill, [a, b] = state.R.period, p = f?.last;
+    const f = state.fill, [a, b] = state.R.period, p = f?.last, again = '<button type="button" class="tbtn" data-stage-retry>Try again</button>';
+    if (state.route.quiet && !busy) {
+      // saved and archived stations say something only when there is a problem
+      if (f?.error && f.refresh) return `Showing the copy saved ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(cachedStation(f.key)?.at || Date.now())}. Newer data could not be loaded. ${again}`;
+      if (!f?.error) return f?.slow && !f.res ? `Showing ${a} to ${b}. The older years are taking longer than usual to load.` : '';
+    }
     if (busy) return `${busy}…`;
-    if (!f || f.error) return `Showing ${a} to ${b}. The older years could not be loaded, so records and ranks cover only these years. <button type="button" class="tbtn" data-stage-retry>Try again</button>`;
+    if (!f || f.error) return `Showing ${a} to ${b}. The older years could not be loaded, so records and ranks cover only these years. ${again}`;
     if (f.res) return `The whole record is ready. <button type="button" class="tbtn" data-stage-apply>Update this page</button>`;
     const pc = p && p.total ? ` (${Math.min(99, Math.floor(p.done / p.total * 100))}%)` : '';
     return `Showing ${a} to ${b} while older years load${pc}. Records, ranks and a few averages, such as pressure and rain intensity, may change.`;
   }
-  const stageNote = () => (state.route?.stage ? `<p class="stage-note" id="stageNote" role="status">${stageText()}</p>` : '');
+  const stageNote = () => { const r = state.route, text = r?.stage || r?.refresh ? stageText() : ''; return r?.stage || r?.refresh ? `<p class="stage-note" id="stageNote" role="status"${text ? '' : ' hidden'}>${text}</p>` : ''; };
   function drawStage(busy) {
-    const el = $('#stageNote'); if (!el || !state.route?.stage || !state.R) return;
-    const html = stageText(busy); if (el.dataset.text !== html) { el.dataset.text = html; el.innerHTML = html; }
+    const el = $('#stageNote'); if (!el || !(state.route?.stage || state.route?.refresh) || !state.R) return;
+    const html = stageText(busy); if (el.dataset.text !== html) { el.dataset.text = html; el.innerHTML = html; el.hidden = !html; }
   }
   /** Load (or reuse) a station's record and analysis for a period. */
-  async function ensureStation(id, y0, y1) {
+  async function ensureStation(id, y0, y1, quiet = null) {
     const cls = Data.classifyId(id);
     if (cls.kind === 'unknown') throw new Error(`“${id}” does not look like a station ID. Use the station’s 4-character ICAO identifier, such as KPSM, or its 3-character FAA identifier.`);
     if (!(y0 <= y1)) throw new Error('The first year must not be later than the last year.');
@@ -11184,19 +11298,23 @@ const UI = (() => {
     if (state.abort) state.abort.abort();
     const ctl = (state.abort = new AbortController());
     smooth={fraction:0,seconds:null,last:0};
-    show('#loading'); $('#loadLog').innerHTML = ''; $('#loadNote').textContent = ''; $('#bar i').style.width = '0%'; $('#loadPct').textContent = '0%'; $('#loadCount').textContent = ''; $('#loadEta').textContent = '';
+    if (quiet) quietFrame(quiet, cls.id, (await Data.repoIndex())?.stations?.[cls.id]?.meta?.tz); else show('#loading');
+    ctl.signal.throwIfAborted();
+    const slow = quiet && setTimeout(() => { if (state.abort === ctl) quietSay('Still loading. The weather archive is slow to answer.'); }, SLOW_MS);
+    $('#loadLog').innerHTML = ''; $('#loadNote').textContent = ''; $('#bar i').style.width = '0%'; $('#loadPct').textContent = '0%'; $('#loadCount').textContent = ''; $('#loadEta').textContent = '';
     { const nm = stnLabel(cls.id); $('#loadTitle').textContent = `Loading ${cls.id}${nm ? `, ${nm.split(',')[0]}` : ''}: ${y0 <= FULL_FROM ? 'whole record' : `${y0} to ${y1}`}`; }
     if (Svc.present) Data.repoReset();
     try {
     const active = () => state.abort === ctl && !ctl.signal.aborted;
-    const livePanel=$('#loadCurrent'), known=Data.Stations.get(cls.id), recentLink=$('#loadRecent');
+    const step = (p) => { if (!active()) return; if (quiet) { if (p.waiting) quietSay('The weather archive is busy. Trying again.'); } else progress(p); };
+    const livePanel=quiet?$('#quietNow'):$('#loadCurrent'), known=Data.Stations.get(cls.id), recentLink=$('#loadRecent');
     const recentFrom=Math.max(y1-1,known?.y0||0);
     $('#hourFast').dataset.hourly=cls.id; $('#hourFast').href='?hourly='+cls.id;
     recentLink.hidden=state.route?.kind!=='station'||y0>=recentFrom;
     if(!recentLink.hidden) recentLink.href=link('now',cls.id,[recentFrom,y1]);
     livePanel.hidden=true;livePanel.textContent='';
     if(state.route?.page==='now'&&known?.net){
-      livePanel.hidden=false;livePanel.textContent='Looking up current conditions while the archive loads…';
+      livePanel.hidden=false;livePanel.textContent=quiet?'':'Looking up current conditions while the archive loads…';
       StationLive.currents([known],Data.getText).then(({rows})=>{
         if(!active())return;
         const o=StationLive.latest(rows.get(cls.id));
@@ -11208,17 +11326,17 @@ const UI = (() => {
     let res;
     if (state.fill && state.fill.key === key && !state.fill.error) {
       // the background download is already part of the way there: wait for it instead of starting again
-      const fill = state.fill; fill.watch = (p) => { if (active()) progress(p); }; if (fill.last) progress(fill.last);
+      const fill = state.fill; fill.watch = step; if (fill.last) step(fill.last);
       const stopped = new Promise((_, no) => ctl.signal.addEventListener('abort', () => no(new DOMException('Cancelled', 'AbortError')), { once: true }));
       try { await Promise.race([fill.promise, stopped]); } finally { fill.watch = null; }
       if (fill.error) throw fill.error;
       res = fill.res; if (state.fill === fill) state.fill = null;
-    } else res = await readStation(cls.id, y0, y1, qc, ctl.signal, (p) => { if (active()) progress(p); });
+    } else res = await readStation(cls.id, y0, y1, qc, ctl.signal, step);
     ctl.signal.throwIfAborted();
     $('#loadMsg').textContent = 'Computing the climatology'; await new Promise((r) => setTimeout(r, 30));
     ctl.signal.throwIfAborted();
     return storeStation(cls.id, res, y0, y1, qc);
-    } finally { if (state.abort === ctl) state.abort = null; }
+    } finally { clearTimeout(slow); if (state.abort === ctl) state.abort = null; }
   }
   async function route() {
     state.abort?.abort();
@@ -11268,11 +11386,18 @@ const UI = (() => {
         r.failed=failed;
         Pages.compare(entries, r);
       } else {
-        const stage = await stageFor(r);
+        const ref = stationRef(r), f = state.fill;
+        if (f?.quiet && f.res && !f.watch && realKey(f.key) === realKey(ref.key)) commitFill(f); // finished while another page was open
+        const ready = cachedStation(ref.key) || (ref.known && !(f && f.key === ref.key) ? await openKept(r, ref) : null);
         if (state.route !== r) return;
-        const e = await ensureStation(r.id, stage ? stage.from : r.y0, r.y1);
+        r.quiet = !!ready || (ref.known && await isKnown(r, ref));
+        if (state.route !== r) return;
+        const stage = ready ? null : await stageFor(r);
+        if (state.route !== r) return;
+        const e = ready || await ensureStation(r.id, stage ? stage.from : r.y0, r.y1, r.quiet ? r : null);
         if (state.route !== r) return;
         r.stage = stage;
+        if (!stage && Date.now() - e.at > FRESH_MS) r.refresh = { key: stationKey(ref.id, ...e.R.period, ref.qc), id: ref.id, qc: ref.qc, refresh: true };
         const graphRoute=r.page==='graphs'||(r.page==='h'&&[1,2].includes(r.args.length))||['hw','hs'].includes(r.page);
         if(graphRoute&&window.ClimateCheck?.loadBook){
           const previous=Pages.state.gr;
@@ -11311,7 +11436,8 @@ const UI = (() => {
         else if (Pages3[r.page]) Pages3[r.page]();
         else if (Pages[r.page]) Pages[r.page]();
         else renderYear();
-        if (stage) { startFill(r, stage); drawStage(); }
+        if (stage || r.refresh) { startFill(r, stage || r.refresh); drawStage(); }
+        else if (!ready) keepSoon(e, ref.qc, r.requestedY0, r.requestedY1);
       }
       if (!state.keepScroll) {
         const focus=hashQuery().get('focus');
@@ -11778,7 +11904,7 @@ const UI = (() => {
     });
     document.addEventListener('click', (e) => {
       if (e.target.closest('[data-stage-apply]')) { applyFill(); return; }
-      if (e.target.closest('[data-stage-retry]')) { if (state.route?.stage) { startFill(state.route, state.route.stage); drawStage(); } return; }
+      if (e.target.closest('[data-stage-retry]')) { const job = state.route?.stage || state.route?.refresh; if (job) { startFill(state.route, job); drawStage(); } return; }
       if (e.target.closest('#perFull')) { const r = state.route, yN = new Date().getFullYear(); if (r && state.meta) go(r.kind === 'compare' ? compareLink(r.ids, r.month, [FULL_FROM, yN]) : link([r.page, ...r.args].join('/'), state.meta.id, [FULL_FROM, yN])); return; }
       const pin=e.target.closest('[data-pin-view]');
       if(pin){changeView(location.hash,!savedViews().some(v=>v.href===location.hash));return}
@@ -11881,6 +12007,7 @@ const UI = (() => {
         sec.innerHTML = foldHtml({ ...fresh, fold: FOLD_NOTES['sec-utci'] }); $('details', sec).open = true; $$('.fig', sec).forEach((f) => state.observer.observe(f)); window.scrollTo({ top: y });
       }
     });
+    ['scroll', 'pointerdown', 'pointermove', 'touchmove', 'keydown'].forEach((t) => window.addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
     $('#cancel').addEventListener('click', () => {
       state.route = null;
       state.abort?.abort();
@@ -11895,7 +12022,7 @@ const UI = (() => {
       else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/SELECT|INPUT/.test(document.activeElement.tagName)) { e.preventDefault(); stepDetail(e.key === 'ArrowLeft' ? -1 : 1); }
     });
     // settings
-    $('#clearCache').addEventListener('click', async () => { await Data.cacheClear(); toast('Downloaded data cleared'); });
+    $('#clearCache').addEventListener('click', async () => { await Data.cacheClear(); store.set(KEPT_KEY, '[]'); toast('Downloaded data cleared'); });
     $$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
     // resize
     let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => state.charts.forEach((c) => c.chart.resize()), 120); });

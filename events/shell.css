@@ -1,5 +1,4 @@
-/* One look for the event tools, matching the main site. Loaded after each page's own styles. */
-:root{--paper:#f2f5f4;--surface:#fff;--ink:#17232b;--muted:#5a6a73;--rule:#cfd8d7;--soft:#e7eeec;--accent:#9c2a6e;--accent-ink:#7c1f57;--blue:#275c99;--ui:'B612','Segoe UI',system-ui,-apple-system,sans-serif}
+/* The bar, tabs and controls for the pages beside the main one. Colors and type come from ../site.css, which loads after this. */
 body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--ui)}
 .ev-bar{background:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top,0px)) 22px 12px}
 .ev-bar a{color:#e9efee;font-weight:400;text-decoration:none;padding:4px 0}.ev-bar .ev-brand{font-weight:700;font-size:16px}
@@ -19,7 +18,7 @@ input[type=range],input[type=checkbox],progress,body .replayDock #clock,body .re
 .go,header .go,article footer .go{color:#fff;text-decoration:none;border-radius:6px}
 #custom{background:var(--surface);color:var(--ink);border-color:var(--rule)}
 #nav button{background:var(--surface);color:var(--ink);border:1px solid var(--rule)}#nav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-#summary{background:var(--ink)}#presets button{font-weight:400}#presets .on{background:var(--soft);border-color:var(--accent)}
+div#summary{background:var(--ink)}#presets button{font-weight:400}#presets .on{background:var(--soft);border-color:var(--accent)}
 #period{color:var(--muted);letter-spacing:0;text-transform:none;font-weight:400;font-size:13px}
 :is(input,select,button,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 form,section,.card,article,.panel{border-color:var(--rule);border-radius:8px}#cards article{border-top-color:var(--ink)}

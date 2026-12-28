@@ -1,0 +1,68 @@
+/* Station Climate: the colors, type and spacing every page shares. Loaded last, after each page's own styles.
+   Change the look here, not in the pages. */
+:root{color-scheme:light;
+  --paper:#fff;--surface:#fff;--ink:#111418;--muted:#5d6570;--rule:#dfe3e8;--soft:#f2f4f7;
+  --accent:#0b57d0;--accent-ink:#0b57d0;--blue:#0b57d0;
+  --ui:Geist,system-ui,-apple-system,'Segoe UI',sans-serif;--text:var(--ui)}
+
+/* bar */
+header.bar,.ev-bar{background:#fff;color:var(--ink);border-bottom:1px solid var(--rule)}
+header.bar .brand,.ev-bar a{color:var(--ink);letter-spacing:-.02em}
+.bsearch{background:var(--soft);border-color:transparent;color:var(--muted)}.bsearch kbd{border-color:var(--rule);color:var(--muted)}
+header.bar .ghost{color:var(--ink);border-color:var(--rule)}
+
+/* type */
+h1,.phead h1{font-weight:650;letter-spacing:-.035em}
+h2,h3,.home .hn h2{font-weight:600;letter-spacing:-.02em}
+b,strong,.hl-v,.card-v{font-weight:600}
+main a{text-decoration-color:color-mix(in srgb,var(--blue) 35%,transparent);text-underline-offset:3px}
+.nvk,#homeLists h2,.card-k{text-transform:none;letter-spacing:0}
+
+/* thin rules in place of boxes */
+.fig,main>.card,main>.panel,main>form,main>section:not(.home),main form.card,div#summary,#stats,#hero,.wstats{background:none;border:0;border-top:1px solid var(--ink);border-radius:0;padding-inline:0}
+.hn,.hn[data-level]{border:0;border-top:2px solid var(--accent);border-radius:0;padding-inline:0}
+main .doors>div>a.door,.scard{border-radius:8px;box-shadow:none}
+.hl-i{border-left:0;padding-left:0}
+main table,.dt-wrap{border-radius:0}
+#nowObs .hl-i{padding-left:0}#periodStats{padding-inline:0}
+.recordCheck.card{border:0;border-block:1px solid var(--rule);border-radius:0;padding-inline:4px;box-shadow:none}
+
+/* spacing: a section takes one rule and one gap, and closed sections stack as a plain list */
+.sec{margin-top:14px;padding-top:14px}
+.sec h2{margin-bottom:8px}
+.sec:has(>:is(.historyMore,.fig,.unusual,.wstats):first-child){margin-top:0;padding-top:0;border-top:0}
+.historyMore{margin:-1px 0 0}.recordCheck.card{margin:-1px 0 0}
+.fig,.card .fig{margin:12px 0 10px}.fig .cap{margin-top:4px}
+.fig+:is(.historyMore,.recordCheck){margin-top:0}
+.phead,.station{padding-top:12px}.phead .lede,.lede{margin:8px 0 12px}
+.pnav{margin-bottom:10px;gap:4px 18px}.plotLinks{margin:10px 0}
+.subtabs{margin-bottom:10px}.subtabs.context-related{margin:10px 0 0}
+.layout{margin-top:10px}.ctl{margin-bottom:8px}
+.unusual{margin:8px 0 12px;padding-block:6px}.unusual .method,.wstats .method{margin-bottom:0}
+.wstats{margin-bottom:10px}
+.sub{margin:18px 0 6px}.sub2{margin:16px 0 6px;padding-top:12px}.spans{margin-bottom:10px;gap:10px 28px}.mt-wrap{margin-bottom:10px}
+.fold-bar{margin-top:18px;padding-bottom:6px}.fold>details>summary{padding-block:9px}.fold-b{padding-bottom:12px}
+.evsec{margin-top:18px}.evsec>p{margin-top:6px}
+.panel{margin-top:20px}.home{padding-top:14px}
+#homeLists h2{margin:18px 0 8px}.home .how{margin-top:18px}
+.nws-search,.replay-panel{margin:-1px 0 0;border-inline:0;border-radius:0}.rf-panel{margin:10px 0}
+main{padding-bottom:32px}
+body main{padding-top:10px}body:has(header.bar) main{padding-top:0}
+.ev-tabs{margin-top:4px}
+main>section:not(.home),main>form,main>.card,main>.panel,main form.card{margin-block:10px;padding-block:12px 4px}
+main>:is(section,article) h2{margin-top:0}
+main>details:not([open]){padding-block:4px;margin-block:0}
+.toc-foot{margin-top:4px}
+
+/* event tools: neutral panels, and closed panels as plain rows */
+div#summary,div#summary :is(h2,strong,b,small,p){color:var(--ink)}div#summary :is(small,p){color:var(--muted)}
+.peak,.stats div,#checks label{background:var(--soft)!important;border-color:transparent}
+#nwsPanel,.narrative{background:none;border:0;border-block:1px solid var(--rule);border-radius:0;margin:-1px 0 0;color:var(--ink);font-family:var(--ui)}
+#nwsPanel summary,.narrative summary{color:var(--blue);font-weight:500;padding:11px 0}.narrative{padding:0}.narrative[open]{padding-bottom:10px}#nwsPanel .nwBody{padding-inline:0}
+#stormImages:not(:has(details[open])){background:none;color:var(--ink);border-block:1px solid var(--rule);border-radius:0;margin:-1px 0 0}
+#stormImages:not(:has(details[open])) summary{color:var(--blue);font-weight:500;padding:11px 0}#stormImages:not(:has(details[open])) #imHint{color:var(--muted)}
+#stormImages details{margin:0!important;padding:0!important}
+main>section>:is(div#summary,#stats):first-child,main>section>#status:first-child+#stats{border-top:0;padding-top:0}
+main>details:not([open]),main details details:not([open]){background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding-inline:0}main>details:not([open])>summary{padding-block:8px}
+body[data-tab] :not(td)>button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.recordCheck.card+.subtabs{margin-top:8px}

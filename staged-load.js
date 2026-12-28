@@ -15,7 +15,18 @@
     else if(clim==='normals')from=Math.min(from,1991);
     return from-begin>=WORTH?from:null;
   }
-  const api={start,PAGES};
+  /** Whether a saved whole-record copy answers a request. period: years it holds. req: years asked for when it was
+      saved, so a copy that starts after req[0] is known to start where the station does. */
+  function usable({req,period},y0,y1){
+    return y0<=period[0]&&y1>=period[1]&&(y0>=req[0]||period[0]>req[0])&&(y1<=req[1]||period[1]<req[1]);
+  }
+  /** Whether nearly all past years of a period are saved, so opening it needs no long download. */
+  function saved(have,{y0,y1,thisYear}){
+    let missing=0,past=0;
+    for(let y=y0;y<=Math.min(y1,thisYear-1);y++){past++;if(!have.has(y))missing++;}
+    return past>0&&missing<=1&&missing<past;
+  }
+  const api={start,usable,saved,PAGES};
   root.StagedLoad=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

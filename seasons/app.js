@@ -37,16 +37,16 @@ function graph({points,mid}){
  chart.style.display='block';
  const lo=Math.min(...points.map(p=>p.v)),hi=Math.max(...points.map(p=>p.v));
  const X=y=>6+(w-71)*(y-years[0])/(years.at(-1)-years[0]),Y=v=>hi===lo?55:97-(v-lo)*81/(hi-lo);
- const label=(x,y,t,clr='#c5dfdc',anchor='start')=>'<text x="'+x+'" y="'+y+'" fill="'+clr+'" text-anchor="'+anchor+'" font-size="11">'+t+'</text>';
+ const label=(x,y,t,clr='#5d6570',anchor='start')=>'<text x="'+x+'" y="'+y+'" fill="'+clr+'" text-anchor="'+anchor+'" font-size="11">'+t+'</text>';
  let svg='';
  for(const v of new Set([lo,hi])){
   svg+='<path d="M5 '+Y(v)+'H'+(w-59)+'" stroke="#39616a"/>'+label(w-54,Y(v)+4,fmt(key,v))
  }
  if(mid!==null)svg+='<path d="M5 '+Y(mid)+'H'+(w-59)+'" stroke="#a5ceca" stroke-dasharray="4 4"/>';
- for(const y of [years[0],2000,2010,2020,years.at(-1)])if(y===years.at(-1)||X(years.at(-1))-X(y)>33)svg+=label(X(y),124,y,'#c5dfdc',y===years[0]?'start':'middle');
+ for(const y of [years[0],2000,2010,2020,years.at(-1)])if(y===years.at(-1)||X(years.at(-1))-X(y)>33)svg+=label(X(y),124,y,'#5d6570',y===years[0]?'start':'middle');
  for(const {y,v} of points){
   const selected=+y===year;
-  svg+='<circle cx="'+X(y)+'" cy="'+Y(v)+'" r="'+(selected?5.5:3.1)+'" fill="'+(selected?'#ffda8d':'#78cabb')+'"><title>'+y+' · '+fmt(key,data.years[y][key][0])+'</title></circle>'
+  svg+='<circle cx="'+X(y)+'" cy="'+Y(v)+'" r="'+(selected?5.5:3.1)+'" fill="'+(selected?'#0b57d0':'#8b95a1')+'"><title>'+y+' · '+fmt(key,data.years[y][key][0])+'</title></circle>'
  }
  chart.innerHTML=svg;chart.setAttribute('aria-label',name(key)+' by year. Exact values are in the year-by-year table.')
 }
