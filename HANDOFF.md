@@ -12,6 +12,15 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Quiet loading for saved and archived stations
+
+Built 2026-12-28 at the user's request: stations in the archive or already saved in the browser open and refresh without the loading banner, and the page speaks up only when loading fails. A station being loaded for the first time keeps the banner and the older-years note.
+
+- The last four whole-record stations are kept fully prepared in IndexedDB (`kept|ID|qc`, listed in localStorage `sc-kept`; about 65 MB for a 79-year station). They open at once, then newer data are read out of sight when the copy is over 30 minutes old. `StagedLoad.usable` decides whether a copy fits a request. Raise `KEPT_V` in `index.html` if the saved shape changes. A copy made by another build of the site is always replaced after its refresh.
+- Other known stations show the page frame, then recent years, then the whole record. Climate, month and Last 30 days update in place when nobody is touching the page. Now and Region hold maps, so they wait until the reader is at the top. Other pages use the new data when next opened.
+- A refresh that fails, loses the daily reports or takes over 45 seconds leaves the saved copy up with its time and **Try again**. A slow first load says so after 12 seconds, and slow older years after 24.
+- Compare pages still use the banner. Not checked: real phones, and live NWS panels during an update.
+
 ## Every station on the home page
 
 Built 2026-12-28 at the user's request. The home page shows every recently opened station (up to eight) and every archive station, with current weather, as it opens. The "more stations" fold is gone. Weather is filled in state by state, four requests at a time, so a slow state holds up only its own cards. Next action: none planned.
