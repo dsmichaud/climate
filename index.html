@@ -818,7 +818,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./city-names.js?v=1"></script>
 <script src="./world-stations.js?v=1"></script>
 <script src="./world-weather.js?v=2"></script>
-<script src="./wmo-history.js?v=1"></script>
+<script src="./wmo-history.js?v=2"></script>
 <script src="./national-extremes.js?v=10"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=15"></script>
@@ -1661,7 +1661,7 @@ const Data = (() => {
   async function loadWmo(known, y0, y1, { signal, onProgress } = {}) {
     const req = [y0, y1], thisYear = new Date().getFullYear(), tz = known.tz && Astro.validTz(known.tz) ? known.tz : 'UTC';
     y1 = Math.min(y1, thisYear); y0 = Math.min(Math.max(y0, known.y0), y1);
-    const meta = { ...known, tz, iemId: known.id, src: 'WMO', kind: 'metar', sourceLabel: 'SYNOP reports: NOAA Integrated Surface Database and GHCNh, then DWD for the past day' };
+    const meta = { ...known, tz, iemId: known.id, src: 'WMO', kind: 'metar', sourceLabel: 'SYNOP reports: NOAA Integrated Surface Database and GHCNh, then DWD since December 2026 or for the past day' };
     const official = OfficialCalendar.load(meta), packs = {}, perYear = {}, need = [], total = y1 - y0 + 2, t0 = Date.now(), today = new Date().toISOString().slice(0, 10);
     let done = 0, missed = null, fromBin = 0, fromLive = 0;
     const report = (msg) => onProgress?.({ msg, done, total, years: total - 1, t0 });

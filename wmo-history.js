@@ -1,6 +1,7 @@
 /* Station pages for WMO stations that send SYNOP reports but are not in IEM's airport archive.
    Hourly history: NOAA's Integrated Surface Database (ISD), which ends in August 2025, then GHCNh where
-   it has the station, then the past day of the SYNOP feed. Reports are rewritten in the layout of an IEM
+   it has the station, then the SYNOP feed: our saved copy since
+   December 2026 where GHCNh has nothing, and the past day. Reports are rewritten in the layout of an IEM
    download, so the pages, quality rules and records treat them like any other station's. */
 (function(root){
   'use strict';
@@ -122,6 +123,31 @@
     files.set(key,{at:Date.now(),rows});rows.catch(()=>files.delete(key));
     return rows;
   }
+  /** The feed's reports kept since December 2026 for stations without a current GHCNh file. One file a month for each WMO block. */
+  const SAVED='https://raw.githubusercontent.com/dsmichaud/climate-data/synop-saved-v1/', SAVED_FROM=Date.UTC(2026,11,1);
+  const months=new Map();
+  function savedMonth(month,block){
+    const key=month+'/'+block,kept=months.get(key);
+    if(kept&&Date.now()-kept.at<H)return kept.data;
+    const data=(async()=>{
+      const r=await fetch(SAVED+key+'.json.gz',{signal:AbortSignal.timeout(30000),cache:'no-cache'});
+      if(r.status===404)return {};
+      if(!r.ok)throw Error('The saved reports for '+month+' could not be loaded (HTTP '+r.status+').');
+      return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
+    })();
+    if(months.size>=48)months.delete(months.keys().next().value);
+    months.set(key,{at:Date.now(),data});data.catch(()=>months.delete(key));
+    return data;
+  }
+  function savedMonths(from,to){
+    const out=[],end=Math.min(to,Date.now());
+    for(let d=new Date(Math.max(from,SAVED_FROM));+d<=end;d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)))out.push(d.toISOString().slice(0,7));
+    return out;
+  }
+  async function saved(code,from,to){
+    const got=await Promise.all(savedMonths(from,to).map(m=>savedMonth(m,code.slice(0,2))));
+    return decodeFeed(got.flatMap(d=>d[code]||[]));
+  }
   let feed=null;
   async function recent(code){
     if(!feed||Date.now()-feed.at>180000){const data=root.NationalExtremes.snapshot();feed={at:Date.now(),data};data.catch(()=>{feed=null})}
@@ -136,6 +162,7 @@
     for(let y=Math.max(first,st.isdEnd||first);st.hourly&&y<=last;y++){
       try{add(await ghcnh(st,y))}catch(e){missed=e}
     }
+    if(!st.hourly){try{add(await saved(st.id,from,to))}catch(e){missed=e}}
     opts.signal?.throwIfAborted();
     if(to>=Date.now()-36*H){try{add(await recent(st.id))}catch(e){missed=missed||e}}
     return {rows,missed};
@@ -157,14 +184,14 @@
     }
     return false;
   }
-  /** Days with no reports between the end of NOAA's hourly files and the start of the feed. */
+  /** The latest month or more without reports since NOAA's hourly files stopped in August 2025, once reports resume. */
   function gap(g){
-    let last=g.nDays-1;const has=d=>{for(let h=d*24;h<d*24+24;h++)if(g.routinePresent[h])return true;return false};
-    while(last>=0&&!has(last))last--;
-    let start=last;while(start>=0&&has(start))start--;
-    let end=start;while(end>=0&&!has(end))end--;
-    return last-start<=4&&end>=0&&start-end>=30?{from:end+1,to:start}:null;
+    const has=d=>{for(let h=d*24;h<d*24+24;h++)if(g.routinePresent[h])return true;return false};
+    const first=Math.max(1,Date.UTC(2025,7,1)/864e5-g.t0);
+    let next=-1; // the first day with reports after the days being looked at
+    for(let d=g.nDays-1;d>=first-1;d--)if(has(d)){if(next>=0&&next-d>30)return {from:d+1,to:next-1};next=d}
+    return null;
   }
-  const api={isCode,ready,use,get,all,loaded,weather,decodeIsd,decodeGhcnh,decodeFeed,toCsv,altimeter,reports,live,gap,enough};
+  const api={isCode,ready,use,get,all,loaded,weather,decodeIsd,decodeGhcnh,decodeFeed,toCsv,altimeter,reports,live,gap,enough,savedMonths};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.WmoHistory=api;
 })(globalThis);
