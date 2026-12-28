@@ -25,5 +25,4 @@ Roadmap item 6. The user asked for it on 2026-12-28. A short summary is in [HAND
 
 ## Next
 
-- The home page and search box link to What stands out, not to this page directly. Add a link in `index.html` once the Portsmouth snow and check-up changes there are merged.
 - The roadmap's next steps for this pipeline are a national weekly digest and short city pages.

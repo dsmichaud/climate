@@ -34,7 +34,7 @@ Built 2026-12-28, ahead of the station check-up, snow for Portsmouth and the who
 
 ## The whole country, each night
 
-Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the second half of What stands out. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Next action: after the merge, check that `data/nightly.json` lists `country` as ok and that the page loads. The first build downloads about 400 histories, which took 6 minutes in development against a 20-minute limit. If it is stopped, the store keeps what arrived and the next build finishes the rest.
+Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the second half of What stands out. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Checked live the same day: the first build ranked 388 cities in 454 seconds, and the page works at phone and desktop size. The home page and search box link to it.
 
 ## Then and now: ten-year averages at each station
 

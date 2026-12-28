@@ -44,5 +44,6 @@ const map=JSON.parse(fs.readFileSync(path.join(root,'country/map.json')));
   for(const [,id] of app.matchAll(/\$\('([a-z]+)'\)/gi))assert.ok(id==='hot'||html.includes(`id="${id}"`),id);
   for(const [,src] of html.matchAll(/<script src="\.\.\/([^?"]+)/g))assert.ok(fs.existsSync(path.join(root,src)),src);
   assert.match(fs.readFileSync(path.join(root,'digest/index.html'),'utf8'),/href="\.\.\/country\/"/);
+  assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/<a href="country\/">/);
   console.log('PASS: U.S. cities, their records, ranks and page files.');
 })();
