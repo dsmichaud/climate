@@ -33,13 +33,13 @@ const root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.
   opened=null;out.onClick([30,1]);assert.equal(opened,null,'February 31 opens nothing');
 }
 { // a gauge stuck at zero is set aside for the year; a dry desert year and a working gauge are kept
-  const src=cut('  function qcGrid(g) {','  const tick = () =>');
+  const {qcGrid}=require('../quality.js');
   const run=(rainDays,amount)=>{const nDays=730,nH=nDays*24,nan=()=>new Float32Array(nH).fill(NaN),days=Array.from({length:nDays},(_,d)=>new Date(Date.UTC(1999,0,1)+d*864e5));
-    const g={y0:1999,y1:2000,nH,nDays,dayY:days.map(d=>d.getUTCFullYear()),dayM:days.map(d=>d.getUTCMonth()),dayD:days.map(d=>d.getUTCDate()),wxs:Array(nH).fill('')};
+    const g={t0:Date.UTC(1999,0,1)/864e5,y0:1999,y1:2000,nH,nDays,dayY:days.map(d=>d.getUTCFullYear()),dayM:days.map(d=>d.getUTCMonth()),dayD:days.map(d=>d.getUTCDate()),wxs:Array(nH).fill('')};
     for(const k of ['T','Td','W','G','PK','SLP','A','V'])g[k]=nan();g.P=new Float32Array(nH);
     for(let d=0;d<365;d++)if(d<rainDays){g.wxs[d*24+5]='-RA BR';g.P[d*24+5]=amount}
     for(let d=365;d<nDays;d++)if(d%3===0){g.wxs[d*24+5]='RA';g.P[d*24+5]=.2}
-    const flags=vm.runInNewContext(src+';qcGrid(g)',{g,Data:{dayIndex:(q,y)=>y===1999?0:y===2000?365:731}});
+    const flags=qcGrid(g);
     return {flags:flags.length,y1999:Number.isNaN(g.P[0]),y2000:Number.isNaN(g.P[365*24])}};
   assert.deepEqual(run(120,0),{flags:1,y1999:true,y2000:false},'dead gauge');
   assert.deepEqual(run(10,0),{flags:0,y1999:false,y2000:false},'dry desert year');

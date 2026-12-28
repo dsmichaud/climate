@@ -833,6 +833,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./climate-check.js?v=8"></script>
 <script src="./staged-load.js?v=1"></script>
 <script src="./filled-reports.js?v=1"></script>
+<script src="./quality.js?v=1"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -1476,134 +1477,8 @@ const Data = (() => {
     return { kind: 'unknown', id };
   }
 
-  /* ---------- hourly grid ---------- */
-  function createGrid(y0, y1, extraDays = 0) {
-    const t0 = Math.round(Date.UTC(y0, 0, 1) / 864e5), nDays = Math.round(Date.UTC(y1 + 1, 0, 1) / 864e5) - t0 + extraDays, nH = nDays * 24;
-    const g = {
-      y0, y1, t0, nDays, nH,
-      T: nanArr(nH), Td: nanArr(nH), W: nanArr(nH), D: nanArr(nH), G: nanArr(nH), P: nanArr(nH), C: nanArr(nH), ceil: nanArr(nH),
-      A: nanArr(nH), SLP: nanArr(nH), V: nanArr(nH), PK: nanArr(nH), IA: nanArr(nH),
-      wx: new Int8Array(nH).fill(-1), wxs: new Array(nH), dist: new Uint8Array(nH).fill(255),
-      dayY: new Int16Array(nDays), dayM: new Int8Array(nDays), dayD: new Int8Array(nDays), dayDoy: new Int16Array(nDays), nObs: 0
-    };
-    for (let i = 0; i < nDays; i++) {
-      const dt = new Date((t0 + i) * 864e5);
-      g.dayY[i] = dt.getUTCFullYear(); g.dayM[i] = dt.getUTCMonth(); g.dayD[i] = dt.getUTCDate();
-      g.dayDoy[i] = doyOf(g.dayM[i], g.dayD[i]);
-    }
-    return g;
-  }
-  const dayIndex = (g, y, m0, d) => Math.round(Date.UTC(y, m0, d) / 864e5) - g.t0;
-
-  /* METAR helpers */
-  const SKY = { CLR: 0, SKC: 0, NSC: 0, NCD: 0, CAVOK: 0, FEW: 1, SCT: 2, BKN: 3, OVC: 4, VV: 4 };
-  /** Returns [category, ceiling ft]. Ceiling is Infinity when cover is known but no layer is broken or worse. */
-  function sky(covers, heights) {
-    let best = -1, ceil = Infinity;
-    for (let k = 0; k < covers.length; k++) {
-      const s = (covers[k] || '').trim(), v = SKY[s];
-      if (v === undefined) continue;
-      if (v > best) best = v;
-      if (v >= 3) { const h = +heights[k]; if (isFinite(h) && h < ceil) ceil = h; }
-    }
-    return best < 0 ? [NaN, NaN] : [best, ceil];
-  }
-  /** Classify present weather: -1 unknown, 0 no precipitation, 1 liquid, 2 frozen, 3 both. */
-  function wxClass(s) {
-    if (!s || s === 'M') return -1;
-    const t = s.replace(/(BL|DR)(SN|DU|SA)/g, '').replace(/VC\w+/g, '');
-    const frozen = /SN|SG|PL|IP|GS|IC/.test(t), liquid = /RA|DZ/.test(t);
-    if (frozen && liquid) return 3; if (frozen) return 2; if (liquid) return 1;
-    if (/UP/.test(t)) return -1;
-    return 0;
-  }
-  const num = (s) => { if (s === undefined) return NaN; s = String(s).trim(); if (s === '' || s === 'M' || s === 'null' || s === 'None' || s === 'T') return NaN; const v = +s; return isFinite(v) ? v : NaN; };
-  const numT = (s) => (String(s).trim() === 'T' ? 0.0001 : num(s)); // trace counts as a token amount
-
-  /** Parse an IEM asos.py CSV chunk into the grid (nearest-to-the-hour observation per hour). */
-  function ingestIEM(g, text) {
-    const lines = text.split('\n'); let header = null, n = 0;
-    for (let li = 0; li < lines.length; li++) {
-      const line = lines[li]; if (!line || line[0] === '#') continue;
-      const f = line.split(',');
-      if (!header) { header = {}; f.forEach((k, i) => (header[k.trim()] = i)); continue; }
-      const v = f[header.valid]; if (!v || v.length < 16) continue;
-      const y = +v.slice(0, 4), mo = +v.slice(5, 7) - 1, d = +v.slice(8, 10), H = +v.slice(11, 13), Mi = +v.slice(14, 16);
-      const di = dayIndex(g, y, mo, d); if (di < 0 || di >= g.nDays) continue;
-      const h = di * 24 + H + (Mi >= 30 ? 1 : 0); if (h < 0 || h >= g.nH) continue;
-      const dist = Mi >= 30 ? 60 - Mi : Mi;
-      if (dist >= g.dist[h]) continue;
-      g.dist[h] = dist; n++;
-      g.T[h] = num(f[header.tmpf]); g.Td[h] = num(f[header.dwpf]);
-      if(header.metar!=null&&f[header.metar]&&globalThis.StationLive?.rawF){
-        if(isNaN(g.T[h]))g.T[h]=StationLive.rawF(f[header.metar]);
-        if(isNaN(g.Td[h]))g.Td[h]=StationLive.rawF(f[header.metar],1);
-      }
-      const kt = num(f[header.sknt]); g.W[h] = isNaN(kt) ? NaN : kt * 1.150779;
-      g.D[h] = num(f[header.drct]);
-      const gk = num(f[header.gust]); g.G[h] = isNaN(gk) ? NaN : gk * 1.150779;
-      const [cat, ceil] = sky([f[header.skyc1], f[header.skyc2], f[header.skyc3], f[header.skyc4]],
-        [f[header.skyl1], f[header.skyl2], f[header.skyl3], f[header.skyl4]]);
-      g.C[h] = cat; g.ceil[h] = ceil;
-      g.P[h] = num(f[header.p01i]);
-      const w = (f[header.wxcodes] || '').trim();
-      g.wx[h] = wxClass(w); g.wxs[h] = w && w !== 'M' ? w : undefined;
-      if (header.alti !== undefined) g.A[h] = num(f[header.alti]);
-      if (header.mslp !== undefined) g.SLP[h] = num(f[header.mslp]);
-      if (header.vsby !== undefined) g.V[h] = num(f[header.vsby]);
-      if (header.peak_wind_gust !== undefined) { const pk = num(f[header.peak_wind_gust]); g.PK[h] = isNaN(pk) ? NaN : pk * 1.150779; }
-      if (header.ice_accretion_1hr !== undefined) g.IA[h] = numT(f[header.ice_accretion_1hr]);
-    }
-    g.nObs += n; return n;
-  }
-
-  /** After ingestion: quality checks, precipitation semantics, derived hourly fields. */
-  function finalize(g) {
-    for (let h = 0; h < g.nH; h++) {
-      if (!((g.polar?g.T[h]>=-130:g.T[h]>-80) && g.T[h] < 135)) g.T[h] = NaN;
-      if (!(g.Td[h] > (g.polar?-151:-90) && g.Td[h] <= (isNaN(g.T[h]) ? 100 : g.T[h] + 1.5))) g.Td[h] = NaN;
-      if (!(g.W[h] >= 0 && g.W[h] < 160)) g.W[h] = NaN;
-      if (!(g.G[h] >= 0 && g.G[h] < 220)) g.G[h] = NaN;
-      if (!(g.D[h] >= 0 && g.D[h] <= 360)) g.D[h] = NaN;
-      if (!(g.P[h] >= 0 && g.P[h] < 8)) g.P[h] = NaN;
-      if (!(g.A[h] > 27 && g.A[h] < 32)) g.A[h] = NaN;
-      if (!(g.SLP[h] > 900 && g.SLP[h] < 1090)) g.SLP[h] = NaN;
-      if (!(g.V[h] >= 0 && g.V[h] <= 100)) g.V[h] = NaN;
-      if (!(g.PK[h] >= 0 && g.PK[h] < 260)) g.PK[h] = NaN;
-      if (!(g.IA[h] >= 0 && g.IA[h] < 3)) g.IA[h] = NaN;
-    }
-    g.precipShift = 1; // hour bins hold the hour ending near :53
-    const present = (h) => !isNaN(g.T[h]) || !isNaN(g.W[h]);
-    // Precipitation: decide per year whether a missing hourly amount means "no report" or "zero".
-    for (let y = g.y0; y <= g.y1; y++) {
-      const h0 = dayIndex(g, y, 0, 1) * 24, h1 = Math.min(g.nH, dayIndex(g, y + 1, 0, 1) * 24);
-      let nPres = 0, nNum = 0, nZero = 0;
-      for (let h = h0; h < h1; h++) { if (present(h)) nPres++; if (!isNaN(g.P[h])) { nNum++; if (g.P[h] === 0) nZero++; } }
-      const impliedZero = nNum > 0 && nNum / Math.max(1, nPres) < 0.5 && nZero / nNum < 0.05;
-      if (impliedZero) for (let h = h0; h < h1; h++) if (isNaN(g.P[h]) && present(h)) g.P[h] = 0;
-    }
-    g.ptype = new Int8Array(g.nH);
-    let nP = 0, nC = 0, nT = 0, nW = 0, nTd = 0;
-    for (let h = 0; h < g.nH; h++) {
-      const T = g.T[h];
-      if (!isNaN(T)) nT++; if (!isNaN(g.W[h])) nW++; if (!isNaN(g.Td[h])) nTd++;
-      if (!isNaN(g.P[h])) nP++; if (!isNaN(g.C[h])) nC++;
-      const p = g.P[h];
-      if (p > 0.0002) {
-        let c = g.wx[h];
-        if (c <= 0) { // no usable present-weather code: use a wet-bulb approximation
-          const tw = isNaN(g.Td[h]) ? T : T - (T - g.Td[h]) / 3;
-          c = isNaN(tw) ? 1 : tw <= 33.5 ? 2 : 1;
-        }
-        g.ptype[h] = c;
-      }
-    }
-    let nA = 0, nV = 0; for (let h = 0; h < g.nH; h++) { if (!isNaN(g.A[h]) || !isNaN(g.SLP[h])) nA++; if (!isNaN(g.V[h])) nV++; }
-    g.has = { T: nT > 0.05 * g.nH, Td: nTd > 0.05 * g.nH, W: nW > 0.05 * g.nH, P: nP > 0.05 * g.nH, C: nC > 0.05 * g.nH, A: nA > 0.05 * g.nH, V: nV > 0.05 * g.nH, snow: false };
-    g.routinePresent = g.dist.map((v)=>v !== 255 ? 1 : 0);
-    delete g.dist;
-    return g;
-  }
+  /* The hourly grid, report parsing and quality rules are in quality.js, which the nightly build uses too. */
+  const { createGrid, dayIndex, sky, wxClass, num, numT, ingestIEM, finalize } = Quality;
 
   /* ---------- station metadata ---------- */
   const STATE_FIPS = { AL: '01', AK: '02', AZ: '04', AR: '05', CA: '06', CO: '08', CT: '09', DE: '10', DC: '11', FL: '12', GA: '13', HI: '15', ID: '16', IL: '17', IN: '18', IA: '19', KS: '20', KY: '21', LA: '22', ME: '23', MD: '24', MA: '25', MI: '26', MN: '27', MS: '28', MO: '29', MT: '30', NE: '31', NV: '32', NH: '33', NJ: '34', NM: '35', NY: '36', NC: '37', ND: '38', OH: '39', OK: '40', OR: '41', PA: '42', RI: '44', SC: '45', SD: '46', TN: '47', TX: '48', UT: '49', VT: '50', VA: '51', WA: '53', WV: '54', WI: '55', WY: '56', PR: '72' };
@@ -1895,7 +1770,7 @@ const Data = (() => {
     const have = Object.keys(perYear).filter((k) => perYear[k] > 0).map(Number).sort((a, b) => a - b);
     if (!have.length) throw new Error(`IEM returned no observations for ${icao} in ${req[0]} to ${req[1]}.`);
     const ya = have[0], yb = have[have.length - 1];
-    const g = createGrid(ya, yb); g.icao=icao; g.polar=icao==="NZSP";
+    const g = createGrid(ya, yb, 0, icao);
     for (let y = ya; y <= yb; y++) if (packs[y]) placeYear(g, packs[y], dayIndex(g, y, 0, 1) * 24);
     meta.periodRequested = req; meta.periodLoaded = [ya, yb];
     if (ya !== req[0] || yb !== req[1]) onProgress && onProgress({ msg: `Data for ${icao} are available from ${ya} to ${yb}; showing that period.`, note: true });
@@ -3015,136 +2890,12 @@ const Analysis = (() => {
   }
 
   /* ---------- main ---------- */
-  /* ---------- quality control: suspect values are set aside (kept in g.qc), never deleted from the cache ---------- */
-  function qcGrid(g) {
-    const flags = [], N = g.nH, cap = (n) => flags.length < 20000;
-    const flag = (kind, i, v, val, reason) => { if (cap()) flags.push({ kind, i, v, val, reason }); };
-    // Readings checked one by one against NOAA records and found false: [first day, last day, fields, range]. No range means every reading.
-    const FALSE = {
-      KBOS: [['2013-02-09', '2013-02-09', ['G', 'PK'], [97, 98.5]]], // 85 kt for one minute between 33 and 39; NOAA's final peak that day is 60 kt
-      NZSP: [['1992-08-03', '1992-08-04', ['T'], [-125, -124]]], // -87°C between -73 and -68; the same report gives a low of -74.3°C
-      PFTO: [['2023-01-01', '9999-12-31', ['SLP']]], // sea-level pressure sent about 50 to 65 mb above the altimeter setting
-      PACX: [['2023-01-01', '9999-12-31', ['SLP']]], // the same, about 63 mb
-    };
-    const NAMES = { G: 'gust', PK: 'peak wind', T: 'temperature', SLP: 'sea-level pressure' };
-    for (const [from, to, fields, range] of FALSE[g.icao] || []) {
-      let first = -1, sample = NaN, count = 0; // a sensor that is always wrong gets one line in the list, not one per hour
-      for (let d = 0; d < g.nDays; d++) {
-        const day = `${g.dayY[d]}-${String(g.dayM[d] + 1).padStart(2, '0')}-${String(g.dayD[d]).padStart(2, '0')}`;
-        if (day < from || day > to) continue;
-        for (const f of fields) for (let h = d * 24; h < d * 24 + 24; h++) {
-          const x = g[f][h]; if (isNaN(x) || (range && !(x >= range[0] && x <= range[1]))) continue;
-          if (range) flag('hour', h, NAMES[f], x, 'checked against NOAA records and found false'); else { count++; if (first < 0) { first = h; sample = x; } }
-          g[f][h] = NaN;
-        }
-      }
-      if (count) flag('hour', first, NAMES[fields[0]], sample, `all ${count.toLocaleString('en-US')} hourly values from here on: the station always sends a false sea-level pressure`);
-    }
-    // Alaska has truly had 924.8 mb (Shemya, 2020) and 1078.4 mb (Northway, 1989). Elsewhere in the archive such values were all errors.
-    const [slpLow, slpHigh] = /^P[AFOP]/.test(g.icao || '') ? [920, 1085] : [925, 1070];
-    const near = (arr, h, dir, span = 2) => { for (let k = 1; k <= span; k++) { const j = h + dir * k; if (j >= 0 && j < N && !isNaN(arr[j])) return arr[j]; } return NaN; };
-    const robust = (arr) => {
-      const b = Array.from({ length: 288 }, () => []);
-      for (let h = 0; h < N; h++) { const x = arr[h]; if (!isNaN(x)) b[g.dayM[(h / 24) | 0] * 24 + (h % 24)].push(x); }
-      return b.map((v) => { if (v.length < 30) return null; v.sort((a, c) => a - c); const med = v[v.length >> 1], dev = v.map((x) => Math.abs(x - med)).sort((a, c) => a - c); return { med, sd: Math.max(2, dev[dev.length >> 1] * 1.4826) }; });
-    };
-    const tempQC = (arr, name, extra) => {
-      const st = robust(arr);
-      for (let h = 0; h < N; h++) {
-        const x = arr[h]; if (isNaN(x)) continue; let why = null;
-        if (x < (g.polar?-150:-80) || x > 130) why = 'outside physical limits';
-        else {
-          const s2 = st[g.dayM[(h / 24) | 0] * 24 + (h % 24)];
-          if (s2 && Math.abs(x - s2.med) > Math.max(6 * s2.sd, 35)) why = `${Math.round(Math.abs(x - s2.med))}° from the usual value for this month and hour`;
-          else { const a = near(arr, h, -1), b = near(arr, h, 1); if (!isNaN(a) && !isNaN(b) && ((x - a > 25 && x - b > 25) || (a - x > 25 && b - x > 25))) why = 'isolated spike against the neighboring hours'; }
-        }
-        if (!why && extra) why = extra(h, x);
-        if (why) { flag('hour', h, name, x, why); arr[h] = NaN; }
-      }
-    };
-    // IEM decodes a missing temperature or dew point as 0°C in some older reports (filled-reports.js)
-    globalThis.FilledReports?.flagGrid(g).forEach((f, h) => {
-      const arr = g[f]; flag('hour', h, f === 'T' ? 'temperature' : 'dew point', arr[h], 'missing in the original report and filled in as 0°C'); arr[h] = NaN;
-    });
-    tempQC(g.T, 'temperature');
-    tempQC(g.Td, 'dew point', (h, x) => (!isNaN(g.T[h]) && x > g.T[h] + 1.5 ? 'dew point above the temperature' : null));
-    // One strong hourly wind with calm hours either side, no gust and no thunder is a typing or transmission error (57 kt between 6 and 7).
-    for (let h = 0; h < N; h++) {
-      const W = g.W[h]; if (!(W >= 35) || g.G[h] >= W || g.PK[h] >= W) continue;
-      let known = 0, support = false;
-      for (let j = Math.max(0, h - 2); j <= Math.min(N - 1, h + 2); j++) {
-        if (/TS|SQ|FC/.test(g.wxs[j] || '')) support = true;
-        if (j === h) continue;
-        if (!isNaN(g.W[j])) known++;
-        if (g.W[j] >= 0.4 * W || g.G[j] >= 0.5 * W || g.PK[j] >= 0.5 * W) support = true;
-      }
-      if (known >= 2 && !support) { flag('hour', h, 'wind', W, 'isolated spike against the neighboring hours, with no gust reported'); g.W[h] = NaN; }
-    }
-    for (let h = 0; h < N; h++) {
-      const W = g.W[h];
-      if (W > 100) { flag('hour', h, 'wind', W, 'sustained wind above 100 mph'); g.W[h] = NaN; }
-      const gustOk = (val) => {
-        if (val > 150) return false;
-        if (val < 60) return true;
-        if (g.W[h] >= 0.25 * val) return true;
-        for (let j = h - 3; j <= h + 3; j++) { if (j === h || j < 0 || j >= N) continue; if (g.W[j] >= 0.3 * val || g.G[j] >= 0.5 * val || g.PK[j] >= 0.5 * val) return true; }
-        return false;
-      };
-      const G = g.G[h];
-      if (!isNaN(G)) {
-        if (!isNaN(g.W[h]) && G < g.W[h] - 1) { flag('hour', h, 'gust', G, 'gust lower than the sustained wind'); g.G[h] = NaN; }
-        else if (!gustOk(G)) { flag('hour', h, 'gust', G, 'not supported by the winds and gusts around it'); g.G[h] = NaN; }
-      }
-      const PK = g.PK[h];
-      if (!isNaN(PK) && !gustOk(PK)) { flag('hour', h, 'peak wind', PK, 'not supported by the winds and gusts around it'); g.PK[h] = NaN; }
-      const S = g.SLP[h];
-      if (!isNaN(S)) {
-        let why = S < slpLow || S > slpHigh ? 'outside physical limits' : null;
-        if (!why) { const a = near(g.SLP, h, -1), b = near(g.SLP, h, 1); if (!isNaN(a) && !isNaN(b) && ((S - a > 10 && S - b > 10) || (a - S > 10 && b - S > 10))) why = 'isolated spike against the neighboring hours'; }
-        if (why) { flag('hour', h, 'sea-level pressure', S, why); g.SLP[h] = NaN; }
-      }
-      const A = g.A[h]; if (!isNaN(A) && (A < 27 || A > 31.6)) { flag('hour', h, 'altimeter', A, 'outside physical limits'); g.A[h] = NaN; }
-      const P = g.P[h];
-      if (P > 5) { flag('hour', h, 'precipitation', P, 'more than 5 in in an hour'); g.P[h] = NaN; }
-      else if (P >= 2) { const a = near(g.P, h, -1, 1), b = near(g.P, h, 1, 1); if (!(a > 0.05) && !(b > 0.05) && !/TS|RA|SN|DZ|PL|GR|UP/.test(g.wxs[h - 1] || '') && !/TS|RA|SN|DZ|PL|GR|UP/.test(g.wxs[h] || '')) { flag('hour', h, 'precipitation', P, 'isolated large amount with no precipitation reported'); g.P[h] = NaN; } }
-      const V = g.V[h]; if (!isNaN(V) && (V < 0 || V > 99)) { flag('hour', h, 'visibility', V, 'outside reportable values'); g.V[h] = NaN; }
-    }
-    // A gauge that reads zero all year while the same station reports rain was not working. Deserts pass: they have few rain days or some rain.
-    for (let y = g.y0; y <= g.y1; y++) {
-      const d0 = Math.max(0, Data.dayIndex(g, y, 0, 1)), d1 = Math.min(g.nDays, Data.dayIndex(g, y + 1, 0, 1));
-      let hours = 0, sum = 0, wet = 0;
-      for (let d = d0; d < d1; d++) { let rain = false; for (let h = d * 24; h < d * 24 + 24; h++) { if (isNaN(g.P[h])) continue; hours++; sum += g.P[h]; if (!rain && /RA/.test(g.wxs[h] || '')) rain = true; } if (rain) wet++; }
-      if (hours >= 2000 && sum < 0.1 && wet >= 30) { flag('day', d0, 'precipitation, all year', sum, `gauge read zero all year, though rain was reported on ${wet} days`); g.P.fill(NaN, d0 * 24, d1 * 24); }
-    }
-    const cli = g.iemDaily || g.cli;
-    if (cli) {
-      let cum = 0, have = 0, tot = 0;
-      for (let d = 0; d < g.nDays; d++) {
-        if (g.dayM[d] === 6 && g.dayD[d] === 1) { cum = 0; have = 0; tot = 0; }
-        const sn = cli.snow[d];
-        if (sn > 40) { flag('day', d, 'snowfall', sn, 'more than 40 in in a day'); cli.snow[d] = NaN; }
-        else if (sn >= 2 && cli.tmin[d] > 36) { flag('day', d, 'snowfall', sn, 'snowfall on a day that stayed above freezing'); cli.snow[d] = NaN; }
-        tot++; if (!isNaN(cli.snow[d])) { cum += cli.snow[d]; have++; }
-        const dp = cli.depth[d];
-        if (!isNaN(dp) && dp > 0) {
-          let why = null;
-          if (dp > 120) why = 'more than 120 in on the ground';
-          else if (have >= 0.9 * tot && tot > 20 && dp > cum + 6) why = `more snow on the ground (${Math.round(dp)} in) than fell all season (${Math.round(cum)} in)`;
-          else { const a = d > 0 ? cli.depth[d - 1] : NaN, b = d + 1 < g.nDays ? cli.depth[d + 1] : NaN, s0 = isNaN(sn) ? 0 : sn; if (!isNaN(a) && !isNaN(b) && dp >= a + s0 + 8 && dp >= b + 8) why = 'one-day jump in depth with no matching snowfall'; }
-          if (why) { flag('day', d, 'snow depth', dp, why); cli.depth[d] = NaN; }
-        }
-        if (cli.precip[d] > 15) { flag('day', d, 'precipitation (daily report)', cli.precip[d], 'more than 15 in in a day'); cli.precip[d] = NaN; }
-      }
-    }
-    return flags;
-  }
-
   const tick = () => new Promise((r) => setTimeout(r, 0));
   /** Full-record preparation in stages (sun and moon, derived hourly fields, daily values), yielding between chunks. */
   async function prepare(g, meta, onStep, opts = {}) {
     if (g._derived) return;
     const refYear = new Date().getFullYear();
-    if (opts.qc !== false && !g._qcDone) { onStep && onStep('Checking the record for suspect values'); await tick(); g.qc = qcGrid(g); g._qcDone = true; }
+    if (opts.qc !== false && !g._qcDone) { onStep && onStep('Checking the record for suspect values'); await tick(); g.qc = Quality.qcGrid(g); g._qcDone = true; }
     onStep && onStep('Computing the sun and moon'); await tick();
     g._sun = sunYear(meta, refYear); g._moon = moonYear(meta, refYear, g._sun);
     const step = 24 * 365 * 4;
@@ -3157,7 +2908,7 @@ const Analysis = (() => {
   }
   function prepareSync(g, meta, opts = {}) {
     if (g._derived) return;
-    if (opts.qc !== false && !g._qcDone) { g.qc = qcGrid(g); g._qcDone = true; }
+    if (opts.qc !== false && !g._qcDone) { g.qc = Quality.qcGrid(g); g._qcDone = true; }
     const refYear = new Date().getFullYear();
     g._sun = sunYear(meta, refYear); g._moon = moonYear(meta, refYear, g._sun);
     derived(g, g._sun); finalizeDaily(g, meta);
@@ -3684,7 +3435,7 @@ const Analysis = (() => {
     return out;
   }
 
-  return { run, prepare, prepareSync, qcGrid, subGrid, climWindow, coverageOf, daily, sunYear, moonYear, dayScores };
+  return { run, prepare, prepareSync, subGrid, climWindow, coverageOf, daily, sunYear, moonYear, dayScores };
 })();
 
 /* ---------------------------------------------------------------------------
