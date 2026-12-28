@@ -12,6 +12,10 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Snow for Portsmouth
+
+Built 2026-12-28. Pease measured snowfall only through 1970, so `snow/` adds Portsmouth's winters from 1954 to now, each from one named observer: Pease, a Portsmouth volunteer, Greenland, and North Hampton for 2014–15. It has a page (`snow/`), a nightly step and lines on Pease's history, month, day and climate pages. Rules, evidence and next action are in [snow/README.md](snow/README.md).
+
 ## Shared store of daily records and separate nightly steps
 
 Built 2026-12-28, ahead of the station check-up, snow for Portsmouth and the whole country, because all three need it. The user asked for tooling shared by several features to be built early. [nightly/README.md](nightly/README.md) is the guide for adding a feature.

@@ -837,6 +837,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
 <script src="./station-time-compare.js?v=1"></script>
+<script src="./snow/snow.js?v=1"></script>
 </head>
 <body>
 <header class="bar">
@@ -3633,6 +3634,8 @@ const Analysis = (() => {
         snowy: seasonSpan(C.runs(sf.mean, (v) => v >= 1)[0]), snowless: seasonSpan(C.runs(sf.mean, (v) => v < 1)[0]), maxDay: C.argmax(sf.mean),
         depth, coverChance, coverSpan: seasonSpan(C.runs(coverChance, (v) => v >= 0.5)[0]), mDepthDays,
         events, slrM, slrAll: allL > 0 ? allS / allL : NaN, nReliable: rel.length, hasDepth: cli.nDepth > 300 };
+      // The averaging years can hold no snowfall reports at all, as at Pease after 1970. The gauge estimate is used then.
+      if (!mSnow.some(Number.isFinite)) R.snowObs = null;
     }
 
     /* summary */
@@ -7583,7 +7586,7 @@ const Pages = (() => {
         t && ['Average high', C.fMeanT(t.mHi[m]), recNote(mr.hi)],
         t && ['Average low', C.fMeanT(t.mLo[m]), recNote(mr.lo)],
         R.mPrecip && ['Precipitation', C.fP(R.mPrecip[m]), `${R.precip.mAny[m].toFixed(1)} wet days`],
-        R.snowObs && (snowy || R.snowObs.mDepthDays[m] >= 0.05) ? ['Snowfall', C.fP(R.snowObs.mSnow[m], C.pU() === 'mm' ? 0 : 1), `${n1(R.snowObs.mDepthDays[m])} days with 1 in on the ground`] : !R.snowObs && snowy ? ['Snow (liquid eq.)', C.fP(R.snow.mSnow[m], 2), 'from the gauge'] : null,
+        R.snowObs && (snowy || R.snowObs.mDepthDays[m] >= 0.05) ? ['Snowfall', C.fP(R.snowObs.mSnow[m], C.pU() === 'mm' ? 0 : 1), `${n1(R.snowObs.mDepthDays[m])} days with 1 in on the ground`] : !R.snowObs && snowy && SnowHistory.has(M_().id) ? ['Snowfall', `<span data-snowfall="month:${m}">–</span>`, ''] : !R.snowObs && snowy ? ['Snow (liquid eq.)', C.fP(R.snow.mSnow[m], 2), 'from the gauge'] : null,
         ['Daylight', `${R.sun.monthly[m].toFixed(1)} h`, 'average per day'],
         R.humid && R.humid.mDays[m] >= 0.05 && ['Muggy days', n1(R.humid.mDays[m]), 'muggy or worse'],
         R.wind && ['Wind', C.fS(R.wind.monthly[m]), mr.gust.d >= 0 ? `peak gust ${dayLink(mr.gust.d, `${C.fS(mr.gust.v, 0)}, ${g.dayY[mr.gust.d]}`)}` : ''],
@@ -7867,7 +7870,7 @@ const Pages = (() => {
       + (isPast ? Unusual.box : '') + '<div id="hdDailyRanks">'+ tiles([
         ['High',C.fT(D.Tmax[d]),score('hi')],['Low',C.fT(D.Tmin[d]),score('lo')],
         ['Precipitation',C.fP(rec.precipArr[d],2),score('p')],
-        g.cli&&Number.isFinite(g.cli.snow[d])&&['Snowfall',C.fP(g.cli.snow[d],1),score('snow')],
+        g.cli&&Number.isFinite(g.cli.snow[d])?['Snowfall',C.fP(g.cli.snow[d],1),score('snow')]:SnowHistory.has(meta.id)&&['Snowfall',`<span data-snowfall="${OfficialCalendar.date(y,m,dd)}">–</span>`,''],
         ['Average wind', C.fS(D.Wavg[d]), `peak gust ${C.fS(X2.gust[d], 0)}`], ['Dew point', C.fT(D.Tdavg[d]), isNaN(D.Tdavg[d]) ? '' : C.DEW_CATS[C.dewCat(D.Tdavg[d])].key],
         isFinite(D.HImax[d]) ? ['Max heat index', C.fT(D.HImax[d]), ''] : isFinite(D.WCmin[d]) ? ['Min wind chill', C.fT(D.WCmin[d]), ''] : null,
         sr && ['Sun', `${C.fClock(sr.rise)} to ${C.fClock(sr.set)}`, `${C.fHM(sr.day)} of daylight`]]) + (isPast?'<div class="rankNote" data-rank-note></div>'+HistoryRanks.help:'')+'</div>';
@@ -8204,7 +8207,7 @@ const Pages = (() => {
       if (!res) return null;
       if (!res.rows.length) return prose(esc(res.title));
       return `<h3>${esc(res.title)}</h3>` + table(['Rank', 'When', 'Value'], res.rows.map((r) => [String(r.rank), `<a href="${r.d != null ? UI.dayHash(r.d) : UI.link(r.route)}">${esc(r.label)}</a>`, r.value]))
-        + `<p class="pnote">From ${res.total.toLocaleString()} with at least 85% of days reported, ${R.period[0]} to ${R.period[1]}.</p>`;
+        + `<p class="pnote">From ${res.total.toLocaleString()} with at least 85% of days reported, ${R.period[0]} to ${R.period[1]}.${SnowHistory.has(meta.id) && /snow/i.test(res.title) ? ` The station itself measured snowfall only through 1970. <a href="snow/?station=${encodeURIComponent(meta.id)}">Snow by winter</a> has every winter since.` : ''}</p>`;
     });
   }
   function find() {
@@ -8683,9 +8686,10 @@ const Pages = (() => {
       ['Wet days',wetDays,days.filter(d=>X.thunderH[d]>0).length+' thunderstorm days'],
       ['Daily records',recs.length,'set or tied against graph reference']
     ].filter(Boolean);
+    const dateKey=d=>OfficialCalendar.date(g.dayY[d],g.dayM[d],g.dayD[d]);
     const statsHtml=Unusual.box+`<section class="wstats" id="periodStats"><h2 class="wstats-h">Weather statistics and extremes · ${title}${days.length && days.at(-1)===lastD && st.view!=="last30"?" through "+shortDate(lastD):""}</h2>
       <table class="periodTable"><thead><tr><th>Measure</th><th>Observed</th><th>Normal</th><th>Rank and percentile</th></tr></thead>
-      <tbody>${rows.map(([label,v,n,k])=>`<tr><th scope="row">${label}</th><td>${v}</td><td>${n}</td><td data-rank="${k}">…</td></tr>`).join('')}</tbody>
+      <tbody>${rows.map(([label,v,n,k])=>`<tr><th scope="row">${label}</th><td>${v}</td><td>${n}</td><td data-rank="${k}">…</td></tr>`).join('')}${!Number.isFinite(sTot)&&days.length&&SnowHistory.has(meta.id)?`<tr data-snowfall="${dateKey(days[0])}|${dateKey(days.at(-1))}" hidden></tr>`:''}</tbody>
       <tbody class="peaks">${extremes.map(([label,v,when])=>`<tr><th scope="row">${label}</th><td>${v}</td><td colspan="2">${when}</td></tr>`).join('')}</tbody></table>
       <div class="rankNote" data-rank-note></div>${HistoryRanks.help}</section>`
       + (st.view === 'year' ? periodNote(R, Date.UTC(MODES[st.mode].m ? st.year - 1 : st.year, MODES[st.mode].m, 1), Date.UTC(MODES[st.mode].m ? st.year : st.year + 1, MODES[st.mode].m, 1) - 864e5, st.mode === 'calendar' ? 'year' : st.mode === 'water' ? 'water year' : 'snow season')
@@ -10570,6 +10574,7 @@ const UI = (() => {
     if (R.humid && R.humid.peak > 0.02) hl.push(['Muggiest month', M(R.humid.muggiest), `muggy ${C.fPct(R.humid.mFrac[R.humid.muggiest])} of the time`]);
     if (R.wind) hl.push(['Windiest month', M(R.wind.windiest), `average ${C.fS(R.wind.monthly[R.wind.windiest])}; calmest ${M(R.wind.calmest)}`]);
     if (R.snowObs) { const so = R.snowObs; hl.push(['Snowiest month', M(so.snowiest), `${C.fP(so.mSnow[so.snowiest], C.pU() === 'mm' ? 0 : 1)} on average${isNaN(so.seasonMean) ? '' : `; ${C.fP(so.seasonMean, 0)} a season`}`]); }
+    else if (SnowHistory.has(state.meta.id)) hl.push(['Snowiest month', '<span data-snowfall="snowiest">–</span>', '']);
     if (R.utci) { const u = R.utci.sun.monthly, h = u.map((r) => (r[7] || 0) + (r[8] || 0) + (r[9] || 0)), m = C.argmax(h); if (h[m] > 0.01) hl.push(['Most heat stress', M(m), `strong or worse ${C.fPct(h[m])} of hours in the sun`]); }
     hl.push(['Shortest day', C.doyLabel(R.sun.shortest.doy), `${C.fHM(R.sun.shortest.day)} of daylight; longest ${C.doyLabel(R.sun.longest.doy)}`]);
 
@@ -10616,7 +10621,7 @@ const UI = (() => {
 
   function snowLEHtml() {
     const R = state.R, sn = R.snow, m = state.meta;
-    let html = `<h3 class="sub" id="sec-snow">Snowfall</h3>`;
+    let html = `<h3 class="sub" id="sec-snow">Snowfall</h3>${SnowHistory.has(m.id) ? '<div data-snowfall="average" hidden></div>' : ''}`;
     html += facts(C.esc(m.snowNote || 'This station does not publish measured snowfall.'), sn.maxMean < 0.02 ? 'Snow is rare or absent here.' : 'Amounts are melted water from its gauge, which misses some snow in wind. Ten times that is a rough snow depth.');
     html += figure('snow', 'Average snowfall as melted water', 'Total over a sliding 31 days, with the middle 50% and 80% of years shaded. Dotted: rainfall.', { height: 320 });
     html += monthTable([['Snow (liquid eq.)', sn.mSnow, (v) => C.fP(v, 2)], ['Approx. snow at 10:1', sn.mSnow.map((v) => v * 10), (v) => C.fP(v, C.pU() === 'mm' ? 0 : 1)]], { corner: '', order: [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5] });
@@ -10951,7 +10956,7 @@ const UI = (() => {
       ${grp('Region', active === 'region', `<a href="${link('region')}"${active === 'region' && !ev && !archiveActive ? ' class="on" aria-current="page"' : ''}>Climate averages</a><a href="${contextLink('region',state.contextDate || OfficialCalendar.date(g.dayY[ld],g.dayM[ld],g.dayD[ld]))}"${active === 'region' && ev ? ' class="on" aria-current="page"' : ''} >A day or event</a><a href="${contextLink('archive')}"${archiveActive ? ' class="on" aria-current="page"' : ''}>NWS archive</a>`)}
       ${grp('Events', isEvents(active), `${EVENT_TABS.map(([k, t]) => L(k, t)).join('')}<a href="events/library.html">Famous storms</a>`)}
       ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
-      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Then and now</a>` : ''))).join('')}
+      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Then and now</a>` : '') + (label === 'Records' && SnowHistory.has(m.id) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : ''))).join('')}
       <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a><a href="#/national">Weather leaderboard</a><a data-hourly="${C.esc(m.id)}" href="?hourly=${encodeURIComponent(m.id)}">Hourly climate</a></div>
       <div class="nvg"><a href="visitors/">Visitor map by country</a></div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
@@ -11061,7 +11066,7 @@ const UI = (() => {
       ['Storm replays','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
       ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
       ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
-      ['Famous storms','events/library.html'],['What stands out','digest/','Every station'],['Then and now','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
+      ['Famous storms','events/library.html'],['What stands out','digest/','Every station'],['Then and now','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station=KPSM','Portsmouth since 1954'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
       ['analogs', 'Similar days'], ['find', 'Find days'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
@@ -11115,6 +11120,34 @@ const UI = (() => {
           stationSwitchLink(st.id):openLink(st.id)})));
       }catch(e){if(still())pane.innerHTML='<li class="muted">City lookup is unavailable. Search by airport name or station ID.</li>'}
     },325);
+  }
+  const snowPage = (id) => `snow/?station=${encodeURIComponent(id)}`;
+  /** Snowfall from the observers in snow/, always with the place it was measured. A spot with nothing to say stays hidden. */
+  async function fillSnow(root) {
+    const spots = $$('[data-snowfall]', root), id = state.meta?.id; if (!spots.length || !id) return;
+    const data = await SnowHistory.load(id).catch(() => null), dec = C.pU() === 'mm' ? 0 : 1, F = (v) => C.fP(v, dec);
+    const N = data?.normal, months = N && C.MONTHS.map((_, m) => N.months[SnowHistory.MONTHS.indexOf(m + 1)]), at = N && data.sources.find((s) => s.id === N.source);
+    const all = `<a href="${snowPage(id)}">Snow by winter</a>`;
+    for (const el of spots) {
+      if (!el.isConnected) continue;
+      const ask = el.dataset.snowfall, tile = el.closest('.hl-i'), hide = () => { (tile || el).style.display = 'none'; }, note = (t) => { $('.hl-x', tile).innerHTML = t; };
+      if (!data) { hide(); continue; }
+      if (ask === 'average') {
+        el.innerHTML = facts(`A winter in ${C.esc(at.at)}, ${Math.round(at.miles)} miles away, averages ${em(F(N.total))} (${N.from}–${N.to}). ${all} goes back to ${data.winters[0].end - 1}.`)
+          + monthTable([[`Snowfall in ${C.esc(at.at)}`, months, F]], { corner: '', order: [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5] });
+        el.hidden = false; continue;
+      }
+      if (ask === 'snowiest') { const m = C.argmax(months); el.textContent = C.MONTHS[m]; note(`${F(months[m])} on average in ${C.esc(at.at)}. ${all}`); continue; }
+      if (ask.startsWith('month:')) { el.textContent = F(months[+ask.slice(6)]); note(`average in ${C.esc(at.at)}. ${all}`); continue; }
+      const [from, to = from] = ask.split('|'), p = SnowHistory.period(data, from, to), normal = p?.names.some((s) => s.id !== N.source) ? null : SnowHistory.usual(data, from, to), m0 = +from.slice(5, 7);
+      // A summer day or month without snow needs no line.
+      if (!p || !(p.total > 0 || p.trace || normal > 0 || from.slice(0, 7) !== to.slice(0, 7) || m0 > 10 || m0 < 5)) { hide(); continue; }
+      const where = p.names.map((s) => C.esc(s.at)).join(' and '), value = p.trace ? 'Trace' : F(p.total) + (p.short ? ' or more' : '');
+      if (el.tagName === 'TR') {
+        const w = from.endsWith('-07-01') && to.endsWith('-06-30') && data.winters.find((x) => x.end === +to.slice(0, 4));
+        el.innerHTML = `<th scope="row">Snowfall, ${where}</th><td>${value}</td><td>${normal === null ? '–' : F(normal)}</td><td>${w?.whole ? `No. ${w.rank} for snow of ${w.of} winters there. ` : ''}${all}</td>`; el.hidden = false;
+      } else { el.textContent = value; note(`measured at ${where}. ${all}`); }
+    }
   }
   function mountFigures(root) {
     if (state.observer) state.observer.disconnect();
@@ -11192,6 +11225,7 @@ const UI = (() => {
     show(null); rep.hidden = false; document.body.classList.add('has-report');
     linkHistory(rep,nav);
     mountFigures(rep);
+    fillSnow(rep);
     if (secs) {
       const links = new Map($$('.toc a', rep).map((a) => [a.getAttribute('href').slice(1), a]));
       const tocObs = new IntersectionObserver((entries) => {

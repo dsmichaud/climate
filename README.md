@@ -104,6 +104,7 @@ GitHub pauses scheduled workflows in public repositories after 60 days without c
 | **Events** | Overview (ask the record, famous storms, worst storms here); storms here; find days; similar days. Replays, the condition search and hour-by-hour matching share the same tabs |
 | **What stands out** (`digest/`) | Every archived station ranked against its own record each night; a digest of each week with its records and an RSS feed |
 | **Then and now** (`then/`) | Ten-year averages at each archived station, what changed between them, and how much of it NOAA puts down to changes at the station |
+| **Snow by winter** (`snow/`) | Portsmouth's snowfall each winter since 1954, from Pease and three volunteer observers, each named; see [snow/README.md](snow/README.md) |
 | **Analysis** | Trends and variability; explore conditions; climate calendar; data quality with the ERA5 check; 1-minute wind |
 | **Applications** | Wind resource screening; work windows |
 | **Compare** | Up to four stations side by side |
