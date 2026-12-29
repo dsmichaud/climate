@@ -914,6 +914,7 @@ def main():
     write_index(a.out, idx)
     # Hourly climatology and event files, checked by the same rules as the station pages (quality.js).
     import subprocess
+    subprocess.run(['node', os.path.join(root, 'false-days.cjs'), os.path.join(a.out, 'data')], check=True)
     subprocess.run(['node', os.path.join(root, 'hourly.cjs'), os.path.join(a.out, 'data')], check=True)
     import sys
     subprocess.run([sys.executable, os.path.join(root, 'seasons', 'build.py'), os.path.join(a.out, 'data')], check=True)

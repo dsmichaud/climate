@@ -60,12 +60,8 @@ What it checks (`entry.cjs`):
 
 A summit has no airport near its height. It is compared with airports far below, where only a large fault shows.
 
-**Tried on the 19 stations here, 2026-12-29.** Six came out Ready: Pease, Burlington, Denver, Concord, Whitefield and Beverly. It found Sanford's false rain of 2002 and 2004, known already, and three false stretches that were not known and are on the site now:
+**Tried on the 19 stations here, 2026-12-29.** Six came out Ready: Pease, Burlington, Denver, Concord, Whitefield and Beverly. It found Sanford's false rain of 2002 and 2004, known already, and false temperatures that were not known at Dover (January 2012), Lebanon (January and February 2011, February 2026) and Sanford (August and September 1999). Dover's and Lebanon's are blanked now. The days are in [quality.md](../quality.md#readings-found-false).
 
-| Station | Days | Shown | Nearby |
-| --- | --- | --- | --- |
-| Sanford | 1999-07-24 to 1999-09-25 | lows near 34 and highs near 55 in August | 54 and 80 |
-| Dover | 2012-01-12 to 2012-01-30 | highs 43 to 50 | about 25 |
-| Lebanon | 2011-01-17 to 2011-02-09, 2026-02-02 to 2026-02-20 | highs 43 to 60 | 27 to 36 |
+A stretch's dates are those of the two-week windows, so they run wider than the fault. Dover's was listed as January 12 to 30 and only January 19 to 22 was false. Read the hourly reports, with sky, wind and dew point, before blanking anything: a cold hollow such as Sanford's is often 5 to 11°F below its neighbors on a clear, calm night.
 
-In each the temperature jumps from hour to hour while the dew point stays steady. They are not fixed yet. Stretches at other stations (Boston 1984, Midway 1998, Manchester 2003, Boise 2014, Phoenix 1953 and 1954) have not been looked into. Boise's is probably a cold-air pool in the valley.
+Stretches at other stations (Boston 1984, Midway 1998, Manchester 2003, Boise 2014, Phoenix 1953 and 1954) have not been looked into. Boise's is probably a cold-air pool in the valley.

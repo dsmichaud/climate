@@ -64,4 +64,15 @@ The winds by station: Manchester 17, Lebanon 19, Melbourne 19, Beverly 10, Midwa
 
 The leaderboards have no altimeter setting, so `falsePressure(id)` hides sea-level pressure from these stations and from Tok and Coldfoot while suspect readings are hidden. After a repair, end the station's date range.
 
-**Not settled, left alone:** Sanford reads low in many other months (2009, 2013 to 2016, 2025), without a clear start or end. Its 2.78 in on 1997-07-15 may be a local storm.
+**Dover and Lebanon's thermometers** (2026-12-29, found by the entry check, approved by the user). The temperature jumped 10 to 25 degrees from one hour to the next, by day and night, while the dew point stayed steady and matched the airports nearby, which it could not do in real warm air.
+
+| Station | Days | Daily highs shown | Nearby highs |
+| --- | --- | --- | --- |
+| Dover | 2012-01-19 to 01-22 | 47, 43, 30, 50 | Concord 27, 25, 18, 24 and Portland 30, 32, 16, 23 |
+| Lebanon | 2011-01-26 to 01-28 | 43, 47, 60 | 27 to 34 |
+| Lebanon | 2011-02-04, 02-06, 02-07 | 59, 47, 53 | 26 to 39 |
+| Lebanon | 2026-02-11 to 02-13 | 60, 44, 52 | 23 to 36 |
+
+NOAA's daily values came from the same thermometers and have the same numbers, so the day's high and low are blanked from every source: `qcGrid` does it on the page, and `false-days.cjs` in the published files before the nightly build uses them. Dover's evening of January 18 already ran several degrees warm; its high that day (43, before dawn) is real and the day is kept. Dover's 47 on January 23 is real: fog and 45 to 46 at Pease and Portland.
+
+**Not settled, left alone:** Sanford's thermometer from the evening of 1999-08-02 to the morning of 1999-09-13 (it read 25°F at midnight on August 2 and 75 at midday; asked the user on 2026-12-29). Sanford's rain reads low in many other months (2009, 2013 to 2016, 2025), without a clear start or end. Its 2.78 in on 1997-07-15 may be a local storm.
