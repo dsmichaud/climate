@@ -187,6 +187,7 @@
     sel.value=options.graph?.mode==='loaded'?'loaded':id==='KPSM'?'pease':options.graph?.mode==='airport'?id:ref.area||id;
     const direct=/^\d{4}-\d{2}-\d{2}$/.test(chosen)&&Number.isFinite(Date.parse(chosen))&&new Date(chosen).toISOString().startsWith(chosen);
     if(direct&&[...sel.options].some(o=>o.value===query.get('series')))sel.value=query.get('series');
+    if(options.loaded&&!query.has('series'))sel.value='loaded'; // the other histories end yesterday
     input.value=(direct&&chosen)||options.date||date(markers.find(r=>!r.first)?.d??days.findLast(d=>Number.isFinite(D.Tmax[d]))??days[0]);
     let revision=0,history,local,audited,priorSid;
 

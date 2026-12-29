@@ -113,7 +113,8 @@
   function distinction(field,day,limit,value,r){
     if(!r||r.n<3||Math.min(r.low,r.high)>1||r.high===r.low)return '';
     const saved=field.data[day-field.base];
-    if(!finite(saved)||Math.round(saved)!==Math.round(value))return '';
+    // Today is not in the series yet, so its live reading stands for itself.
+    if(day<=limit&&(!finite(saved)||Math.round(saved)!==Math.round(value)))return '';
     const high=r.high===1,month=parts(day)[1];
     let label='date',tie=r.ties>1,monthTie=false,everTie=false,monthBest=true,everBest=true;
     for(let i=0;i<field.data.length&&field.base+i<=limit;i++){
@@ -150,15 +151,18 @@
     }
     return {fields,book,read,current,start,end,limit};
   }
-  async function mount(host,R,meta,days,mode,loadedOnly,precip,until){
-    if(!host||!days.length)return;
+  // `partial` is a day still under way: only a record it has already reached is shown. Resolves true when a daily record was broken.
+  async function mount(host,R,meta,days,mode,loadedOnly,precip,until,partial=false){
+    if(!host||!days.length)return false;
     const note=host.querySelector('[data-rank-note]');
     if(!loadedOnly)note.textContent='Loading full daily history…';
     const {fields,book,current,start,end,limit}=await prepare(R,meta,days,loadedOnly,precip,until);
-    if(!host.isConnected)return;
+    if(!host.isConnected)return false;
+    let broken=false;
     const groups=new Map(),results=compute(fields,start,end,mode,current,limit);
     for(const el of host.querySelectorAll('[data-rank]')){
       const k=el.dataset.rank,r=results[k];
+      if(partial&&!(r&&r.ties<r.n&&(k==='lo'?r.low===1:r.high===1))){el.textContent='so far';continue}
       el.textContent=describe(k,r);
       if(!r)continue;
       if(mode==='day'&&(k==='hi'||k==='lo')){
@@ -166,16 +170,28 @@
         if(label){
           const badge=document.createElement('strong');
           badge.textContent=label;badge.style.cssText='display:block;color:'+(r.high===1?'#a1262c':'#24589c');
-          el.append(badge);
+          el.append(label.startsWith('Tied')?badge:checkLink(badge));
+          broken||=!label.startsWith('Tied');
         }
+      }
+      if(mode==='day'&&(k==='p'||k==='snow')&&r.n>=3&&r.high===1&&r.ties===1&&current[k]>0){
+        el.replaceChildren(checkLink(el.textContent));broken=true;
       }
       const name=k==='mean'?[...new Set([fields.hi?.name,fields.lo?.name])].join(' / '):fields[k].name;
       const label=name+' · '+r.first+'–'+r.last;
       if(!groups.has(label))groups.set(label,[]);
       groups.get(label).push(({hi:'high',mean:'mean',lo:'low',snow:'snow',p:'precipitation'})[k]);
     }
-    note.textContent=(loadedOnly?'Loaded years':book?'Full period of record':'Full history unavailable · using loaded years')+
+    if(partial&&!groups.size)note.textContent='Ranks appear once the day is over.';
+    else note.textContent=(loadedOnly?'Loaded years':book?'Full period of record':'Full history unavailable · using loaded years')+
       (groups.size?' · '+[...groups].map(([label,v])=>v.join(', ')+' — '+label).join(' | '):' · Too few comparable periods');
+    return broken;
+  }
+  // Opens the record check at the foot of a day page.
+  function checkLink(content){
+    const a=document.createElement('a');
+    a.href='#recordCheck';a.dataset.scroll='';a.className='recordLink';a.append(content);
+    return a;
   }
   const help='<details class="method"><summary>How to read the ranks</summary><div>Higher percentiles mean warmer or wetter conditions, or more snow. The lowest value is at 0 and the highest at 100. Ties share the midpoint of their positions. Each year counts once, using the displayed observation for the selected year. Comparisons use the same calendar dates, or 30 days ending on the corresponding date. A period needs 90% coverage per measurement. Temperature averages use paired highs and lows. Amounts sum reported days only. The longest series is selected for each measurement by years with data. Area records can include earlier sites. Daily temperatures tie at whole °F. A rank compares the displayed reading, even when the reference file has a different reading that day. Record badges require a matching reading in that series. Change the comparison period in Settings. Normals and graph records have separate controls.</div></details>';
   if(typeof module==='object'&&module.exports)module.exports={pack,span,rank,aggregate,compute,describe,date,parts};

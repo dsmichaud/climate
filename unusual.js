@@ -26,11 +26,12 @@
   const place=(rank,sup)=>rank===1?sup:ord(rank)+'-'+sup.toLowerCase();
 
   /** One day against every other day in the record, up to `limit`. Returns the lead finding and the evidence for it. */
-  function day(fields,t,current,limit){
+  /* `partial` is a day still under way, which can only have reached a warm high, a cold low or a total so far. */
+  function day(fields,t,current,limit,partial=false){
     const [y,m,d]=parts(t),out=[];
     for(const c of DAY){
       const f=fields[c.k],v=dayValue(c.k,current[c.k]);
-      if(!f||!finite(v)||c.min&&v<c.min)continue;
+      if(!f||!finite(v)||c.min&&v<c.min||partial&&(c.k==='hi'&&c.dir<0||c.k==='lo'&&c.dir>0))continue;
       const last=Math.min(limit,f.base+f.data.length-1),first=parts(f.base)[0],end=parts(last)[0];
       const read=x=>x===t||x<f.base||x>last?NaN:dayValue(c.k,f.data[x-f.base]);
       // rarity among days within a week of this date, in every year
@@ -82,10 +83,13 @@
     };
     let headline=title(lead),level=headline?'rare':'';
     if(!headline&&lead.frac<=.05){headline=`Unusually ${lead.c.odd.replace(/ (day|night)$/,'')} ${/night$/.test(lead.c.odd)?'night':'day'} for ${part}`;level='unusual';}
-    if(!headline){headline=`Nothing unusual for ${part}`;level='ordinary';}
+    if(!headline){headline=partial?'Nothing unusual so far today':`Nothing unusual for ${part}`;level='ordinary';}
     const also=level==='ordinary'?[]:out.slice(1).filter(x=>x.scope&&!(x.c.k===lead.c.k)).map(x=>({title:title(x),v:x.v,k:x.c.k}));
     return {kind:'day',level,headline,lead,also,month:MONTHS[m],year:y,all:out};
   }
+
+  /** Whether the headline says that a record was broken, not tied. */
+  const broken=r=>r?.kind==='day'&&r.level==='rare'&&!!r.lead.scope&&!r.lead.tie;
 
   /** Runs of days on one side of normal in the high/low series. `normal(t)` gives the normal daily mean. */
   function run(fields,end,days,read0,normal){
@@ -269,7 +273,7 @@
     if(!host.isConnected)return null;
     let html='',r=null;
     if(mode==='day'){
-      r=day(p.fields,p.end,p.current,p.limit);
+      r=day(p.fields,p.end,p.current,p.limit,opt.partial);
       if(r)html=dayHtml(r,p.fields,p.limit,opt.link,opt.fmt);
     }else{
       const g=R.grid,doy=new Map();
@@ -294,6 +298,6 @@
     if(all[id])return all[id];
     try{return news(await H.load(id))}catch{return []}
   }
-  if(typeof module==='object'&&module.exports)module.exports={day,period,run,storm,normals,news,newsText,dayHtml,periodHtml};
-  else window.Unusual={mount,box,storm,day,normals,news,newsText,headlines,stationNews};
+  if(typeof module==='object'&&module.exports)module.exports={day,period,run,storm,normals,news,newsText,dayHtml,periodHtml,broken};
+  else window.Unusual={mount,broken,box,storm,day,normals,news,newsText,headlines,stationNews};
 })();
