@@ -39,8 +39,9 @@ const map=JSON.parse(fs.readFileSync(path.join(root,'country/map.json')));
   // the same cities week by week
   const k=JSON.parse(fs.readFileSync(path.join(out,'weeks.json'))),wk=k.weeks[0];
   assert.equal(k.weeks.length,8);assert.deepEqual([wk.start,wk.end].map(D.iso),['2026-12-20','2026-12-26']);
-  assert.equal(wk.cities,3);assert.deepEqual(wk.top,[1,1]);assert.deepEqual(wk.runs.map(r=>[r.id,r.sign]),[['BOSthr',-1],['PWMthr',-1],['CONthr',1]],'longest first');assert.equal(D.iso(wk.runs[2].start),'2026-11-28');assert.equal(wk.runs[2].days,29);assert.equal(k.names.CONthr,'CONthr, NH');
-  assert.ok(wk.records.length&&wk.records.every(r=>r.years>=50));assert.ok([...wk.runs,...wk.records].every(r=>k.names[r.id]));
+  assert.equal(k.version,2);assert.equal(wk.ranked,3);assert.deepEqual(wk.top,[1,1]);assert.equal(wk.leads.runUp.id,'CONthr');assert.equal(D.iso(wk.leads.runUp.t),'2026-11-28');assert.equal(wk.leads.runUp.v,29);assert.equal(wk.leads.warm.id,'CONthr');assert.equal(wk.leads.cool.id,'BOSthr');
+  assert.equal(k.names.CONthr,'CONthr, NH');assert.deepEqual(k.regions,{NH:'Northeast'});assert.deepEqual(k.pages,d.pages);
+  assert.ok(wk.records.length&&wk.records.every(r=>r.years>=50));assert.ok([...Object.values(wk.leads),...wk.records].every(r=>k.names[r.id]));
   // most of the source missing: keep last night's map
   for(const s of ['CONthr','BOSthr'])delete made[s];
   await assert.rejects(run,/Only 1 cities/);

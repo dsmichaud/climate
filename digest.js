@@ -54,13 +54,14 @@
     if(complete(read,last)){
       const side=t=>complete(read,t)?Math.sign((read('hi',t)+read('lo',t))/2-normal(t)):0,s=side(last);let a=last;
       while(s&&side(a-1)===s)a--;
-      if(s&&last-a>=9)out.run={days:last-a+1,sign:s,start:a};
+      if(s&&last>a)out.run={days:last-a+1,sign:s,start:a};
     }
     for(let t=start;t<=end;t++){
       const best=(key,v,sign=1)=>{if(finite(v)&&(!out[key]||sign*(v-out[key].v)>0))out[key]={t,v}};
-      if(complete(read,t)){const d=(read('hi',t)+read('lo',t))/2-normal(t);if(finite(d)&&(!out.day||Math.abs(d)>Math.abs(out.day.v)))out.day={t,v:d}}
+      if(complete(read,t)){const d=(read('hi',t)+read('lo',t))/2-normal(t);if(d>0)best('up',d);if(d<0)best('down',d,-1)}
       best('low',read('lo',t),-1);best('high',read('hi',t));
-      if(read('p',t)>0)best('wet',read('p',t));if(read('snow',t)>0)best('white',read('snow',t));
+      // Rain on the days on file. A week with a day missing has no total to rank, but it still rained this much.
+      if(read('p',t)>0){best('wet',read('p',t));out.rain=(out.rain||0)+read('p',t)}if(read('snow',t)>0)best('white',read('snow',t));
     }
     const got=records(fields,read,start,end,end);if(got.length)out.records=got;
     return out;
@@ -134,7 +135,6 @@
     return (ties?'Tied '+s:s[0].toUpperCase()+s.slice(1))+' of '+n;
   }
   const order={ever:0,month:1,date:2},biggest=(a,b)=>order[a.scope]-order[b.scope]||b.years-a.years||a.t-b.t;
-  const high=(rows,f)=>rows.reduce((a,r)=>{const v=f(r[1]);return finite(v)&&(!a||v>a.v)?{id:r[0],x:r[1],v}:a},null);
   const plural=(n,w)=>n+' '+w+(n===1?'':'s');
   /** "46 of 60 stations ran warmer than normal, and 11 had a top-three warm week." `top` counts top-three weeks: [warm, cold]. */
   function mostly(n,up,top,noun){
@@ -142,74 +142,64 @@
     return `${k===n?n===2?'Both':`All ${n}`:`${k} of ${n}`} ${noun} ran ${warm?'warmer':'colder'} than normal${t?`, and ${t===1?'one':t} had a top-three ${warm?'warm':'cold'} week`:''}.`;
   }
   const topThree=rows=>[1,-1].map(d=>rows.filter(([,x])=>x.t.rank[0]<=3&&x.t.rank[1]===d).length);
-  /** The few things worth saying about one week at the chosen stations. */
-  function facts(w,ids,fmt){
-    const rows=Object.entries(w.rows).filter(([id])=>!ids||ids.includes(id)),out=[],ranked=rows.filter(([,x])=>x.t);
-    const add=(label,text,id,path)=>out.push({label,text,id,path});
-    const page=t=>{const [y,m,d]=parts(t);return `h/${y}/${m+1}/${d}`},[y,m]=parts(w.end);
-    const side=v=>`${fmt.diff(Math.abs(v))} ${v>=0?'above':'below'} normal`;
-    let lead='';
-    if(ranked.length){
-      const up=ranked.filter(([,x])=>x.t.dep>0).length,n=ranked.length;
-      lead=n===1?`This week ran ${side(ranked[0][1].t.dep)}.`:mostly(n,up,topThree(ranked),'stations');
-      const a=high(ranked,x=>Math.abs(x.t.dep));
-      add(a.x.t.dep>0?'Warmest for the time of year':'Coldest for the time of year',`${side(a.x.t.dep)}, ${rankText('t',a.x.t.rank).replace(/^./,c=>c.toLowerCase())} years`,a.id,`h/${y}/${m+1}`);
-    }
-    const run=high(rows,x=>x.run?.days);
-    if(run)add('Longest run',`${run.v} days in a row ${run.x.run.sign>0?'above':'below'} normal`,run.id,'graphs');
-    const d=high(rows,x=>x.day&&Math.abs(x.day.v));
-    if(d)add('Biggest departure in a day',`${side(d.x.day.v)} on ${day(d.x.day.t)}`,d.id,page(d.x.day.t));
-    const wet=high(rows,x=>x.wet?.v);
-    if(wet?.v>=.25)add('Wettest day',`${fmt.p(wet.v)} on ${day(wet.x.wet.t)}`,wet.id,page(wet.x.wet.t));
-    const white=high(rows,x=>x.white?.v);
-    if(white?.v>=1)add('Snowiest day',`${fmt.snow(white.v)} on ${day(white.x.white.t)}`,white.id,page(white.x.white.t));
-    const cold=high(rows,x=>x.low&&-x.low.v);
-    if(cold)add('Lowest temperature',`${fmt.t(cold.x.low.v)} on ${day(cold.x.low.t)}`,cold.id,page(cold.x.low.t));
-    const recs=rows.flatMap(([id,x])=>(x.records||[]).map(r=>({id,...r}))).sort(biggest);
-    return {lead,facts:out,records:recs,stations:rows.length};
-  }
-  const kind=r=>r.k==='p'?'precipitation':r.k==='snow'?'snow':/coldest|lowest/i.test(r.head)?'cold':'warmth';
-  const listed=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
-  /** One week across the U.S. cities, kept to what the page and the feed show. `rows` are week() results by city. */
-  function gather(rows,start,end,years){
-    const all=Object.entries(rows),ranked=all.filter(([,x])=>x.t?.rank[2]>=years);
-    const runs=ranked.filter(([,x])=>x.run).map(([id,x])=>({id,...x.run})).sort((a,b)=>b.days-a.days||(a.id<b.id?-1:1));
+  // What leads a week: how to read it from one station's week, and which end counts.
+  const LEADS={warm:[x=>x.t?.dep>0&&{v:x.t.dep,rank:x.t.rank}],cool:[x=>x.t?.dep<0&&{v:x.t.dep,rank:x.t.rank},-1],
+    runUp:[x=>x.run?.sign>0&&{v:x.run.days,t:x.run.start}],runDown:[x=>x.run?.sign<0&&{v:x.run.days,t:x.run.start}],
+    up:[x=>x.up],down:[x=>x.down,-1],high:[x=>x.high],low:[x=>x.low,-1],
+    wet:[x=>x.rain>0&&{v:x.rain,rank:x.p?.rank}],rain:[x=>x.wet],white:[x=>x.white]};
+  const ahead=(k,a,b)=>!b||!!a&&(LEADS[k][1]||1)*(a.v-b.v)>=0?a:b;
+  /** One week at any set of stations, kept to what the page and the feed show. `rows` are week() results by station.
+   *  Leads and records need `years` comparable years, where that is given. */
+  function gather(rows,start,end,years=0){
+    const all=Object.entries(rows),use=all.filter(([,x])=>!years||x.t?.rank[2]>=years),ranked=use.filter(([,x])=>x.t),leads={};
+    for(const k in LEADS)for(const [id,x] of use){const v=LEADS[k][0](x);if(v)leads[k]=ahead(k,leads[k],{id,...v})}
     const records=all.flatMap(([id,x])=>(x.records||[]).filter(r=>r.years>=years).map(r=>({id,...r}))).sort(biggest);
-    // Only the cities that lead one of the facts are needed to say them.
-    const keep=new Set(facts({end,rows:Object.fromEntries(ranked)},null,US).facts.map(f=>f.id)),lead={};
-    for(const [id,x] of ranked)if(keep.has(id)){const {records,p,snow,...rest}=x;lead[id]=rest}
-    return {start,end,cities:ranked.length,up:ranked.filter(([,x])=>x.t.dep>0).length,top:topThree(ranked),rows:lead,runs:runs.slice(0,5),records};
+    return {start,end,ranked:ranked.length,up:ranked.filter(([,x])=>x.t.dep>0).length,top:topThree(ranked),leads,records};
   }
-  /** The words for such a week. */
-  function nation(w,fmt){
-    const n=w.records.length,kinds=['warmth','cold','precipitation','snow'].map(k=>[w.records.filter(r=>kind(r)===k).length,k]).filter(x=>x[0]);
-    const big=['ever','month'].map(s=>w.records.filter(r=>r.scope===s).length);
-    return {lead:w.cities?mostly(w.cities,w.up,w.top,'cities'):'',facts:facts(w,null,fmt).facts.filter(f=>f.label!=='Longest run'),
-      runs:w.runs.map(r=>({...r,text:`${r.days} days ${r.sign>0?'above':'below'} normal, since ${day(r.start)}`})),records:w.records,
-      count:n?`${plural(n,'record')} set or tied`:'No records set',
-      split:n?`${listed(kinds.map(([c,k])=>c+' for '+k))}. ${big[0]||big[1]?listed([big[0]&&big[0]+' for any time of year',big[1]&&big[1]+' for the month',n>big[0]+big[1]&&'the rest for the date'].filter(Boolean)):'All for the date'}.`:''};
+  /** Two sets of stations as one. No station may be in both. */
+  function join(a,b){
+    const leads={};
+    for(const k in LEADS){const x=ahead(k,a.leads[k],b.leads[k]);if(x)leads[k]=x}
+    return {start:a.start,end:a.end,ranked:a.ranked+b.ranked,up:a.up+b.up,top:a.top.map((n,i)=>n+b.top[i]),leads,records:[...a.records,...b.records].sort(biggest)};
   }
+  /** The archived stations and the U.S. cities as one list, each place once. `cities` is country/weeks.json, whose `pages`
+   *  names the archived station that stands for the same place as a city. `ids` keeps to those archived stations alone. */
+  function whole(data,i,cities,ids){
+    const w=data.weeks[i],both=!ids&&cities?.version===2&&cities.weeks.find(c=>c.start===w.start);
+    const twice=both?Object.values(cities.pages):[],rows=Object.entries(w.rows).filter(([id])=>ids?ids.includes(id):!twice.includes(id));
+    const own=gather(Object.fromEntries(rows),w.start,w.end);
+    return both?join(both,own):own;
+  }
+  const signed=(v,f)=>(v<0?'−':'+')+f(Math.abs(v));
+  /** The words for a week's leads, in warm and cold pairs and then rain and snow. */
+  function facts(w,fmt){
+    const [y,m]=parts(w.end),page=t=>{const [y,m,d]=parts(t);return `h/${y}/${m+1}/${d}`};
+    const LABELS=[['warm','Warmest for the time of year'],['cool','Coldest for the time of year'],['runUp','Longest run above normal'],['runDown','Longest run below normal'],
+      ['up','Day furthest above normal'],['down','Day furthest below normal'],['high','Highest temperature'],['low','Lowest temperature'],['wet','Wettest week'],['rain','Wettest day'],['white','Snowiest day']];
+    return LABELS.filter(([k])=>w.leads[k]).map(([k,label])=>{
+      const x=w.leads[k],run=/^run/.test(k),mean=k==='warm'||k==='cool'||k==='wet';
+      return {k,label,id:x.id,rank:x.rank,path:run?'graphs':mean?`h/${y}/${m+1}`:page(x.t),note:run?'since '+brief(x.t):mean?'':brief(x.t),
+        text:run?plural(x.v,'day'):k==='wet'||k==='rain'?fmt.p(x.v):k==='white'?fmt.snow(x.v):k==='high'||k==='low'?fmt.t(x.v):signed(x.v,fmt.diff)};
+    });
+  }
+  const summary=w=>w.ranked>1?mostly(w.ranked,w.up,w.top,'stations'):'';
+  const kind=r=>r.k==='p'?'precip':r.k==='snow'?'snow':/coldest|lowest/i.test(r.head)?'cold':'warm';
   const US={t:v=>Math.round(v)+'°F',diff:v=>v.toFixed(1)+'°F',p:v=>v.toFixed(2)+' in',snow:v=>(+v.toFixed(1))+' in'};
   const value=(r,fmt)=>r.k==='p'?fmt.p(r.v):r.k==='snow'?fmt.snow(r.v):fmt.t(r.v);
+  /** "2/125" for one of the five most extreme at the end it is on, else ''. */
+  const place5=(rank,dir)=>rank&&rank[0]<=5&&rank[1]===dir&&rank[3]<=4?rank[0]+'/'+rank[2]:'';
   /** RSS: one entry for each finished week, in °F and inches. `cities` is country/weeks.json, where there is one. */
   function feed(data,site,cities){
-    const x=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-    const name=id=>data.stations[id].name,year=t=>parts(t)[0];
-    const across=(week,link)=>{
-      const w=cities?.weeks.find(c=>c.start===week.start);if(!w?.cities)return '';
-      const f=nation(w,US),at=id=>`<a href="${x(site+'country/?show=7&city='+id)}">${x(cities.names[id])}</a>`;
-      return `<h3>Across U.S. cities</h3><p>${x(f.lead)}</p><ul>${f.facts.map(q=>`<li><b>${x(q.label)}:</b> ${at(q.id)}, ${x(q.text)}</li>`).join('')}</ul>`+
-        (f.runs.length?`<p><b>Longest runs</b></p><ul>${f.runs.map(r=>`<li>${at(r.id)}: ${x(r.text)}</li>`).join('')}</ul>`:'')+
-        `<p><b>${x(f.count)}</b>${f.split?'<br>'+x(f.split):''}</p>`+(f.records.length?`<ul>${f.records.slice(0,10).map(r=>`<li>${at(r.id)}, ${brief(r.t)}: ${x(r.head)}, ${value(r,US)}</li>`).join('')}</ul>${f.records.length>10?`<p><a href="${x(link)}#cities">See all ${f.records.length}</a></p>`:''}`:'');
-    };
-    const items=data.weeks.map(w=>{
-      const f=facts(w,null,US),link=site+'digest/?week='+iso(w.start),at=(id,path)=>`${site}#/${id}/1900-${year(w.end)}/${path}`;
-      const html=`<p>${x(f.lead)}</p><ul>${f.facts.map(q=>`<li><b>${x(q.label)}:</b> <a href="${x(at(q.id,q.path))}">${x(name(q.id))}</a>, ${x(q.text)}</li>`).join('')}</ul>`+
-        (f.records.length?`<p><b>${plural(f.records.length,'record')} set or tied</b></p><ul>${f.records.slice(0,10).map(r=>{const [y,m,d]=parts(r.t);return `<li><a href="${x(at(r.id,`h/${y}/${m+1}/${d}`))}">${x(name(r.id))}, ${brief(r.t)}</a>: ${x(r.head)}, ${value(r,US)}</li>`}).join('')}</ul>${f.records.length>10?`<p><a href="${x(link)}">See all ${f.records.length}</a></p>`:''}`:'<p>No records.</p>')+across(w,link);
-      return `<item><title>${x(`Week of ${day(w.start)}, ${year(w.start)}: ${plural(f.records.length,'record')}`)}</title><link>${x(link)}</link><guid isPermaLink="true">${x(link)}</guid><pubDate>${new Date((w.end+2)*864e5+43200000).toUTCString()}</pubDate><description>${x(html)}</description></item>`;
+    const x=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),year=t=>parts(t)[0];
+    const items=data.weeks.map((_,i)=>{
+      const w=whole(data,i,cities),link=site+'digest/?week='+iso(w.start),n=w.records.length;
+      const at=(id,path)=>{const own=data.stations[id]?id:cities.pages[id];return `<a href="${x(own?`${site}#/${own}/1900-${year(w.end)}/${path}`:site+'city/?city='+id)}">${x(data.stations[id]?.name||cities.names[id])}</a>`};
+      const html=`<p>${x(summary(w))}</p><ul>${facts(w,US).map(q=>`<li><b>${x(q.label)}:</b> ${at(q.id,q.path)}, ${x(q.text)}${q.note?(q.k[0]==='r'&&q.k!=='rain'?' ':' on ')+x(q.note):''}</li>`).join('')}</ul>`+
+        (n?`<p><b>${plural(n,'record')} set or tied</b></p><ul>${w.records.slice(0,10).map(r=>{const [y,m,d]=parts(r.t);return `<li>${at(r.id,`h/${y}/${m+1}/${d}`)}, ${brief(r.t)}: ${x(r.head)}, ${value(r,US)}</li>`}).join('')}</ul>${n>10?`<p><a href="${x(link)}#records">See all ${n}</a></p>`:''}`:'<p>No records.</p>');
+      return `<item><title>${x(`Week of ${day(w.start)}, ${year(w.start)}: ${plural(n,'record')}`)}</title><link>${x(link)}</link><guid isPermaLink="true">${x(link)}</guid><pubDate>${new Date((w.end+2)*864e5+43200000).toUTCString()}</pubDate><description>${x(html)}</description></item>`;
     });
     return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Station Climate: the week at the stations</title><link>${site}digest/</link><atom:link href="${site}data/digest.xml" rel="self" type="application/rss+xml"/><description>Records, runs and unusual weather at the archived stations and across U.S. cities, once a week.</description><language>en-us</language><lastBuildDate>${new Date(data.built).toUTCString()}</lastBuildDate>\n${items.join('\n')}\n</channel></rss>\n`;
   }
-  const api={build,week,gather,nation,lastWeek,facts,feed,rankText,value,day,brief,iso,parts,stretch,lastDay,typical,plan,own,STALE};
+  const api={build,week,gather,join,whole,summary,kind,signed,place5,lastWeek,facts,feed,rankText,value,day,brief,iso,parts,stretch,lastDay,typical,plan,own,STALE};
   if(node)module.exports=api;else window.Digest=api;
 })();
