@@ -87,7 +87,7 @@ Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against
 
 **National weekly digest**, built the same day. The weekly part of Unusual right now has a second half, "Across U.S. cities": the week's extremes, the longest runs and every record for the same week, from `data/country/weeks.json`. `refresh.py` runs `digest/feed.cjs` after the nightly steps to add it to `data/digest.xml`. Checked live the same day, page and feed.
 
-**City pages**, built 2026-12-29. `city/` has a page for each of 415 cities: ranks, the past twelve months, normals and records, with doubtful records marked. Choices and evidence are in [city/NOTES.md](city/NOTES.md). Next action: after the merge, check that `data/nightly.json` lists `city` as ok and that `city/?city=BOSthr` works on the live site.
+**City pages**, built 2026-12-29. `city/` has a page for each of 415 cities: ranks, the past twelve months, normals and records, with doubtful records marked. Choices and evidence are in [city/NOTES.md](city/NOTES.md). Checked live the same day. The home page search box finds them by name since then, below the first station (`city/search.js`).
 
 ## Decades compared (`then/`, called Then and now until 2026-12-28): ten-year averages at each station
 

@@ -843,6 +843,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./station-history.js?v=2"></script>
 <script src="./station-time-compare.js?v=1"></script>
 <script src="./snow/snow.js?v=2"></script>
+<script src="./city/search.js?v=1"></script>
 <script src="./checkup/notes.js?v=1"></script>
 </head>
 <body>
@@ -11028,6 +11029,7 @@ const UI = (() => {
     inp.placeholder = state.stationPalette ? 'City, state/province, airport, or station ID' : 'A station (city, name or ID), a page, a date, or a question';
     inp.setAttribute('aria-label',state.stationPalette?'Search stations':'Jump to a station, page or date');
     inp.value = ''; renderPalette(''); inp.focus();
+    if (!state.stationPalette) CitySearch.load().then(() => { if (!box.hidden && inp.value) renderPalette(inp.value); });
   }
   function closePalette() { const box = $('#palette'); if (box) box.hidden = true; }
   let palettePlaceJob = 0, palettePlaceTimer = null;
@@ -11037,17 +11039,19 @@ const UI = (() => {
     const paint=list=>{
       pane.innerHTML = list.length ? list.map((it, i) => (it.go ? `<li><a href="${C.esc(it.go)}" class="${i === 0 ? 'sel' : ''}"><span>${C.esc(it.t)}</span><small>${C.esc(it.sub)}</small></a></li>` : `<li class="pal-ans"><span>${C.esc(it.t)}</span><small>${C.esc(it.sub)}</small></li>`)).join('') : (state.meta ? '<li class="muted">Try a station, page name, date or weather question.</li>' : '<li class="muted">Try Durham, NH, an airport name or a station ID.</li>');
     };
-    if(!target){paint(paletteItems(q));return}
+    const cities=list=>state.stationPalette?list:CitySearch.add(list,q);
+    if(!target){paint(cities(paletteItems(q)));return}
     pane.innerHTML='<li class="muted">Finding the nearest stations…</li>';
     const still=()=>job===palettePlaceJob&&!$('#palette').hidden;
     palettePlaceTimer=setTimeout(async()=>{
       try{
         const p=await StationPlaceSearch.lookup(target,Data.getText);
         if(!still())return;
+        if(!p&&cities([]).length){paint(cities([]));return}
         if(!p){pane.innerHTML='<li class="muted">City not found in that state or province. Try another spelling or an airport ID.</li>';return}
-        paint(nearPlace(p).map(st=>({t:`${st.id}  ${st.name}, ${st.region}`,sub:placeDistance(st),go:state.stationPalette&&state.meta?
-          stationSwitchLink(st.id):openLink(st.id)})));
-      }catch(e){if(still())pane.innerHTML='<li class="muted">City lookup is unavailable. Search by airport name or station ID.</li>'}
+        paint(cities(nearPlace(p).map(st=>({t:`${st.id}  ${st.name}, ${st.region}`,sub:placeDistance(st),go:state.stationPalette&&state.meta?
+          stationSwitchLink(st.id):openLink(st.id)}))));
+      }catch(e){if(still()&&cities([]).length)paint(cities([]));else if(still())pane.innerHTML='<li class="muted">City lookup is unavailable. Search by airport name or station ID.</li>'}
     },325);
   }
   const snowPage = (id) => `snow/?station=${encodeURIComponent(id)}`;
