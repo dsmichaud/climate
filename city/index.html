@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>U.S. city records · Station Climate</title>
+<meta name="description" content="Normals, ranks and records for more than 400 U.S. cities, from their official daily records.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet"><link rel="stylesheet" href="../events/shell.css?v=2">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-variant-numeric:tabular-nums}main{max-width:960px;margin:0 auto;padding:18px 22px 50px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 20px}.top h1{margin-bottom:0}.sub{margin:4px 0 10px}#find{width:240px}
+section{border:1px solid var(--rule);padding:18px 20px;margin:0 0 18px}h2{font-size:22px;line-height:1.25;margin:0}
+select,input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);min-height:42px;max-width:100%}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;margin:0 0 8px}.lead{color:var(--ink);font-size:16px;margin:0 0 8px;max-width:70ch}
+table{width:100%;border-collapse:collapse;font-size:15px}th{font-size:13px;font-weight:400;color:var(--muted);text-align:left;vertical-align:bottom}th,td{padding:7px 8px 7px 0}td{border-top:1px solid var(--soft);vertical-align:top}tr>:last-child{padding-right:0}tbody th{border-top:1px solid var(--soft);font-size:14px;vertical-align:top}
+td small{display:block;font-size:12.5px;color:var(--muted)}td b{display:block}.num :is(td,thead th){text-align:right}.num thead th:first-child{text-align:left}.num tr.all>*{border-top:1px solid var(--ink);font-weight:600;color:var(--ink)}
+#ranks table{table-layout:fixed}#ranks th:first-child{width:20%}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:0 0 6px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}.key i.dot{border-radius:50%;width:8px;height:8px;vertical-align:1px}
+svg{display:block;width:100%;touch-action:pan-y;cursor:pointer}svg text{font:12px var(--ui);fill:var(--muted)}svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.dates{display:flex;gap:8px}#on{margin-top:14px}#on h3,#on .lead{margin:0 0 6px}h3{font-size:17px}
+#best b{white-space:nowrap}.doubt{color:#8a4b00}.foot{font-size:14px;margin:10px 0 0}
+details>summary{cursor:pointer;color:var(--blue);padding:10px 0}details p{font-size:14px;margin:0 0 8px;max-width:78ch}
+@media(max-width:600px){main{padding:12px 12px 40px}h2{font-size:20px}#find{width:100%}td,.lead{font-size:14.5px}td small{font-size:12px}#ranks th:first-child{width:19%}#ranks tbody th{font-size:12.5px}}
+</style><link rel="stylesheet" href="../site.css?v=1"></head>
+<body><main>
+<div class="top"><h1 id="name">U.S. city records</h1><input id="find" list="names" placeholder="Find a city" aria-label="Find a city" autocomplete="off"><datalist id="names"></datalist></div>
+<p class="sub" id="sub"></p><p id="wait" role="status">Loading…</p>
+<section id="ranks" hidden><div class="head"><h2>Where it stands</h2><a id="map" href="../country/">See it on the map</a></div><div id="standing"></div></section>
+<section id="year" hidden><h2>The past twelve months</h2><p class="lead" id="broke"></p><div class="key" id="key"></div><div id="chart"></div>
+<div id="on"><div class="head"><h3 id="day" aria-live="polite"></h3><div class="dates"><select id="m" aria-label="Month"></select><select id="d" aria-label="Day"></select></div></div><p class="lead" id="seen"></p><table id="date"></table></div></section>
+<section id="normals" hidden><h2>Normals by month</h2><table class="num" id="months"></table><p class="foot" id="basis"></p></section>
+<section id="records" hidden><div class="head"><h2>Records</h2><select id="when" aria-label="Records for"></select></div><table id="best"></table></section>
+<details id="how" hidden><summary>How this is counted</summary><p>The records are the official ones for each city, from <a href="https://www.rcc-acis.org/">NOAA’s regional climate centers</a>. They join the sites where the city’s weather has been measured, so part of a long-term change can come from a move. The newest reports are preliminary. The page is updated each night.</p>
+<p>Normals are NOAA’s official averages for 1991–2020. Where it stands uses the plain average of the same dates in those years, so the two can differ by a few tenths.</p>
+<p>When a record was reached more than once, the latest date or year comes first. A month counts if no more than 3 days are missing, and a year if no more than 10 are. The driest months need every day, and the driest years all but 3. Winters run from July through June.</p>
+<p>A high or low is marked as doubtful when it beats the next record by 6°F or more and none of the nearest cities came close that day. It is still NOAA’s official record. Rain and snow are not checked this way.</p></details>
+</main>
+<script src="../city-names.js?v=1"></script><script src="../events/shell.js?v=2"></script>
+<script src="../history-ranks.js?v=6"></script><script src="../unusual.js?v=4"></script><script src="../digest.js?v=3"></script><script src="app.js?v=1"></script>
+</body></html>

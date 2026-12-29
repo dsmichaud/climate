@@ -78,7 +78,7 @@
    rows.push(`<dt>${label}</dt><dd><b>${esc(D.rankText(k,x.rank))}</b>${now}<small>${best?best+'. ':''}Record since ${x.first}</small></dd>`);
   }
   const page=data.pages[c.sid],dates=S.win==='year'&&whole&&end===w.end?String(yr[0]):`${D.brief(start)} to ${D.brief(end)}`;
-  $('card').innerHTML=`<h2>${esc(c.name)}</h2><p>${dates}</p><dl>${rows.join('')}</dl>${page?`<p><a href="../#/${page}/1900-${new Date().getFullYear()}/graphs">Open the station pages</a></p>`:''}`;
+  $('card').innerHTML=`<h2>${esc(c.name)}</h2><p>${dates}</p><dl>${rows.join('')}</dl><p><a href="../city/?city=${c.sid}">Normals and records</a></p>${page?`<p><a href="../#/${page}/1900-${new Date().getFullYear()}/graphs">Open the station pages</a></p>`:''}`;
  }
  function list(){
   const [a,b]=WORDS[S.by],cap=s=>s[0].toUpperCase()+s.slice(1),k=S.by,down=S.low??ends(-1)>ends(1);

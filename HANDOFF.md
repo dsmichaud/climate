@@ -62,7 +62,10 @@ Built 2026-12-29 (the user approved the roadmap's suggested next steps). `node t
 - Worcester is ready. Bangor needs the airport's summary in place of NOAA for March 1995 to June 1999. Mount Washington needs its own wind and visibility limits in `quality.js`, or 564 real hours above 100 mph are hidden.
 - Next action: false temperatures it found on the site now at Sanford (July to September 1999), Dover (January 2012) and Lebanon (January 2011, February 2026) need blanking.
 
-## Snow for Portsmouth
+## Snow for Portsmouth and five more airports
+
+Extended 2026-12-29 to Rochester, Sanford, Plymouth, Beverly and Lebanon ("Snow for five more stations" on the roadmap, approved by the user). Same rules, plus a station picker, an average for each observer, ranks only with ten or more full winters, and winters left out when a third or more could be missing. Which observers, why, and what was rejected: [snow/README.md](snow/README.md). Next: after the merge, check that `data/nightly.json` lists `snow` with `ok: true` and that all six pages load.
+
 
 Built 2026-12-28. Pease measured snowfall only through 1970, so `snow/` adds Portsmouth's winters from 1954 to now, each from one named observer: Pease, a Portsmouth volunteer, Greenland, and North Hampton for 2014–15. It has a page (`snow/`), a nightly step and lines on Pease's history, month, day and climate pages. Rules, evidence and next action are in [snow/README.md](snow/README.md).
 
@@ -82,7 +85,9 @@ Built 2026-12-28, ahead of the station check-up, snow for Portsmouth and the who
 
 Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the second half of Unusual right now. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Checked live the same day: the first build ranked 388 cities in 454 seconds, and the page works at phone and desktop size. The home page and search box link to it.
 
-**National weekly digest**, built the same day. The weekly part of Unusual right now has a second half, "Across U.S. cities": the week's extremes, the longest runs and every record for the same week, from `data/country/weeks.json`. `refresh.py` runs `digest/feed.cjs` after the nightly steps to add it to `data/digest.xml`. Next action: after the merge, check that the build log says "Feed with U.S. cities in 8 weeks" and that the page and feed show the section.
+**National weekly digest**, built the same day. The weekly part of Unusual right now has a second half, "Across U.S. cities": the week's extremes, the longest runs and every record for the same week, from `data/country/weeks.json`. `refresh.py` runs `digest/feed.cjs` after the nightly steps to add it to `data/digest.xml`. Checked live the same day, page and feed.
+
+**City pages**, built 2026-12-29. `city/` has a page for each of 415 cities: ranks, the past twelve months, normals and records, with doubtful records marked. Choices and evidence are in [city/NOTES.md](city/NOTES.md). Next action: after the merge, check that `data/nightly.json` lists `city` as ok and that `city/?city=BOSthr` works on the live site.
 
 ## Decades compared (`then/`, called Then and now until 2026-12-28): ten-year averages at each station
 
