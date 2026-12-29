@@ -13,7 +13,8 @@ for(const [query,value] of [['warmest December at 7 am',60],['highest December d
 }
 assert.ok(Number.isNaN(g.T[31]));
 let now=Date.parse('2026-12-15T19:00:00Z'), sequence=0, calls=0;
-const ctx={Date:class extends Date {static now(){return now;}},URLSearchParams,getJSON:async()=>{
+require('../station-weather.js');
+const ctx={StationWeather:globalThis.StationWeather,Date:class extends Date {static now(){return now;}},URLSearchParams,getJSON:async()=>{
  calls++; if(sequence===1)throw Error('offline');
  return {features:[{properties:{timestamp:'2026-12-15T18:55:00Z',temperature:{value:17},dewpoint:{value:sequence===0?16:null}}}]};
 }};

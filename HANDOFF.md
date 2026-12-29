@@ -12,6 +12,18 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Today's page, day pages and live wind
+
+Built 2026-12-28 at Dan's request.
+
+- **Missing sustained wind.** NWS can send a gust with the sustained wind left blank. `StationWeather.rawWind` reads the wind group and the peak-wind remark from the report text, and IEM's row for the same minute fills what is left. It is used for current conditions, the Now timeline and today's page. The blank was reproduced with a stand-in NWS feed, because api.weather.gov could not be reached from the development session.
+- **Peak gust so far.** Now counted the peak-wind remark, and today's page listed only each report's own gust. At Pease on 2026-12-28 the 5:55 PM report had a gust of 36 kt and a peak of 40. Both pages now read `Data.fetchToday`, one merged list, and the report table shows a peak that beats the report's gust.
+- **Today is an ordinary day page**: same links, graphs and tables, filled in from live reports. Only a record already reached is shown (warm high, cold low, wet total), because a cool high or a mild low so far proves nothing. A period that ends before this year still gets a short page.
+- **Day pages.** The hourly table and all reports sit in one closed section under the day's numbers. "Did this date set a record?" is at the foot, and only on days whose own numbers are reported there as a broken record, with a link from that statement. Ties do not count. An address with `check=` still opens it.
+- Regional extremes sits under Today so far on Now.
+- Tests: `tests/test-today-wind.cjs`, all Node tests, and browser checks at phone and desktop size.
+- Next action: after the merge, check Now and today's page for Portsmouth on the live site.
+
 ## Quiet loading for saved and archived stations
 
 Built 2026-12-28 at the user's request: stations in the archive or already saved in the browser open and refresh without the loading banner, and the page speaks up only when loading fails. A station being loaded for the first time keeps the banner and the older-years note.

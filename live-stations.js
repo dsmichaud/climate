@@ -206,6 +206,20 @@
   function latest(rows,now=Date.now(),age=rows?.[0]?.synop?7*H:3*H){ // SYNOP stations report every 3 or 6 hours
     return (rows||[]).filter(r=>r.at<=now&&r.at>=now-age&&([r.temp,r.dew,r.wind,r.visibility,r.slp,r.skyCode].some(Number.isFinite)||r.weather)).at(-1)||null;
   }
+  /** One list from several sources, oldest first. A later list wins where both have a value, and gaps are filled from the report text. */
+  function merge(...lists){
+    const by=new Map(),has=v=>v!=null&&v!==''&&!(typeof v==='number'&&!Number.isFinite(v));
+    for(const list of lists)for(const r of list){
+      const row={...r,temp:r.temp??r.value,dew:r.dew??r.td,direction:r.direction??r.dir,raw:r.raw||r.metar};
+      by.set(r.at,{...by.get(r.at),...Object.fromEntries(Object.entries(row).filter(([,v])=>has(v)))});
+    }
+    return [...by.values()].sort((a,b)=>a.at-b.at).map(r=>{
+      const said=root.StationWeather?.rawWind(r.raw,r.at)||{},pick=(k,j=k)=>Number.isFinite(r[k])?r[k]:said[j]??NaN;
+      const dated=Number.isFinite(r.peak)&&Number.isFinite(r.peakTime);
+      return {...r,wind:pick('wind'),gust:pick('gust'),direction:said.variable?NaN:pick('direction','dir'),
+        peak:dated?r.peak:said.peak??NaN,peakTime:dated?r.peakTime:said.peakTime??NaN};
+    });
+  }
   function daily(rows,midnight,now=Date.now()){
     const inDay=(rows||[]).filter(r=>r.at>=midnight&&r.at<=now),temps=inDay.map(r=>r.temp).filter(Number.isFinite);
     const gusts=inDay.flatMap(r=>[r.gust,...(r.peakTime>=midnight&&r.peakTime<=r.at?[r.peak]:[])]).filter(Number.isFinite);
@@ -220,5 +234,5 @@
       gust:gusts.length?Math.max(...gusts):NaN,precip:bins.size?sum:NaN,trace:present.some(r=>r.trace),
       precipComplete:midnight%H===0&&elapsed>0&&bins.size===elapsed,covered:bins.size,elapsed,at:inDay.at(-1)?.at};
   }
-  root.StationLive={rawF,decode,decodeCurrent,reports,history,currents,latest,daily,atFrame,radarFloor,radarUrl,frameInterval};
+  root.StationLive={rawF,decode,decodeCurrent,reports,history,currents,latest,merge,daily,atFrame,radarFloor,radarUrl,frameInterval};
 })(globalThis);

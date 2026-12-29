@@ -20,10 +20,27 @@
     const match=String(raw||'').split(/\bRMK\b/)[1]?.match(/(?:^|\s)5([0-8])(\d{3})(?=\s|$)/);
     return match?{code:+match[1],change:(+match[1]>=5?-1:1)*+match[2]/10}:null;
   }
+  /** The wind group and peak-wind remark of a report, in mph. `at` is the report's time, which dates the peak. */
+  function rawWind(raw,at=NaN){
+    const KT=1.150779448,none={dir:NaN,wind:NaN,gust:NaN,variable:false,peak:NaN,peakTime:NaN};
+    const m=main(raw).match(/(?:^|\s)(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)(?=\s|$)/);
+    const unit=m?.[4]==='MPS'?1.94384449*KT:KT,variable=m?.[1]==='VRB';
+    const pk=String(raw||'').split(/\bRMK\b/)[1]?.match(/\bPK WND \d{3}(\d{2,3})\/(\d{2})?(\d{2})(?=\s|$)/);
+    let peakTime=NaN;
+    if(pk&&Number.isFinite(at)){
+      const t=new Date(at);
+      t.setUTCSeconds(0,0);t.setUTCMinutes(+pk[3]);
+      if(pk[2])t.setUTCHours(+pk[2]);
+      peakTime=t.getTime();
+      if(peakTime>at)peakTime-=pk[2]?864e5:36e5;
+    }
+    return {...none,...(m?{dir:variable?NaN:+m[1],wind:+m[2]*unit,gust:m[3]?+m[3]*unit:NaN,variable}:{}),
+      ...(pk?{peak:+pk[1]*KT,peakTime}:{})};
+  }
   function fromIem(row){
     let layers=rawSky(row.metar);
     if(!layers.length)layers=[1,2,3,4].flatMap(i=>Object.hasOwn(labels,row['skyc'+i])?[{code:row['skyc'+i],feet:num(row['skyl'+i])}]:[]);
-    return {temp:num(row.tmpf),dew:num(row.dwpf),wind:num(row.sknt)*1.150779448,gust:num(row.gust)*1.150779448,
+    return {temp:num(row.tmpf),dew:num(row.dwpf),wind:num(row.sknt)*1.150779448,gust:num(row.gust)*1.150779448,peak:num(row.peak_wind_gust)*1.150779448,peakTime:Date.parse((row.peak_wind_time||'').replace(' ','T')+'Z'),
       direction:num(row.drct),visibility:num(row.vsby),precip:row.p01i==='T'?0:num(row.p01i),trace:row.p01i==='T',
       sky:skyText(layers),skyCode:layers.length?Math.max(...layers.map(l=>skyCode[l.code])):null,
       weather:rawWeather(row.metar)||(row.wxcodes==='M'?'':row.wxcodes||''),slp:num(row.mslp),tendency:pressureTendency(row.metar)};
@@ -36,5 +53,5 @@
     const weather=rawWeather(raw);
     return [weather||desc,skyText(layers)].filter(Boolean).join(' · ')||'Unavailable';
   }
-  root.StationWeather={rawSky,skyText,rawWeather,pressureTendency,fromIem,describe};
+  root.StationWeather={rawSky,skyText,rawWeather,pressureTendency,rawWind,fromIem,describe};
 })(globalThis);
