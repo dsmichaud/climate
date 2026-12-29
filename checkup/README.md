@@ -60,7 +60,7 @@ What it checks (`entry.cjs`):
 
 A summit has no airport near its height. It is compared with airports far below, where only a large fault shows.
 
-**Tried on the 19 stations here, 2026-12-29.** Six came out Ready: Pease, Burlington, Denver, Concord, Whitefield and Beverly. It found Sanford's false rain of 2002 and 2004, known already, and false temperatures that were not known at Dover (January 2012), Lebanon (January and February 2011, February 2026) and Sanford (August and September 1999). Dover's and Lebanon's are blanked now. The days are in [quality.md](../quality.md#readings-found-false).
+**Tried on the 19 stations here, 2026-12-29.** Six came out Ready: Pease, Burlington, Denver, Concord, Whitefield and Beverly. It found Sanford's false rain of 2002 and 2004, known already, and false temperatures that were not known at Dover (January 2012), Lebanon (January and February 2011, February 2026) and Sanford (August and September 1999). All are blanked now. The days are in [quality.md](../quality.md#readings-found-false).
 
 A stretch's dates are those of the two-week windows, so they run wider than the fault. Dover's was listed as January 12 to 30 and only January 19 to 22 was false. Read the hourly reports, with sky, wind and dew point, before blanking anything: a cold hollow such as Sanford's is often 5 to 11°F below its neighbors on a clear, calm night.
 

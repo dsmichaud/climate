@@ -65,6 +65,8 @@ const assert=require('node:assert/strict'),{qcGrid,createGrid,finalize,dayIndex,
     assert.equal(!g.directDaily[d],bad);assert.equal(row.prcp,.05);assert.ok(g.Td[i*24+12]===10&&g.P[i*24+12]>0)}
   assert.equal(flags.filter(f=>f.v==='temperature').length,1,'one line for the stretch');
   for(const [d,bad] of [['2011-01-25',0],['2011-01-28',1],['2011-02-04',1],['2011-02-05',0],['2026-02-13',1],['2026-02-28',0]])assert.equal(falseTemperature('KLEB',d),!!bad,d);
+  for(const [d,bad] of [['1999-08-01',0],['1999-08-02',1],['1999-09-13',1],['1999-09-14',0],['1999-09-19',0]])assert.equal(falseTemperature('KSFM',d),!!bad,d);
+  assert.ok(!falseRain('KSFM','1999-08-10'));
   assert.ok(!falseTemperature('KBOS','2013-02-09')&&!falseTemperature('KSFM','2001-01-01'),'one false reading is not a false day');
   const F=require('../false-days.cjs');
   assert.deepEqual(F.blankRows('KDAW',[['2012-01-18','43','19','T','0'],['2012-01-19','47','6','0.05','0']]),[['2012-01-18','43','19','T','0'],['2012-01-19','M','M','0.05','0']]);
