@@ -56,6 +56,10 @@ const info=id=>({name:id+' & Co, NH'});
   fs.mkdirSync(path.join(dir,'country'));fs.writeFileSync(path.join(dir,'country/weeks.json'),JSON.stringify(cities));
   assert.equal(write(dir),1);assert.match(fs.readFileSync(path.join(dir,'digest.xml'),'utf8'),/Across U\.S\. cities/);fs.rmSync(dir,{recursive:true});
   const html=read('digest/index.html');for(const [,id] of read('digest/app.js').matchAll(/\$\('([a-z]+)'\)/gi))assert.ok(html.includes(`id="${id}"`),id);
+  { // jump links at the top point at sections that exist
+    const app=read('digest/app.js'),links=app.match(/items=\[(.*)\];/)[1];
+    for(const id of ['week','records','cities','runs','city-records'])assert.ok(html.includes(`id="${id}"`)&&links.includes(`['${id}',`),id);
+  }
   assert.match(read('refresh.py'),/'digest', 'feed\.cjs'/);
 }
 { // early January still ranks the year that just ended

@@ -56,7 +56,7 @@
   $('wh').textContent='Week of '+D.day(w.start)+(solo?' in '+data.stations[favs[0]].name.replace(/, ..$/,''):'');
   $('weekLead').textContent=f.lead||'No complete week at these stations.';
   $('facts').innerHTML=f.facts.map(x=>`<div><dt>${x.label}</dt><dd>${solo?to(x.id,x.path,x.text[0].toUpperCase()+x.text.slice(1)):to(x.id,x.path,name(x.id))+', '+x.text}</dd></div>`).join('');
-  $('rh').textContent=f.records.length?`${f.records.length} record${f.records.length===1?'':'s'} set or tied`:'No records set';
+  $('records').textContent=f.records.length?`${f.records.length} record${f.records.length===1?'':'s'} set or tied`:'No records set';
   const row=r=>{const [a,m,d]=D.parts(r.t);return `<tr><td>${to(r.id,`h/${a}/${m+1}/${d}`,D.brief(r.t))}</td><td>${solo?esc(r.head):name(r.id)}<small>${solo?'':esc(r.head.replace(/ on record$/,''))+', '}${r.years} years on file</small></td><td>${D.value(r,fmt)}</td></tr>`};
   $('recs').innerHTML=f.records.slice(0,8).map(row).join('');
   more($('more'),f.records.slice(8).map(row),'');
@@ -72,24 +72,29 @@
   const f=D.nation(w,fmt),city=id=>`<a href="../country/?show=7&city=${id}">${esc(nation.names[id])}</a>`;
   $('cw').textContent=`${D.brief(w.start)} to ${D.brief(w.end)}`;$('cLead').textContent=f.lead;
   $('cFacts').innerHTML=f.facts.map(x=>`<div><dt>${x.label}</dt><dd>${city(x.id)}, ${x.text}</dd></div>`).join('');
-  $('cuh').hidden=!f.runs.length;$('cRuns').innerHTML=f.runs.map(r=>`<div><dt>${city(r.id)}</dt><dd>${r.text}</dd></div>`).join('');
-  $('ch').textContent=f.count;$('cSplit').textContent=f.split;
+  $('runs').hidden=!f.runs.length;$('cRuns').innerHTML=f.runs.map(r=>`<div><dt>${city(r.id)}</dt><dd>${r.text}</dd></div>`).join('');
+  $('city-records').textContent=f.count;$('cSplit').textContent=f.split;
   const row=r=>`<tr><td>${D.brief(r.t)}</td><td>${city(r.id)}<small>${esc(r.head.replace(/ on record$/,''))}, ${r.years} years on file</small></td><td>${D.value(r,fmt)}</td></tr>`;
   const place=r=>{const [,name,state]=nation.names[r.id].match(/^(.*), (..)$/);return state+name};
   $('cRecs').innerHTML=f.records.slice(0,8).map(row).join('');
   more($('cMore'),f.records.slice(8).sort((a,b)=>place(a)<place(b)?-1:place(a)>place(b)?1:a.t-b.t).map(row),', by state');
  }
+ // Links to everything below the ranking, named as the sections are.
+ function jumps(){
+  const on=!$('cities').hidden,items=[['week',$('wh').textContent],['records','Station records'],...(on?[['cities','Across U.S. cities'],...($('runs').hidden?[]:[['runs','Longest runs']]),['city-records','City records']]:[])];
+  $('jumps').innerHTML=items.map(([id,text])=>`<a href="#${id}">${esc(text)}</a>`).join('');$('jumps').hidden=false;
+ }
  function draw(){
   if(favs.length){$('who').hidden=false;$('who').className='picks';seg($('who').firstElementChild||$('who').appendChild(Object.assign(document.createElement('div'),{className:'seg'})),[['all','All stations'],['mine','My stations']],S.mine?'mine':'all',k=>S.mine=k==='mine')}
   seg($('win'),[['d7','7 days'],['d30','30 days'],['year',whole?String(yr[0]):yr[0]+' so far']],S.win,k=>S.win=k);
   seg($('by'),[['t','Temperature'],['p','Precipitation'],['snow','Snow']],S.by,k=>S.by=k);
-  ranks();week();cities();
+  ranks();week();cities();jumps();
   const p=new URLSearchParams();if(S.win!=='d30')p.set('show',S.win==='d7'?7:'year');if(S.by!=='t')p.set('by',S.by);if(S.mine)p.set('mine',1);if(S.week||q.get('week'))p.set('week',D.iso(data.weeks[S.week].start));
   history.replaceState(null,'',location.pathname+(p.size?'?'+p:''))
  }
  $('weeks').innerHTML=data.weeks.map((w,i)=>`<option value="${i}">${D.brief(w.start)} to ${D.brief(w.end)}, ${D.parts(w.end)[0]}</option>`).join('');
  $('weeks').value=S.week;$('weeks').onchange=e=>{S.week=+e.target.value;draw()};
- const jump=location.hash==='#cities';
+ const jump=['week','records','cities','runs','city-records'].find(id=>location.hash==='#'+id);
  draw();
- if(jump&&!$('cities').hidden)$('cities').scrollIntoView()
+ if(jump&&$(jump).offsetParent)$(jump).scrollIntoView({behavior:'instant'})
 })();
