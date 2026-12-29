@@ -148,6 +148,7 @@
      The evidence is in quality.md. */
   const ALWAYS = '9999-12-31', OFFSET = 'the station sends a false sea-level pressure';
   const SILENT = 'the gauge sent nothing, which had been read as no rain', CLOGGED = 'the gauge read zero, or close to it, through rain and snow';
+  const WANDERS = 'the thermometer jumped by 10 to 25 degrees from hour to hour while the dew point held steady and no airport nearby agreed';
   const FALSE = {
     KBOS: [['2013-02-09', '2013-02-09', ['G', 'PK'], [97, 98.5]]], // 85 kt for one minute between 33 and 39; NOAA's final peak that day is 60 kt
     NZSP: [['1992-08-03', '1992-08-04', ['T'], [-125, -124]]], // -87°C between -73 and -68; the same report gives a low of -74.3°C
@@ -168,11 +169,16 @@
       ['2006-10-25', '2006-10-25', ['P'], , 'dry at every station nearby'],
       ['2017-03-27', '2017-04-09', ['P'], , 'the gauge read far too much, often under a clear sky'],
       ['2018-11-09', '2019-09-22', ['P'], , CLOGGED], ['2019-11-05', '2020-02-24', ['P'], , CLOGGED], ['2024-03-23', '2024-09-28', ['P'], , CLOGGED]],
+    KDAW: [['2012-01-19', '2012-01-22', ['T'], , WANDERS]], // 42 at noon with 24 at Pease, 11 miles away
+    KLEB: [['2011-01-26', '2011-01-28', ['T'], , WANDERS], ['2011-02-04', '2011-02-04', ['T'], , WANDERS], ['2011-02-06', '2011-02-07', ['T'], , WANDERS], // 60 and 59 with 26 to 34 around it
+      ['2026-02-11', '2026-02-13', ['T'], , WANDERS]], // 60 with 28 to 36 around it
     KPWM: [['1995-03-14', '1995-10-26', ['P'], , SILENT]],
     KMHT: [['1997-01-01', '1997-11-14', ['P'], , SILENT]],
   };
   /** Whether a day's rain at a station is known to be false. Daily totals summed from hourly reports need this too. */
   const falseRain = (id, day) => (FALSE[id] || []).some(([from, to, fields]) => fields.includes('P') && day >= from && day <= to);
+  /** Whether a day's temperatures at a station are known to be false. Its high and low, from any source, came from the same thermometer. */
+  const falseTemperature = (id, day) => (FALSE[id] || []).some(([from, to, fields, test]) => fields.includes('T') && !test && day >= from && day <= to);
   /** Stations sending a false sea-level pressure now. Leaderboards have no altimeter setting to check it by. */
   const falsePressure = (id) => (FALSE[id] || []).some(([, to, fields]) => to === ALWAYS && fields.includes('SLP'));
 
@@ -195,6 +201,14 @@
         }
       }
       if (count) flag('hour', first, NAMES[fields[0]], sample, `${count.toLocaleString('en-US')} hourly values from here ${to < '9999' ? 'to ' + to : 'on'}: ${reason}`);
+    }
+    // The day's high and low came from the same thermometer, whoever published them.
+    if ((FALSE[g.icao] || []).some(([, , fields, test]) => fields.includes('T') && !test)) for (let d = 0; d < g.nDays; d++) {
+      const day = `${g.dayY[d]}-${String(g.dayM[d] + 1).padStart(2, '0')}-${String(g.dayD[d]).padStart(2, '0')}`;
+      if (!falseTemperature(g.icao, day)) continue;
+      const row = g.officialDaily?.get(day); if (row) row.tmax = row.tmin = NaN;
+      if (g.directDaily) delete g.directDaily[day];
+      for (const k of ['tmax', 'tmin']) if (g.iemDaily?.[k]) g.iemDaily[k][d] = NaN;
     }
     // Alaska has truly had 924.8 mb (Shemya, 2020) and 1078.4 mb (Northway, 1989). Elsewhere in the archive such values were all errors.
     const [slpLow, slpHigh] = /^P[AFOP]/.test(g.icao || '') ? [920, 1085] : [925, 1070];
@@ -295,5 +309,5 @@
     return flags;
   }
 
-  return { createGrid, dayIndex, doyOf, sky, wxClass, num, numT, ingestIEM, finalize, qcGrid, falseRain, falsePressure };
+  return { createGrid, dayIndex, doyOf, sky, wxClass, num, numT, ingestIEM, finalize, qcGrid, falseRain, falseTemperature, falsePressure };
 });

@@ -60,7 +60,7 @@ Built 2026-12-28, roadmap item 2. `checkup/` compares each archived station's hi
 Built 2026-12-29 (the user approved the roadmap's suggested next steps). `node tools/entry-check.cjs WORK ID` runs the check-up over a station's whole history before it joins and writes `checkup/entries/ID.md`. A test requires that page for every station after the first 19. Method and evidence: [checkup/README.md](checkup/README.md).
 
 - Worcester is ready. Bangor needs the airport's summary in place of NOAA for March 1995 to June 1999. Mount Washington needs its own wind and visibility limits in `quality.js`, or 564 real hours above 100 mph are hidden.
-- Next action: false temperatures it found on the site now at Sanford (July to September 1999), Dover (January 2012) and Lebanon (January 2011, February 2026) need blanking.
+- It also found false temperatures on the site. Dover's (January 2012) and Lebanon's (2011 and 2026) are blanked: `FALSE` in `quality.js` for the hours, and `false-days.cjs` for the day's high and low in the published files and official series. Next action: Sanford, August 2 to September 13, 1999, waits for the user, who knows it as a cold spot. Evidence in [quality.md](quality.md).
 
 ## Snow for Portsmouth and five more airports
 

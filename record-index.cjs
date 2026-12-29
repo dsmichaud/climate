@@ -4,6 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),z=require('node:zlib');
 const {reference,acisSeries,csvRows,summarize,selectedRows,selectSources,number,parts,join}=require('./climate-check.js');
 const {Records}=require('./nightly/records.cjs');
+const {blankRows}=require('./false-days.cjs');
 const {screen,blankRain}=require('./rain-screen.cjs'),temperatures=require('./temperature-screen.cjs');
 
 // NOAA fills gaps with the highest and lowest hourly reading (flag H) of a UTC day, so a cold evening lands on the next
@@ -46,7 +47,7 @@ async function build(folder,cache,request=fetch,store=path.join(cache,'daily-rec
       try{
         const all=parts(sid).map(s=>records.read(s));
         if(!all.every(Boolean))throw Error('No ACIS history');
-        const each=all.map(x=>x.rows.map(r=>r.slice(0,5))),one=each.length===1;
+        const each=all.map(x=>blankRows(id,x.rows.map(r=>r.slice(0,5)))),one=each.length===1;
         const data=one?each[0]:join(sid,each),source=acisSeries(id,sid,{meta:{sids:one?all[0].sids:[sid]},data},until);
         book.sources[source.code]=source;
         rows[source.code]=selectedRows(data,sid);
