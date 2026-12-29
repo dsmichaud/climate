@@ -25,6 +25,13 @@ const map=JSON.parse(fs.readFileSync(path.join(root,'country/map.json')));
   assert.equal(c.spans[11][0][1],2002,'the unfinished December and year are left out');assert.ok(c.spans[12][2][1]<2003);
   assert.equal(c.recent.hi.length,365);assert.equal(c.recent.from+364,end);
 }
+{ // the search box
+  require('../station-place-search.js');require('../city/search.js');const S=globalThis.CitySearch,names=q=>S.find(q).map(x=>x.t);S.set(map.cities);
+  assert.deepEqual(names('chicago'),['Chicago, IL']);assert.deepEqual(names('Portland, Maine'),['Portland, ME']);assert.deepEqual(names('portland me'),['Portland, ME']);
+  assert.deepEqual(names('st louis'),['St. Louis, MO']);assert.equal(names('new york').length,3);assert.deepEqual([names('bo'),names('woodruff')],[[],[]]);
+  assert.deepEqual(S.add([{t:'KORD'},{t:'KMDW'}],'chicago').map(x=>x.t),['KORD','Chicago, IL','KMDW']);assert.equal(S.find('chicago')[0].go,'city/?city=ORDthr');
+  assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/city\/search\.js\?v=1/);assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),/city\/search\.js\?v=1/);
+}
 (async()=>{
   const now=Date.parse('2026-12-28T14:00:00Z'),through=date(2026,11,27),flat={months:[0,0,0,0].map(()=>Array(12).fill(1)),days:[Array(366).fill(50),Array(366).fill(30)]};
   const rows=(edit={},last=through)=>{const out=[];for(let t=date(2000,0,1);t<=last;t++)out.push([D.iso(t),...(edit[D.iso(t)]||['50','30']),'0.00','M','M']);return out};
