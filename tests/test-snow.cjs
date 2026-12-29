@@ -45,9 +45,11 @@ const made=(edit)=>S.build('KPSM',store(edit)),at=(d,end)=>d.winters.find(w=>w.e
   assert.equal(at(d,2014).source,'greenland');assert.equal(at(d,2014).of,52,'ranks leave the missing winter out');
 }
 { // a gap when the neighbors had real snow leaves a winter unranked if no one else measured it
-  const snowy=(x,r)=>x==='1974-04-09'?row(x,'6.0'):null;
+  const snowy=(x,r)=>x==='1974-04-09'?row(x,'1.5'):null;
   const d=made({[G]:x=>x.startsWith('1974-04')?blank(x):null,KCON:snowy,KPWM:snowy}),w=at(d,1974);
-  assert.deepEqual([w.source,w.whole,w.rank,w.total,w.lost],['greenland',false,undefined,4,6]);
+  assert.deepEqual([w.source,w.whole,w.rank,w.total,w.lost],['greenland',false,undefined,4,1.5]);
+  const deep=(x,r)=>x==='1974-04-09'?row(x,'6.0'):null;
+  assert.equal(at(made({[G]:x=>x.startsWith('1974-04')?blank(x):null,KCON:deep,KPWM:deep}),1974),undefined,'left out when a third or more is missing');
   assert.equal(S.period(d,'1974-04-01','1974-04-30').short,true);
   assert.equal(S.period(d,'1974-03-01','1974-03-31').short,false);
 }
@@ -73,9 +75,46 @@ const made=(edit)=>S.build('KPSM',store(edit)),at=(d,end)=>d.winters.find(w=>w.e
   const read=store();
   assert.throws(()=>S.build('KPSM',sid=>sid===G?null:read(sid)));assert.throws(()=>S.build('KPSM',sid=>sid==='KCON'?null:read(sid)));
 }
+{ // every station: official neighbors, one lead observer who can carry an average, and no observer twice
+  assert.deepEqual(Object.keys(S.STATIONS),['KPSM','KDAW','KSFM','K1P1','KBVY','KLEB']);
+  for(const [id,p] of Object.entries(S.STATIONS)){
+    assert.equal(p.sources.filter(s=>s.lead).length,1,id);assert.equal(p.near.length,2,id);assert.equal(p.ll.length,2,id);
+    assert.equal(new Set(p.sources.map(s=>s.sid)).size,p.sources.length,id);assert.equal(new Set(p.sources.map(s=>s.id)).size,p.sources.length,id);
+    assert.ok(p.sources.length<=6,'the page has six colors');
+  }
+  assert.deepEqual([S.own('KPSM'),S.own('KLEB'),S.own('KBVY')],[1970,1989,undefined]);
+}
+{ // Lebanon: its own weather station, then Hanover without the winter its neighbors contradict, then Woodstock
+  const [A,V,K]=S.STATIONS.KLEB.sources.map(s=>s.sid),books={
+    [A]:book('1948-06-07',END,d=>d>'1989-07-15'?blank(d):undefined),[V]:book('1940-07-01',END),[K]:book('2000-07-01',END),
+    KCON:book('1939-04-01',END),KBTV:book('1939-04-01',END)};
+  const d=S.build('KLEB',sid=>books[sid]||null);
+  assert.deepEqual([1942,1949,1989,1990,2004,2005,2006,2011,2026].map(y=>at(d,y).source),['hanover','lebanon','lebanon','hanover','hanover','woodstock','hanover','woodstock','woodstock']);
+  assert.deepEqual([d.now.source,d.now.usual,d.normal.source,d.normal.winters,d.normal.from,d.normal.to],['woodstock',1,'hanover',18,1991,2009]);
+  assert.equal(S.usual(d,'2026-01-01','2026-01-31','woodstock'),1);assert.equal(S.usual(d,'1960-01-01','1960-01-31','lebanon'),null);
+  assert.equal(d.sources[0].miles,0);
+}
+{ // "the most since" counts every winter that observer measured, also those given to someone closer
+  const p=S.STATIONS.KSFM,cape=p.sources[1].sid,books=Object.fromEntries([...p.near,...p.sources.map(s=>s.sid)].map(sid=>[sid,book('1939-04-01',END,sid===cape?(x,r)=>x==='2020-01-10'?row(x,'9.0'):x==='2026-01-10'?row(x,'5.0'):null:undefined)]));
+  const w=S.build('KSFM',sid=>books[sid]).winters.at(-1);
+  assert.deepEqual([w.end,w.source,w.since],[2026,'capeneddick',['most',2020]]);
+}
+{ // the airport need not be in the store, two observers in one place are named once, and a winter nobody measured is left out
+  const p=S.STATIONS.K1P1,read=change=>{const books=Object.fromEntries([...p.near,...p.sources.map(s=>s.sid)].map(sid=>[sid,book('1939-04-01',END,change?.[sid])]));return sid=>books[sid]||null};
+  const d=S.build('K1P1',read());
+  assert.deepEqual(S.period(d,'1951-01-01','1951-12-31').names.map(x=>x.at),['Plymouth']);
+  const snowy=(x,r)=>x>'2007-12-01'&&x<'2008-04-01'?row(x,'1.0'):null,gone=x=>x>'2007-12-20'&&x<'2008-04-01'?blank(x):null;
+  assert.equal(at(S.build('K1P1',read({KCON:snowy,KBTV:snowy,[p.sources.at(-1).sid]:gone})),2008),undefined);
+}
+{ // this winter comes from the first observer who has kept up
+  const p=S.STATIONS.KBVY,D2=p.sources[0].sid,books=change=>{const b=Object.fromEntries([...p.near,...p.sources.map(s=>s.sid)].map(sid=>[sid,book('1935-07-01',END,sid===D2?change:undefined)]));return sid=>b[sid]||null};
+  assert.equal(S.build('KBVY',books()).now.source,'middleton');
+  const d=S.build('KBVY',books(x=>x>'2026-11-20'?blank(x):null));
+  assert.equal(d.now.source,'boxford','Middleton stopped in November');assert.equal(d.through,END);
+}
 { // the main page
   const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  assert.ok(page.includes('src="./snow/snow.js?v=1"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./snow/snow.js?v=1'"));
-  assert.ok(page.includes("['Snow by winter','snow/?station=KPSM'"));assert.ok(page.includes('if (!mSnow.some(Number.isFinite)) R.snowObs = null;'));
+  assert.ok(page.includes('src="./snow/snow.js?v=2"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./snow/snow.js?v=2'"));
+  assert.ok(page.includes("['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM')"));assert.ok(page.includes('if (!mSnow.some(Number.isFinite)) R.snowObs = null;'));
 }
 console.log('PASS: snow by winter.');

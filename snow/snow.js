@@ -4,17 +4,52 @@
   'use strict';
   const DAY=86400000,finite=Number.isFinite,iso=t=>new Date(t).toISOString().slice(0,10);
   // Order matters: a winter goes to the first observer who measured all of it. `winters` limits an observer to the
-  // years (named for the spring) when snowfall was really measured there. `near` are official stations that tell
-  // whether a blank day could have had snow. To add a station, add it here.
+  // years (named for the spring) when snowfall was really measured there, and `skip` leaves out winters that the
+  // observers around it contradict (reasons in README.md). `lead` is the observer whose averages describe the place.
+  // `near` are official stations that tell whether a blank day could have had snow. `ll` is the airport, and `own`
+  // the last year it measured snowfall itself. To add a station, add it here.
+  const vol=(id,sid,at,winters,more={})=>({id,sid,name:at,at,who:'Volunteer observer in '+at,winters,...more});
   const STATIONS={
-    KPSM:{near:['KCON','KPWM'],sources:[
-      {id:'pease',sid:'KPSM',name:'Pease',who:'Pease Air Force Base weather station',winters:[1956,1971]},
-      {id:'portsmouth',sid:'USC00276980',name:'Portsmouth observer',at:'Portsmouth',who:'Volunteer observer in Portsmouth',winters:[1955,1973]},
-      {id:'greenland',sid:'USC00273626',name:'Greenland',who:'Volunteer observer in Greenland',winters:[1974,9999],now:true},
-      {id:'northhampton',sid:'USC00276070',name:'North Hampton',who:'Volunteer observer in North Hampton',winters:[2004,9999]}
+    KPSM:{place:'Portsmouth',site:'Pease',ll:[-70.81667,43.08333],own:1970,near:['KCON','KPWM'],sources:[
+      {id:'pease',sid:'KPSM',name:'Pease',who:'Pease Air Force Base weather station',winters:[1956,1971],airport:true},
+      vol('portsmouth','USC00276980','Portsmouth',[1955,1973],{name:'Portsmouth observer'}),
+      vol('greenland','USC00273626','Greenland',[1974,9999],{lead:true}),
+      vol('northhampton','USC00276070','North Hampton',[2004,9999])
+    ]},
+    KDAW:{place:'Rochester',site:'Rochester airport',ll:[-70.929,43.284],near:['KCON','KPWM'],sources:[
+      vol('rochester','USC00277253','Rochester',[1990,2012],{lead:true}),
+      vol('durham','USC00272174','Durham',[1944,1989]),
+      vol('dover','US1NHST0014','Dover',[2010,9999]),
+      vol('northberwick','US1MEYK0065','North Berwick',[2017,9999]),
+      vol('barrington','US1NHST0040','Barrington',[2017,9999]),
+      vol('sanford','USC00177479','Sanford',[2013,9999],{skip:[2026]})
+    ]},
+    KSFM:{place:'Sanford',site:'Sanford airport',ll:[-70.708,43.394],near:['KCON','KPWM'],sources:[
+      vol('sanford','USC00177479','Sanford',[1954,9999],{name:'Sanford observer',skip:[2026]}),
+      vol('capeneddick','USC00171131','Cape Neddick',[2001,9999],{lead:true}),
+      vol('rochester','USC00277253','Rochester',[1990,2012])
+    ]},
+    K1P1:{place:'Plymouth',site:'Plymouth airport',ll:[-71.754,43.779],near:['KCON','KBTV'],sources:[
+      vol('plymouth','USC00276945','Plymouth',[1952,2007],{name:'Plymouth observer',lead:true}),
+      vol('plymouth1','USC00276944','Plymouth',[1941,1951],{name:'Earlier Plymouth observer',who:'Earlier volunteer observer in Plymouth'}),
+      vol('campton','USC00271099','Campton',[1943,1968]),
+      vol('bristol','US1NHGR0001','Bristol',[2010,9999]),
+      vol('wentworth','USC00279091','Wentworth',[1999,9999])
+    ]},
+    KBVY:{place:'Beverly',site:'Beverly airport',ll:[-70.916,42.584],near:['KBOS','KCON'],sources:[
+      vol('middleton','USC00194744','Middleton',[1936,9999],{lead:true}),
+      vol('peabody','USC00196245','Peabody',[1967,1995]),
+      vol('ipswich','USC00193876','Ipswich',[1937,2009]),
+      vol('boxford','US1MAES0012','Boxford',[2012,9999])
+    ]},
+    KLEB:{place:'Lebanon',site:'Lebanon airport',ll:[-72.304,43.626],own:1989,near:['KCON','KBTV'],sources:[
+      {id:'lebanon',sid:'KLEB',name:'Lebanon airport',who:'Lebanon airport weather station',winters:[1949,1989],airport:true},
+      vol('hanover','USC00273850','Hanover',[1942,2010],{lead:true,skip:[2005]}),
+      vol('woodstock','USC00439984','Woodstock',[2001,9999])
     ]}
   };
-  const NORMAL=[1991,2020],MONTHS=[7,8,9,10,11,12,1,2,3,4,5,6];
+  const NORMAL=[1991,2020],FEWEST=10,       // an average needs this many full winters, and so does a rank
+    MONTHS=[7,8,9,10,11,12,1,2,3,4,5,6];
   const winterOf=date=>+date.slice(0,4)+(+date.slice(5,7)>6?1:0),label=end=>`${end-1}–${String(end).slice(2)}`;
   const round=v=>Math.round(v*10)/10,sum=a=>a.reduce((n,v)=>n+v,0);
   /** Snowfall as text from the store: a number, or null when nothing usable was entered. T counts as 0. The total of
@@ -51,36 +86,49 @@
 
   /** The published file for one station. `read(sid)` returns a station from the store of daily records, or null. */
   function build(station,read){
-    const plan=STATIONS[station],near=plan.near.map(sid=>new Map((read(sid)?.rows||[]).map(r=>[r[0],r]))),home=read(plan.sources[0].sid);
-    if(!home||near.some(n=>!n.size))throw Error('A record needed for the comparison is missing');
+    const plan=STATIONS[station],near=plan.near.map(sid=>new Map((read(sid)?.rows||[]).map(r=>[r[0],r])));
+    if(near.some(n=>!n.size))throw Error('A record needed for the comparison is missing');
     const sources=plan.sources.map(s=>{
       const book=read(s.sid);
       if(!book)throw Error('No record for '+s.name);
       const by=new Map();
-      for(const r of book.rows){const y=winterOf(r[0]);if(y<s.winters[0]||y>s.winters[1])continue;if(!by.has(y))by.set(y,[]);by.get(y).push(r)}
+      for(const r of book.rows){const y=winterOf(r[0]);if(y<s.winters[0]||y>s.winters[1]||s.skip?.includes(y))continue;if(!by.has(y))by.set(y,[]);by.get(y).push(r)}
       const last=book.rows.findLast(r=>inches(r[4])!==null)?.[0];
       return {...s,ll:book.ll,elev:book.elev,by,last};
     });
-    const current=winterOf(home.through),all=new Map(sources.map(s=>[s.id,new Map([...s.by].map(([y,rows])=>{
+    const today=[...near[0].keys()].at(-1),current=winterOf(today),all=new Map(sources.map(s=>[s.id,new Map([...s.by].map(([y,rows])=>{
       // The first and last winters on file must cover October to May.
       const w=winter(rows,near,y,s.last),a=rows[0][0],z=rows.at(-1)[0];
+      w.sound=w.whole;                                          // nothing much missing so far
       if(a>`${y-1}-10-01`||z<`${y}-05-31`||s.last<`${y}-05-01`)w.whole=false;
       return [y,w]}))]));
     const list=[],days={},gaps={},first=Math.min(...sources.map(s=>s.winters[0]));
     for(let y=first;y<current;y++){
       const have=sources.map(s=>({s,w:all.get(s.id).get(y)})).filter(x=>x.w?.read);
       const pick=have.find(x=>x.w.whole)||have.sort((a,b)=>a.w.lost-b.w.lost)[0];
-      if(!pick)continue;
+      // A winter that nobody measured is left out, and so is one that missed a third or more of its snow.
+      if(!pick||!pick.w.whole&&(pick.w.total<2*pick.w.lost||!pick.w.total))continue;
       const {s,w}=pick,peers=[...all.get(s.id).values()].filter(x=>x.whole&&x.end<current),most=Object.entries(w.days).reduce((m,d)=>d[1]>(m?.[1]||0)?d:m,null);
       list.push({end:y,source:s.id,total:w.total,months:w.months,most,whole:w.whole,...(w.whole&&{rank:1+peers.filter(x=>x.total>w.total).length,of:peers.length}),...(w.lost>=.1&&{lost:w.lost})});
       Object.assign(days,w.days);Object.assign(gaps,w.gaps);
     }
-    const lead=sources.find(s=>s.now),mine=[...all.get(lead.id).values()].filter(w=>w.whole&&w.end<current),normal=mine.filter(w=>w.end>NORMAL[0]&&w.end<=NORMAL[1]+1);
+    // The latest winter beside every earlier one its observer measured, also those shown from someone closer.
+    const z=list.at(-1);
+    if(z?.whole){
+      const before=[...all.get(z.source).values()].filter(x=>x.whole&&x.end<z.end).sort((a,b)=>b.end-a.end),up=before.find(x=>x.total>=z.total)?.end??null,down=before.find(x=>x.total<=z.total)?.end??null;
+      z.since=(up??-1)<=(down??-1)?['most',up]:['least',down];
+    }
     // Winters 1991–92 to 2020–21 hold the thirty seasons that began in 1991 to 2020.
-    const w=all.get(lead.id).get(current);let now=null;
-    if(w?.read&&winterOf(lead.last)===current){
-      const md=lead.last.slice(5),upto=x=>sum(Object.entries(x.days).filter(([d])=>d<=(md>'06-30'?x.end-1:x.end)+'-'+md).map(d=>d[1]));
-      now={end:current,source:lead.id,through:lead.last,total:w.total,months:w.months,usual:round(sum(normal.map(upto))/normal.length),...(w.lost>=.1&&{lost:w.lost})};
+    const usualYears=s=>[...all.get(s.id).values()].filter(w=>w.whole&&w.end>NORMAL[0]&&w.end<=Math.min(NORMAL[1]+1,current-1)).sort((a,b)=>a.end-b.end);
+    const average=s=>{const n=usualYears(s);return n.length<FEWEST?null:{source:s.id,from:n[0].end-1,to:n.at(-1).end-1,winters:n.length,total:round(sum(n.map(x=>x.total))/n.length),months:MONTHS.map((_,k)=>round(sum(n.map(x=>x.months[k]))/n.length))}};
+    const lead=sources.find(s=>s.lead),normals=Object.fromEntries(sources.filter(s=>list.some(x=>x.source===s.id)||s===lead).map(s=>[s.id,average(s)]).filter(([,n])=>n));
+    if(!normals[lead.id])throw Error('Too few winters for an average at '+lead.name);
+    // This winter so far: the first observer with recent reports and nothing much missing.
+    const here=sources.map(s=>({s,w:all.get(s.id).get(current)})).filter(x=>x.w?.read&&winterOf(x.s.last)===current),fresh=here.filter(x=>Date.parse(today)-Date.parse(x.s.last)<=10*DAY);
+    const best=fresh.find(x=>x.w.sound)||[...fresh].sort((a,b)=>a.w.lost-b.w.lost)[0]||here.sort((a,b)=>a.s.last<b.s.last?1:-1)[0];let now=null;
+    if(best){
+      const {s,w}=best,md=s.last.slice(5),upto=x=>sum(Object.entries(x.days).filter(([d])=>d<=(md>'06-30'?x.end-1:x.end)+'-'+md).map(d=>d[1])),n=usualYears(s);
+      now={end:current,source:s.id,through:s.last,total:w.total,months:w.months,usual:n.length<FEWEST?null:round(sum(n.map(upto))/n.length),...(w.lost>=.1&&{lost:w.lost})};
       Object.assign(days,w.days);Object.assign(gaps,w.gaps);
     }
     // How observers compare over winters both measured in full.
@@ -89,9 +137,9 @@
       const both=[...all.get(a.id).values()].filter(x=>x.whole&&x.end<current&&all.get(b.id).get(x.end)?.whole).map(x=>[x.total,all.get(b.id).get(x.end).total]);
       if(both.length>=5)pairs.push({a:a.id,b:b.id,winters:both.length,means:[0,1].map(k=>round(sum(both.map(x=>x[k]))/both.length))});
     }));
-    return {station,through:lead.last,
-      sources:sources.map(s=>({id:s.id,name:s.name,at:s.at||s.name,who:s.who,sid:s.sid,miles:round(miles(home.ll,s.ll)),used:list.filter(x=>x.source===s.id).length})),
-      winters:list,now,normal:{source:lead.id,from:NORMAL[0],to:NORMAL[1],winters:normal.length,total:round(sum(normal.map(x=>x.total))/normal.length),months:MONTHS.map((_,k)=>round(sum(normal.map(x=>x.months[k]))/normal.length))},
+    return {station,through:now?.through??sources.find(s=>s.id===list.at(-1).source).last,
+      sources:sources.map(s=>({id:s.id,name:s.name,at:s.at||s.name,who:s.who,sid:s.sid,...(s.airport&&{airport:true}),miles:s.airport?0:round(miles(plan.ll,s.ll)),used:list.filter(x=>x.source===s.id).length})),
+      winters:list,now,normal:normals[lead.id],normals,
       pairs,days:Object.fromEntries(Object.entries(days).sort()),gaps:Object.fromEntries(Object.entries(gaps).filter(([,v])=>v===null||v>0).sort())};
   }
 
@@ -109,15 +157,16 @@
       if(d in data.gaps){if(data.gaps[d]===null)open++;else gap+=data.gaps[d]}
     }
     if(!used.size||open>n*.1)return null;
-    const names=[...used].map(id=>data.sources.find(s=>s.id===id));
+    const names=[...used].map(id=>data.sources.find(s=>s.id===id)).filter((s,i,a)=>a.findIndex(x=>x.at===s.at)===i);
     return {total:round(total),names,most,trace:trace&&!total,through:to,short:gap>Math.max(1,total*.1)||n<=31&&gap>=.5};
   }
 
-  /** What is usual from one date to another, where there is an average for it: whole months, or this winter so far. */
-  function usual(data,from,to){
-    const N=data.normal,now=data.now,[a,m]=from.split('-').map(Number),[b,k,d]=to.split('-').map(Number),n=(b-a)*12+k-m+1;
+  /** What is usual from one date to another for one observer, by default the lead, where there is an average for it:
+      whole months, or this winter so far. Null when there is none. */
+  function usual(data,from,to,source=data.normal.source){
+    const N=source===data.normal.source?data.normal:data.normals?.[source],now=data.now?.source===source?data.now:null,[a,m]=from.split('-').map(Number),[b,k,d]=to.split('-').map(Number),n=(b-a)*12+k-m+1;
     if(now&&from===`${now.end-1}-07-01`&&to>=now.through&&winterOf(to)===now.end)return now.usual;
-    if(!from.endsWith('-01')||d!==new Date(Date.UTC(b,k,0)).getUTCDate()||n<1||n>12)return null;
+    if(!N||!from.endsWith('-01')||d!==new Date(Date.UTC(b,k,0)).getUTCDate()||n<1||n>12)return null;
     return n===12?N.total:round(sum(Array.from({length:n},(_,i)=>N.months[MONTHS.indexOf((m-1+i)%12+1)])));
   }
 
@@ -132,6 +181,6 @@
     }
     return cache.get(station);
   }
-  const api={STATIONS,MONTHS,has:id=>Object.hasOwn(STATIONS,id),build,period,usual,load,label,winterOf,inches,winter};
+  const api={STATIONS,MONTHS,FEWEST,own:id=>STATIONS[id]?.own,has:id=>Object.hasOwn(STATIONS,id),build,period,usual,load,label,winterOf,inches,winter};
   if(typeof module==='object'&&module.exports)module.exports=api;else window.SnowHistory=api;
 })();
