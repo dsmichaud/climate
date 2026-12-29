@@ -58,8 +58,9 @@ const info=id=>({name:id+' & Co, NH'});
   assert.ok(D.whole(both,0,cities,['KAAA']).records.every(r=>r.id==='KAAA'),'saved stations use their own record');
   assert.equal(D.whole(both,0,{...cities,version:1}).ranked,2,'last build\'s file is passed over');assert.equal(D.whole(both,1,cities).ranked,2,'a week without cities');
   { // a week with a rain day missing still counts what fell, without a rank
-    const w=D.whole(D.build([book('KAAA','2026-12-28',set=>{set(start+1,'p',null);set(start+2,'p',4)})],info),0);
-    assert.ok(w.leads.wet.v>=4&&w.leads.wet.v<5);assert.equal(w.leads.wet.rank,undefined);assert.equal(w.leads.rain.v,4)}
+    const w=D.whole(D.build([book('KAAA','2026-12-28',set=>{set(start+1,'p',null);set(start+2,'p',4);set(start+3,'snow',6);set(start+4,'snow',2)})],info),0);
+    assert.ok(w.leads.wet.v>=4&&w.leads.wet.v<5);assert.equal(w.leads.wet.rank,undefined);assert.equal(w.leads.rain.v,4);
+    assert.deepEqual([w.leads.snowy.v,w.leads.white.v],[8,6]);assert.deepEqual(D.facts(w,US).slice(-2).map(f=>[f.label,f.text]),[['Snowiest week','8 in'],['Snowiest day','6 in']])}
   // the short rank: top five at its own end, and not shared by many years
   assert.deepEqual([[2,1,125,0],[5,1,88,4],[6,1,88,0],[1,-1,88,0],[1,1,88,52],null].map(r=>D.place5(r,1)),['2/125','5/88','','','','']);
   const base=both,xml=D.feed(base,'https://example.org/',cities);

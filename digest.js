@@ -60,8 +60,8 @@
       const best=(key,v,sign=1)=>{if(finite(v)&&(!out[key]||sign*(v-out[key].v)>0))out[key]={t,v}};
       if(complete(read,t)){const d=(read('hi',t)+read('lo',t))/2-normal(t);if(d>0)best('up',d);if(d<0)best('down',d,-1)}
       best('low',read('lo',t),-1);best('high',read('hi',t));
-      // Rain on the days on file. A week with a day missing has no total to rank, but it still rained this much.
-      if(read('p',t)>0){best('wet',read('p',t));out.rain=(out.rain||0)+read('p',t)}if(read('snow',t)>0)best('white',read('snow',t));
+      // Rain and snow on the days on file. A week with a day missing has no total to rank, but at least this much fell.
+      if(read('p',t)>0){best('wet',read('p',t));out.rain=(out.rain||0)+read('p',t)}if(read('snow',t)>0){best('white',read('snow',t));out.fall=(out.fall||0)+read('snow',t)}
     }
     const got=records(fields,read,start,end,end);if(got.length)out.records=got;
     return out;
@@ -146,7 +146,7 @@
   const LEADS={warm:[x=>x.t?.dep>0&&{v:x.t.dep,rank:x.t.rank}],cool:[x=>x.t?.dep<0&&{v:x.t.dep,rank:x.t.rank},-1],
     runUp:[x=>x.run?.sign>0&&{v:x.run.days,t:x.run.start}],runDown:[x=>x.run?.sign<0&&{v:x.run.days,t:x.run.start}],
     up:[x=>x.up],down:[x=>x.down,-1],high:[x=>x.high],low:[x=>x.low,-1],
-    wet:[x=>x.rain>0&&{v:x.rain,rank:x.p?.rank}],rain:[x=>x.wet],white:[x=>x.white]};
+    wet:[x=>x.rain>0&&{v:x.rain,rank:x.p?.rank}],rain:[x=>x.wet],snowy:[x=>x.fall>0&&{v:x.fall,rank:x.snow?.rank}],white:[x=>x.white]};
   const ahead=(k,a,b)=>!b||!!a&&(LEADS[k][1]||1)*(a.v-b.v)>=0?a:b;
   /** One week at any set of stations, kept to what the page and the feed show. `rows` are week() results by station.
    *  Leads and records need `years` comparable years, where that is given. */
@@ -175,11 +175,11 @@
   function facts(w,fmt){
     const [y,m]=parts(w.end),page=t=>{const [y,m,d]=parts(t);return `h/${y}/${m+1}/${d}`};
     const LABELS=[['warm','Warmest for the time of year'],['cool','Coldest for the time of year'],['runUp','Longest run above normal'],['runDown','Longest run below normal'],
-      ['up','Day furthest above normal'],['down','Day furthest below normal'],['high','Highest temperature'],['low','Lowest temperature'],['wet','Wettest week'],['rain','Wettest day'],['white','Snowiest day']];
+      ['up','Day furthest above normal'],['down','Day furthest below normal'],['high','Highest temperature'],['low','Lowest temperature'],['wet','Wettest week'],['rain','Wettest day'],['snowy','Snowiest week'],['white','Snowiest day']];
     return LABELS.filter(([k])=>w.leads[k]).map(([k,label])=>{
-      const x=w.leads[k],run=/^run/.test(k),mean=k==='warm'||k==='cool'||k==='wet';
+      const x=w.leads[k],run=/^run/.test(k),mean=k==='warm'||k==='cool'||k==='wet'||k==='snowy';
       return {k,label,id:x.id,rank:x.rank,path:run?'graphs':mean?`h/${y}/${m+1}`:page(x.t),note:run?'since '+brief(x.t):mean?'':brief(x.t),
-        text:run?plural(x.v,'day'):k==='wet'||k==='rain'?fmt.p(x.v):k==='white'?fmt.snow(x.v):k==='high'||k==='low'?fmt.t(x.v):signed(x.v,fmt.diff)};
+        text:run?plural(x.v,'day'):k==='wet'||k==='rain'?fmt.p(x.v):k==='white'||k==='snowy'?fmt.snow(x.v):k==='high'||k==='low'?fmt.t(x.v):signed(x.v,fmt.diff)};
     });
   }
   const summary=w=>w.ranked>1?mostly(w.ranked,w.up,w.top,'stations'):'';
