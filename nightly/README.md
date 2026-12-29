@@ -42,7 +42,7 @@ Deleting a feature's folder removes its published data on the next build.
 
 ## The store of daily records
 
-`records.cjs` keeps official daily records from NOAA's regional climate centers (ACIS, `data.rcc-acis.org`). It covers any U.S. station, not only the 19 archived ones.
+`records.cjs` keeps official daily records from NOAA's regional climate centers (ACIS, `data.rcc-acis.org`). It covers any U.S. station, not only the archived ones.
 
 - `await records.update(ids)` downloads a station's whole history the first time. After that it asks for the last 60 days, 100 stations to a request. The whole history is read again every four to six weeks for older corrections. It returns the IDs in three lists: `fresh`, `stale` (source failed, older copy kept) and `missing` (nothing stored). It does not throw when the source is down. A station updated in the last 12 hours is not asked for again, so features can share stations freely.
 - `records.read(id)` returns `{sid, name, state, ll, elev, sids, start, through, updated, rows}` or null. `ll` is longitude then latitude, and `elev` is in feet.

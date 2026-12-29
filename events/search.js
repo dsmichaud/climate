@@ -164,7 +164,7 @@ function narrative(body,a,b,x,i){
 }
 function replayURL(a,b,i){
  const site=q.station;
- if(!'KPSM KCON KDAW KMHT K1P1 KLEB KBTV KALB KSFM KPWM KBVY KBOS'.split(' ').includes(site))return '';
+ if(!'KPSM KCON KDAW KMHT K1P1 KLEB KBTV KALB KSFM KPWM KBVY KBOS KORH'.split(' ').includes(site))return '';
  const hour=q.mode==='hour',peak=i<0?a:i,step=hour?24:1;
  const day=Math.floor(peak/step),first=Math.floor(a/step),last=Math.floor(b/step);
  const start=Math.max(0,last-first<=11?first-1:day-6),end=Math.min(start+13,Math.max(day,last+1),Math.floor((Date.parse(manifest.eventThrough)-epoch)/dayMs));

@@ -74,3 +74,22 @@ const assert=require('node:assert/strict'),{qcGrid,createGrid,finalize,dayIndex,
   assert.deepEqual(F.blankReports('KDAW',{'2012-01-19':[47,6],'2012-01-23':[47,28]}),{'2012-01-23':[47,28]});
 }
 console.log('PASS: false readings at Boston, the South Pole, Alaska and Sanford, and Alaska pressure limits.');
+{ // Worcester: hourly readings only. NOAA's daily values for the same days are right and stay.
+  const at=(f,date,hour,v,around,step=0)=>{const y=+date.slice(0,4),g=createGrid(y,y,0,'KORH'),h=dayIndex(g,y,+date.slice(5,7)-1,+date.slice(8))*24+hour;
+    for(let k=h-6;k<=h+6;k++){if(f!=='T')g.T[k]=60;g[f][k]=around+step*(k-h)}g[f][h]=v;
+    g.officialDaily=new Map([[date,{tmax:50,tmin:37,prcp:.05}]]);finalize(g);qcGrid(g);assert.equal(g.officialDaily.get(date).tmax,50);return !Number.isNaN(g[f][h])};
+  assert.ok(!at('T','1974-12-17',2,10,34)&&at('T','1974-12-17',12,34,34),'nights from another station go, days stay');
+  assert.ok(!at('T','1974-12-17',23,34,34)&&at('T','1975-03-10',2,34,34),'the hours run past midnight');
+  assert.ok(!at('T','1973-07-24',15,40,80)&&at('T','1973-07-24',15,72,80),'a lone jump goes');assert.ok(at('T','1973-02-10',12,30,30,-4),'a steady fall is weather');
+  assert.ok(!at('SLP','1975-08-10',2,994,1015)&&at('SLP','1975-08-10',12,1015,1015));
+  assert.ok(!at('T','1984-11-19',12,54,54)&&at('T','1984-12-28',12,31,31));
+  assert.ok(!at('W','1990-10-29',2,46,12)&&at('W','1990-10-29',12,20,18));
+  assert.ok(!at('G','1997-08-01',6,147.3,15));assert.ok(!at('PK','2008-02-27',5,133.5,130));
+  assert.ok(!falseTemperature('KORH','1984-11-19')&&falseRain('KORH','2021-01-27'));
+  const F=require('../false-days.cjs'),fs=require('node:fs'),path=require('node:path'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'false-'));
+  fs.mkdirSync(path.join(dir,'KORH'));const f=n=>path.join(dir,'KORH',n);
+  fs.writeFileSync(f('daily.csv'),'station,day,max_temp_f,min_temp_f,precip_in\nORH,2021-01-25,33,15,0.0\nORH,2021-01-26,31,19,1.5\nORH,2021-01-28,28,11,1.23\n');
+  fs.writeFileSync(f('ghcnd.csv'),'date,tmax,tmin,prcp\n2021-01-26,31.0,19.0,\n2021-01-28,28.0,11.0,0.00\n');F.run(dir,()=>{});
+  assert.equal(fs.readFileSync(f('daily.csv'),'utf8'),'station,day,max_temp_f,min_temp_f,precip_in\nORH,2021-01-25,33,15,0.0\nORH,2021-01-26,31,19,None\nORH,2021-01-28,28,11,None\n','rain goes unless NOAA has the same');
+  fs.rmSync(dir,{recursive:true});
+}

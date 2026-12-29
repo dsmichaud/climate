@@ -59,8 +59,19 @@ Built 2026-12-28, roadmap item 2. `checkup/` compares each archived station's hi
 
 Built 2026-12-29 (the user approved the roadmap's suggested next steps). `node tools/entry-check.cjs WORK ID` runs the check-up over a station's whole history before it joins and writes `checkup/entries/ID.md`. A test requires that page for every station after the first 19. Method and evidence: [checkup/README.md](checkup/README.md).
 
-- Worcester is ready. Bangor needs the airport's summary in place of NOAA for March 1995 to June 1999. Mount Washington needs its own wind and visibility limits in `quality.js`, or 564 real hours above 100 mph are hidden.
+- Worcester has joined (next section). Bangor needs the airport's summary in place of NOAA for March 1995 to June 1999. Mount Washington needs its own wind and visibility limits in `quality.js`, or 564 real hours above 100 mph are hidden.
 - It also found false temperatures on the site. Dover's (January 2012), Lebanon's (2011 and 2026) and Sanford's (August 2 to September 13, 1999) are blanked: `FALSE` in `quality.js` for the hours, and `false-days.cjs` for the day's high and low in the published files and official series. Sanford is a real cold spot on clear, calm nights, so never blank its cold nights without hourly evidence. Evidence in [quality.md](quality.md). Next action: add Worcester, then the fixes Bangor and Mount Washington need.
+
+## Worcester (KORH)
+
+Added 2026-12-29 at the user's request, the first station to join through the entry check. The whole record is kept, from 1949.
+
+- **False hourly readings.** The entry check found nothing to settle, but it reads daily temperatures and rain only. The events page led with a 147 mph gust. A look through the hourly extremes found more, now blanked in `quality.js`, with the evidence in [quality.md](quality.md#readings-found-false). `FALSE` can now also test by hour of day (`hours`) or by distance from the hours around (`jump`). Do the same look for Bangor and Mount Washington, or add it to the entry check.
+- **Ranks and records** use the NWS area series `ORHthr`, from 1892. The NWS daily report gives 1892 as its start, and its four records for December 28 match the series.
+- **Decades compared.** The airport's own readings begin 1948-06-01. Before that the series is the city station (USC00199928), 400 feet lower, and those years are left out. On the 5,104 days both reported, highs at the airport were 2.6 colder and lows 0.7 warmer.
+- **Regional tools.** Worcester is also in storm replays, Coast vs. inland, event search and analogs. Forecast accuracy and the midday preview still cover only the first 13 airports.
+- **For the next station:** `stations.txt`; `climate-check.js`; `RECORD-PERIODS.md`; `tools/station-changes.py`, then run it; `tools/city-names.py`; `tools/checkup-neighbors.cjs`; and the New England lists in `index.html` (`REPLAY_SITES`), `stories/app.js`, `coast/app.js`, `events/search.js` and `events/analogs.js`. Raise the `?v=` numbers and the version in `sw.js`.
+- Next action: after the merge, check that the build lists KORH and that its pages open on the live site.
 
 ## Snow for Portsmouth and five more airports
 

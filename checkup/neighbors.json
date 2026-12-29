@@ -146,6 +146,16 @@
   {"id":"KORL","name":"Orlando Executive, FL","miles":53},
   {"id":"KGIF","name":"Winter Haven, FL","miles":68}
 ],
+"KORH":[
+  {"id":"KBDL","name":"Hartford Bradley, CT","miles":47},
+  {"id":"KBAF","name":"Westfield, MA","miles":44},
+  {"id":"KMHT","name":"Manchester, NH","miles":51},
+  {"id":"KDAW","name":"Rochester, NH","miles":85},
+  {"id":"KHFD","name":"Hartford Brainard, CT","miles":54},
+  {"id":"KFIT","name":"Fitchburg, MA","miles":21},
+  {"id":"KOXC","name":"Oxford, CT","miles":85},
+  {"id":"KLWM","name":"Lawrence, MA","miles":49}
+],
 "KPHX":[
   {"id":"KSDL","name":"Scottsdale, AZ","miles":14},
   {"id":"KFFZ","name":"Mesa, AZ","miles":16},

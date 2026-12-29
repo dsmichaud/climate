@@ -21,3 +21,6 @@ KBVY 1991
 KPWM 1991
 KLEB 1991
 KBTV 1991
+
+# Whole record: the hourly archive is steady back to 1949.
+KORH

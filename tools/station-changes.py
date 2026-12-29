@@ -11,7 +11,7 @@ SOURCE = 'https://www.ncei.noaa.gov/pub/data/ghcn/v4/ghcnm.tavg.latest.%s.tar.gz
 NOAA = {'KALB': 'USW00014735', 'KBOI': 'USW00024131', 'KBOS': 'USW00014739', 'KBTV': 'USW00014742', 'KBVY': 'USW00054733',
         'KCON': 'USW00014745', 'KDAW': 'USW00054791', 'KDEN': 'USW00003017', 'KGSP': 'USW00003870', 'KLEB': 'USW00094765',
         'KMDW': 'USW00014819', 'KMHT': 'USW00014710', 'KMIA': 'USW00012839', 'KMLB': 'USW00012838', 'KPHX': 'USW00023183',
-        'KPWM': 'USW00014764'}
+        'KORH': 'USW00094746', 'KPWM': 'USW00014764'}
 # First day the city record used here is the station's own, found by matching the two day by day. `hi` and `lo` are the airport
 # minus the earlier site over the days both reported.
 MOVES = {'KALB': ['1938-06-01', 'the city office'], 'KBOI': ['1940-01-01', 'the city office'],
@@ -19,6 +19,7 @@ MOVES = {'KALB': ['1938-06-01', 'the city office'], 'KBOI': ['1940-01-01', 'the 
          'KCON': ['1941-05-01', 'the city office', .6, -4.2], 'KDEN': ['1995-03-01', 'Stapleton Airport'],
          'KGSP': ['1962-10-15', 'earlier sites in the area'], 'KMIA': ['1937-03-01', 'the city office'],
          'KMLB': ['2000-07-01', 'the Weather Service office 1.5 miles away', None, None, 'lows'],
+         'KORH': ['1948-06-01', 'the city station', -2.6, .7],
          'KPHX': ['1953-10-01', 'the city office', .6, -3.2]}
 # Midway's own readings begin here. NOAA's monthly record for it opens with the city office.
 FIRST = {'KMDW': 1929}

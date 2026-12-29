@@ -16,7 +16,7 @@
     KPWM:['GYX',1941,'PWMthr','USW00014764'],KLEB:['GYX',null,null,'USW00094765'],
     KBTV:['BTV',1884,'BTVthr','USW00014742'],
     KBDL:['BOX',null,'BDLthr'],KBGR:['CAR',null,'BGRthr'],KPVD:['BOX',null,'PVDthr'],
-    KORH:['BOX',null,'ORHthr'],KCAR:['CAR',null,'CARthr']
+    KORH:['BOX',1892,'ORHthr','USW00094746'],KCAR:['CAR',null,'CARthr']
   };
   const starts={
     CONthr:['1868-09-01','1868-01-01','1868-01-01'],

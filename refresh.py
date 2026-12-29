@@ -865,7 +865,7 @@ def add_storm_reader(html):
         raise ValueError('Check the station plot hooks in the 1993 replay template')
     # Reuse the decoded 1993 archive already embedded in the standalone viewer.
     # Give it the bar and tabs the other event tools have.
-    html = (html.replace('</style>', '</style><link rel="stylesheet" href="../events/shell.css?v=2"><link rel="stylesheet" href="../site.css?v=1"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet"><body data-tab=events><script src="../city-names.js?v=1"></script><script src="../events/shell.js?v=1"></script>', 1)
+    html = (html.replace('</style>', '</style><link rel="stylesheet" href="../events/shell.css?v=2"><link rel="stylesheet" href="../site.css?v=1"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet"><body data-tab=events><script src="../city-names.js?v=2"></script><script src="../events/shell.js?v=1"></script>', 1)
             .replace('<small>STATION CLIMATE　 /　 07–15 MAR 1993</small>', '', 1))
     if '../events/shell.js' not in html:
         raise ValueError('Check the page head in the 1993 replay template')

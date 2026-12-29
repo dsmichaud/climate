@@ -823,7 +823,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./live-stations.js?v=17"></script>
 <script src="./observation-snapshots.js?v=1"></script>
 <script src="./regional-extremes.js?v=9"></script>
-<script src="./city-names.js?v=1"></script>
+<script src="./city-names.js?v=2"></script>
 <script src="./world-stations.js?v=1"></script>
 <script src="./world-weather.js?v=2"></script>
 <script src="./wmo-history.js?v=2"></script>
@@ -834,10 +834,10 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./unusual.js?v=4"></script>
 <script src="./now-products.js?v=1"></script>
 <script src="./report-audit.js?v=2"></script>
-<script src="./climate-check.js?v=11"></script>
+<script src="./climate-check.js?v=12"></script>
 <script src="./staged-load.js?v=2"></script>
 <script src="./filled-reports.js?v=1"></script>
-<script src="./quality.js?v=4"></script>
+<script src="./quality.js?v=5"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -9338,7 +9338,7 @@ const Pages3 = (() => {
 
   /* ======================= Events: overview ======================= */
   const NEW_ENGLAND = ['ME', 'NH', 'VT', 'MA', 'RI', 'CT'];
-  const REPLAY_SITES = { KPSM: 'Portsmouth', KDAW: 'Rochester', KCON: 'Concord', KMHT: 'Manchester', K1P1: 'Plymouth', KLEB: 'Lebanon', KBTV: 'Burlington', KALB: 'Albany', KSFM: 'Sanford', KPWM: 'Portland', KBVY: 'Beverly', KBOS: 'Boston' };
+  const REPLAY_SITES = { KPSM: 'Portsmouth', KDAW: 'Rochester', KCON: 'Concord', KMHT: 'Manchester', K1P1: 'Plymouth', KLEB: 'Lebanon', KBTV: 'Burlington', KALB: 'Albany', KSFM: 'Sanford', KPWM: 'Portland', KBVY: 'Beverly', KBOS: 'Boston', KORH: 'Worcester' };
   const FAMOUS_COLORS = { Snow: '#2e4a9e', Tropical: '#006960', Wind: '#46525b', Ice: '#4a78c8', Heat: '#c8423b', Cold: '#1d2b6e', Flooding: '#2f8a55', Severe: '#d98a2b' };
   let famousFile = null;
   const famousStorms = () => famousFile || (famousFile = fetch('stories/events.json').then((r) => { if (!r.ok) throw Error('Storm list'); return r.json(); }).catch((e) => { famousFile = null; throw e; }));

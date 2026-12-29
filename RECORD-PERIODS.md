@@ -19,6 +19,7 @@ Checked December 24, 2026. Report links open the latest NWS daily summary. The s
 | KMHT | USW00014710 | [GYX](https://forecast.weather.gov/product.php?site=GYX&issuedby=MHT&product=CLI&format=txt&version=1&glossary=0) | 1885 | MHTthr |
 | KMIA | USW00012839 | [MFL](https://forecast.weather.gov/product.php?site=MFL&issuedby=MIA&product=CLI&format=txt&version=1&glossary=0) | 1895 | MIAthr |
 | KMLB | USW00012838 | [MLB](https://forecast.weather.gov/product.php?site=MLB&issuedby=MLB&product=CLI&format=txt&version=1&glossary=0) | 1939 | MLBthr |
+| KORH | USW00094746 | [BOX](https://forecast.weather.gov/product.php?site=BOX&issuedby=ORH&product=CLI&format=txt&version=1&glossary=0) | 1892 | ORHthr |
 | KPHX | USW00023183 | [PSR](https://forecast.weather.gov/product.php?site=PSR&issuedby=PHX&product=CLI&format=txt&version=1&glossary=0) | 1895 | PHXthr |
 | KPSM | USW00004743 | [GYX](https://forecast.weather.gov/product.php?site=GYX&issuedby=PSM&product=CLI&format=txt&version=1&glossary=0) | Unverified | Airport only |
 | KPWM | USW00014764 | [GYX](https://forecast.weather.gov/product.php?site=GYX&issuedby=PWM&product=CLI&format=txt&version=1&glossary=0) | 1941 | PWMthr |
