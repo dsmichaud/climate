@@ -316,7 +316,7 @@ dialog::backdrop { background: rgba(23,35,43,.45); }
 #recordSources summary { color:var(--blue); cursor:pointer; }
 #recordSources p { margin:6px 0; max-width:82ch; }
 #gRecords {max-width:100%}
-#dayActions:has(>a[hidden]+a[hidden]) { display:none; }
+#dayActions:has(>a[hidden]+a[hidden]:last-child) { display:none; }
 #dayActions a[hidden] {display:none}
 .dayNav { flex-wrap:nowrap; white-space:nowrap; margin-bottom:4px; }
 @media(max-width:540px){ .dayNav { justify-content:space-between; gap:8px; } }
