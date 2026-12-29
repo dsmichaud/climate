@@ -842,7 +842,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
 <script src="./station-time-compare.js?v=1"></script>
-<script src="./snow/snow.js?v=1"></script>
+<script src="./snow/snow.js?v=2"></script>
 <script src="./checkup/notes.js?v=1"></script>
 </head>
 <body>
@@ -8127,7 +8127,7 @@ const Pages = (() => {
       if (!res) return null;
       if (!res.rows.length) return prose(esc(res.title));
       return `<h3>${esc(res.title)}</h3>` + table(['Rank', 'When', 'Value'], res.rows.map((r) => [String(r.rank), `<a href="${r.d != null ? UI.dayHash(r.d) : UI.link(r.route)}">${esc(r.label)}</a>`, r.value]))
-        + `<p class="pnote">From ${res.total.toLocaleString()} with at least 85% of days reported, ${R.period[0]} to ${R.period[1]}.${SnowHistory.has(meta.id) && /snow/i.test(res.title) ? ` The station itself measured snowfall only through 1970. <a href="snow/?station=${encodeURIComponent(meta.id)}">Snow by winter</a> has every winter since.` : ''}</p>`;
+        + `<p class="pnote">From ${res.total.toLocaleString()} with at least 85% of days reported, ${R.period[0]} to ${R.period[1]}.${SnowHistory.has(meta.id) && /snow/i.test(res.title) ? ` ${SnowHistory.own(meta.id) ? `The station itself measured snowfall only through ${SnowHistory.own(meta.id)}.` : 'The station itself does not measure snowfall.'} <a href="snow/?station=${encodeURIComponent(meta.id)}">Snow by winter</a> has the observers nearby.` : ''}</p>`;
     });
   }
   function find() {
@@ -10995,7 +10995,7 @@ const UI = (() => {
       ['Storm replays','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
       ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
       ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
-      ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station=KPSM','Portsmouth since 1954'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
+      ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'Six New England airports'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
       ['analogs', 'Similar days'], ['find', 'Find days'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
@@ -11062,19 +11062,19 @@ const UI = (() => {
       const ask = el.dataset.snowfall, tile = el.closest('.hl-i'), hide = () => { (tile || el).style.display = 'none'; }, note = (t) => { $('.hl-x', tile).innerHTML = t; };
       if (!data) { hide(); continue; }
       if (ask === 'average') {
-        el.innerHTML = facts(`A winter in ${C.esc(at.at)}, ${Math.round(at.miles)} miles away, averages ${em(F(N.total))} (${N.from}–${N.to}). ${all} goes back to ${data.winters[0].end - 1}.`)
+        el.innerHTML = facts(`A winter in ${C.esc(at.at)}, ${Math.max(1, Math.round(at.miles))} miles away, averages ${em(F(N.total))} (${N.winters < 25 ? `${N.winters} winters from ` : ''}${N.from}–${N.to}). ${all} goes back to ${data.winters[0].end - 1}.`)
           + monthTable([[`Snowfall in ${C.esc(at.at)}`, months, F]], { corner: '', order: [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5] });
         el.hidden = false; continue;
       }
       if (ask === 'snowiest') { const m = C.argmax(months); el.textContent = C.MONTHS[m]; note(`${F(months[m])} on average in ${C.esc(at.at)}. ${all}`); continue; }
       if (ask.startsWith('month:')) { el.textContent = F(months[+ask.slice(6)]); note(`average in ${C.esc(at.at)}. ${all}`); continue; }
-      const [from, to = from] = ask.split('|'), p = SnowHistory.period(data, from, to), normal = p?.names.some((s) => s.id !== N.source) ? null : SnowHistory.usual(data, from, to), m0 = +from.slice(5, 7);
+      const [from, to = from] = ask.split('|'), p = SnowHistory.period(data, from, to), normal = p?.names.length === 1 ? SnowHistory.usual(data, from, to, p.names[0].id) : null, m0 = +from.slice(5, 7);
       // A summer day or month without snow needs no line.
       if (!p || !(p.total > 0 || p.trace || normal > 0 || from.slice(0, 7) !== to.slice(0, 7) || m0 > 10 || m0 < 5)) { hide(); continue; }
       const where = p.names.map((s) => C.esc(s.at)).join(' and '), value = p.trace ? 'Trace' : F(p.total) + (p.short ? ' or more' : '');
       if (el.tagName === 'TR') {
         const w = from.endsWith('-07-01') && to.endsWith('-06-30') && data.winters.find((x) => x.end === +to.slice(0, 4));
-        el.innerHTML = `<th scope="row">Snowfall, ${where}</th><td>${value}</td><td>${normal === null ? '–' : F(normal)}</td><td>${w?.whole ? `No. ${w.rank} for snow of ${w.of} winters there. ` : ''}${all}</td>`; el.hidden = false;
+        el.innerHTML = `<th scope="row">Snowfall, ${where}</th><td>${value}</td><td>${normal === null ? '–' : F(normal)}</td><td>${w?.whole && w.of >= SnowHistory.FEWEST ? `No. ${w.rank} for snow of ${w.of} winters there. ` : ''}${all}</td>`; el.hidden = false;
       } else { el.textContent = value; note(`measured at ${where}. ${all}`); }
     }
   }

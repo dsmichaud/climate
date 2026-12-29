@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Snow by winter · Station Climate</title>
-<meta name="description" content="Snowfall at Portsmouth, New Hampshire, winter by winter since 1954, with the observer who measured each one.">
+<meta name="description" content="Snowfall winter by winter at Portsmouth, Rochester, Plymouth, Lebanon, Sanford and Beverly, with the observer who measured each one.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../events/shell.css?v=2">
 <style>
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-variant-numeric:tabular-nums}main{max-width:960px;margin:0 auto;padding:18px 22px 50px;--pease:#a23b72;--portsmouth:#c06a1a;--greenland:#2a78d6;--northhampton:#159a75}
-h1{margin:0 0 14px}section{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;margin:0 0 18px}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-variant-numeric:tabular-nums}main{max-width:960px;margin:0 auto;padding:18px 22px 50px;--s1:#a23b72;--s2:#c06a1a;--s3:#2a78d6;--s4:#159a75;--s5:#7457c8;--s6:#8a7414}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:0 0 14px}.head h1{margin:0}.head label{display:flex;align-items:center;gap:8px;font-size:14px}section{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;margin:0 0 18px}
 h2{font-size:22px;line-height:1.3;margin:0;text-wrap:balance}.lead{color:var(--ink);font-size:16px;margin:8px 0 0;max-width:68ch}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:12px 0 0}i.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}i.sw.part{opacity:.4}
 svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px var(--ui);fill:var(--muted)}svg text.v{fill:var(--ink);font-weight:700}svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
@@ -21,14 +21,14 @@ td.at,th.at{padding-left:14px}@media(max-width:760px){.m{display:none}}@media(ma
 @media(max-width:680px){main{padding:12px 12px 40px}section{padding:14px}h2{font-size:19px}.wide{margin:8px -14px 0;padding:0 14px}th,td{padding-block:8px}}
 </style><link rel="stylesheet" href="../site.css?v=1"></head>
 <body><main>
-<h1>Snow by winter</h1>
+<div class="head"><h1>Snow by winter</h1><label>Station <select id="station"></select></label></div>
 <p id="wait" role="status">Loading…</p>
 <section id="top" hidden><h2 id="said"></h2><p class="lead" id="last"></p><div class="key" id="key"></div><div id="chart"></div><p id="pick" aria-live="polite"></p></section>
 <section id="list" hidden><div class="bar"><h2>Every winter</h2><label>Order <select id="order"><option value="new">Newest first</option><option value="most">Snowiest first</option><option value="least">Least snowy first</option></select></label></div><div class="wide"><table id="table"></table></div><button type="button" id="more"></button></section>
 <section id="who" hidden><h2>Who measured the snow</h2><div id="people"></div></section>
-<details id="how" hidden><summary>How this is counted</summary><p>A winter runs from July through June. It comes from the first observer in the list who measured all of it, and amounts are never mixed or adjusted. Each rank is within that observer’s own winters.</p><p>Some reports leave snowfall blank. A blank counts as no snow when the observer measured no precipitation that day, or when neither Concord nor Portland had a tenth of an inch. A winter is ranked if the blanks that remain could hide no more than a tenth of its total, judged by the average at Concord and Portland.</p><p>These are the observers’ daily reports, from <a href="https://www.rcc-acis.org/">NOAA’s regional climate centers</a>. They are updated each night.</p></details>
+<details id="how" hidden><summary>How this is counted</summary><p>A winter runs from July through June. It comes from the first observer in the list above who measured all of it, and amounts are never mixed or adjusted. Each rank is within that observer’s own winters.</p><p>Some reports leave snowfall blank. A blank counts as no snow when the observer measured no precipitation that day, or when neither <span class="near"></span> had a tenth of an inch. A winter is ranked if the blanks that remain could hide no more than a tenth of its total, judged by the average at those two, and if that observer has at least ten full winters.</p><p>These are the observers’ daily reports, from <a href="https://www.rcc-acis.org/">NOAA’s regional climate centers</a>. They are updated each night.</p></details>
 </main>
 <script>if(!new URLSearchParams(location.search).get('station'))history.replaceState(null,'','?station=KPSM')</script>
 <script src="../city-names.js?v=1"></script><script src="../events/shell.js?v=2"></script>
-<script src="snow.js?v=1"></script><script src="app.js?v=1"></script>
+<script src="snow.js?v=2"></script><script src="app.js?v=2"></script>
 </body></html>
