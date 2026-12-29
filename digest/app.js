@@ -61,7 +61,7 @@
   const without=Object.keys(data.stations).filter(id=>!w.rows[id]?.[k]&&(!S.mine||favs.includes(id))&&(S.mine||!Object.values(cities?.pages||{}).includes(id)));
   $('left').textContent=without.length?`Archived stations not ranked for these dates, with too few days on file: ${list(without.map(id=>data.stations[id].name))}.`:'';
  }
- const TONE={warm:'warm',runUp:'warm',up:'warm',high:'warm',cool:'cool',runDown:'cool',down:'cool',low:'cool',wet:'wet',rain:'wet'};
+ const TONE={warm:'warm',runUp:'warm',up:'warm',high:'warm',cool:'cool',runDown:'cool',down:'cool',low:'cool',wet:'wet',rain:'wet',snowy:'wet',white:'wet'};
  let now;
  function week(){
   now=D.whole(data,S.week,nation,S.mine?favs:null);
@@ -70,7 +70,7 @@
   $('weekLead').textContent=D.summary(now);$('weekLead').hidden=!$('weekLead').textContent;
   // A pair keeps its sides, so an empty card holds the place of one with nothing to show.
   const EMPTY={warm:'Warmest for the time of year',cool:'Coldest for the time of year',runUp:'Longest run above normal',runDown:'Longest run below normal',up:'Day furthest above normal',down:'Day furthest below normal'};
-  $('facts').innerHTML=[['warm','cool'],['runUp','runDown'],['up','down'],['high','low'],['wet','rain']].filter(p=>p.some(k=>one.has(k))).flat().map(k=>{const x=one.get(k);
+  $('facts').innerHTML=[['warm','cool'],['runUp','runDown'],['up','down'],['high','low'],['wet','rain'],['snowy','white']].filter(p=>p.some(k=>one.has(k))).flat().map(k=>{const x=one.get(k);
    if(!x)return `<div class="c f ${TONE[k]}"><small class="k">${EMPTY[k]||''}</small>None</div>`;
    return `<a class="c f ${TONE[k]}" href="${link(x.id,x.path)}"><small class="k">${x.label}</small><span class="n">${esc(name(x.id))}</span><span class="row"><b>${x.text}</b>${x.note?`<small>${x.note}</small>`:rank(x.rank,k==='cool'?-1:1)}</span></a>`}).join('');
   records();
