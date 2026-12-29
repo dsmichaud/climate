@@ -161,7 +161,8 @@
     PANV: [['2019-05-01', ALWAYS, ['SLP'], { altimeter: 3 }, OFFSET]], // 5 to 20 high
     PANU: [['2024-04-25', ALWAYS, ['SLP'], { altimeter: 5 }, OFFSET]], // 9 low
     PAAV: [['2026-12-02', ALWAYS, ['SLP'], { altimeter: 5 }, OFFSET]], // 9 high
-    KSFM: [['2000-06-17', '2001-09-26', ['P'], , SILENT],
+    KSFM: [['1999-08-02', '1999-09-13', ['T'], , 'the thermometer fell from 75 to 48 in an hour and then read 15 to 30 degrees below every airport nearby, under cloud too'], // 25 at midnight on August 2; not the hollow's own cold, which comes on clear, calm nights
+      ['2000-06-17', '2001-09-26', ['P'], , SILENT],
       ['2001-09-27', '2002-09-04', ['P'], , 'the gauge added about an inch to every hour with rain'], // P0001, P0002, then P0100 at the end of the hour
       ['2003-03-27', '2003-03-27', ['P'], [3.7, 3.9]], // clear sky; 0.05 in at Portland
       ['2004-10-30', '2004-12-11', ['P'], , 'the gauge jumped by whole inches'], // P1199 in an hour on November 24
