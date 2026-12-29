@@ -28,4 +28,4 @@ Roadmap item 6. The user asked for it on 2026-12-28. A short summary is in [HAND
 
 ## Next
 
-- The roadmap's next step for this pipeline is short city pages.
+- City pages are built: see [city/NOTES.md](../city/NOTES.md).
