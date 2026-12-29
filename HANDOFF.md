@@ -75,7 +75,9 @@ Built 2026-12-28, ahead of the station check-up, snow for Portsmouth and the who
 
 Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the second half of Unusual right now. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Checked live the same day: the first build ranked 388 cities in 454 seconds, and the page works at phone and desktop size. The home page and search box link to it.
 
-**National weekly digest**, built the same day. The weekly part of Unusual right now has a second half, "Across U.S. cities": the week's extremes, the longest runs and every record for the same week, from `data/country/weeks.json`. `refresh.py` runs `digest/feed.cjs` after the nightly steps to add it to `data/digest.xml`. Next action: after the merge, check that the build log says "Feed with U.S. cities in 8 weeks" and that the page and feed show the section.
+**National weekly digest**, built the same day. The weekly part of Unusual right now has a second half, "Across U.S. cities": the week's extremes, the longest runs and every record for the same week, from `data/country/weeks.json`. `refresh.py` runs `digest/feed.cjs` after the nightly steps to add it to `data/digest.xml`. Checked live the same day, page and feed.
+
+**City pages**, built 2026-12-29. `city/` has a page for each of 415 cities: ranks, the past twelve months, normals and records, with doubtful records marked. Choices and evidence are in [city/NOTES.md](city/NOTES.md). Next action: after the merge, check that `data/nightly.json` lists `city` as ok and that `city/?city=BOSthr` works on the live site.
 
 ## Decades compared (`then/`, called Then and now until 2026-12-28): ten-year averages at each station
 
