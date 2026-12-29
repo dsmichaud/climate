@@ -91,7 +91,7 @@ NOAA's daily values came from the same thermometers and have the same numbers, s
 | 1990-12-05, 2000-05-08 to 05-09 | Dew points of −37, and up to 84 with 59 to 65 at Westfield and Boston |
 | 1997-08-01, 2008-02-27 | Gusts of 128 kt in a 7 kt breeze, and 118 kt from an iced-up sensor |
 | 2016-04-01 | Pressures of 1066 for 1001 |
-| 2021-01-26 to 01-28 | 4.6 in of rain in light snow, with 0.3 or less at Boston and Westfield. `false-days.cjs` blanks the daily totals too where NOAA has none |
+| 2021-01-26 to 01-28 | 4.6 in of rain in light snow, with 0.3 or less at Boston and Westfield. `false-days.cjs` blanks the daily totals too, unless NOAA has the same amount |
 
 Left alone: about 40 lone dew points and 80 pressures 8 to 14 mb off, scattered from 1950 to 2025.
 

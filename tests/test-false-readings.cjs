@@ -90,6 +90,6 @@ console.log('PASS: false readings at Boston, the South Pole, Alaska and Sanford,
   fs.mkdirSync(path.join(dir,'KORH'));const f=n=>path.join(dir,'KORH',n);
   fs.writeFileSync(f('daily.csv'),'station,day,max_temp_f,min_temp_f,precip_in\nORH,2021-01-25,33,15,0.0\nORH,2021-01-26,31,19,1.5\nORH,2021-01-28,28,11,1.23\n');
   fs.writeFileSync(f('ghcnd.csv'),'date,tmax,tmin,prcp\n2021-01-26,31.0,19.0,\n2021-01-28,28.0,11.0,0.00\n');F.run(dir,()=>{});
-  assert.equal(fs.readFileSync(f('daily.csv'),'utf8'),'station,day,max_temp_f,min_temp_f,precip_in\nORH,2021-01-25,33,15,0.0\nORH,2021-01-26,31,19,None\nORH,2021-01-28,28,11,1.23\n','rain goes where NOAA has none');
+  assert.equal(fs.readFileSync(f('daily.csv'),'utf8'),'station,day,max_temp_f,min_temp_f,precip_in\nORH,2021-01-25,33,15,0.0\nORH,2021-01-26,31,19,None\nORH,2021-01-28,28,11,None\n','rain goes unless NOAA has the same');
   fs.rmSync(dir,{recursive:true});
 }
