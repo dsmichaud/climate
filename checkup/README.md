@@ -31,4 +31,41 @@ A sudden fault is a difference 5°F or more from the same weeks of the last five
 
 - After the merge, check that `data/nightly.json` lists `checkup` as ok and that the page loads.
 - The country page can show the same cautions for archived cities.
-- Entry check for new stations: run `check` over a whole history before a station joins.
+
+## Entry check for new stations
+
+Run this before adding a station to `stations.txt`. It looks over the station's whole history and changes nothing on the site.
+
+```
+node tools/entry-check.cjs /tmp/work KORH
+```
+
+It builds the station's files in the scratch folder the way the nightly build would (a few minutes), compares them with every airport within 130 miles, open or closed, and writes `checkup/entries/KORH.md`.
+
+1. Read the page. **Ready** means nothing stands in the way. **Settle first** lists readings that are probably false. **Partly checked** means too few airports.
+2. Look at each listed stretch by hand, and write what you found under "Checked by hand". A new run keeps that part.
+3. Fix what is false (`FALSE` in `quality.js`, or the source order) before the station joins.
+4. Add the station to `stations.txt`, and run `node tools/checkup-neighbors.cjs /tmp/work/data /tmp/work/cache KORH`.
+
+`tests/test-entry-check.cjs` fails when a station after the first 19 has no page, or has something to settle and nothing written about it.
+
+What it checks (`entry.cjs`):
+
+- **Values** in the order station pages use: the report's own high and low, then NOAA, then the airport's summary. The nightly check reads only `daily.csv`, which before about 2000 is not always what a page shows.
+- **Drift**: the nightly rules, run for every month since the record began. The eight steadiest airports are picked again every five years. Drifts are listed and do not stop a station, because the site flags drift and leaves readings alone. One of 2.5°F or more does.
+- **False stretches**: two weeks 5°F or more off, and six times the station's usual scatter for the season (or 9°F). Milder ones are listed as probable weather.
+- **Rain**: three months far from the airports' share, allowing for how patchy rain is there, and very wet days no airport saw.
+- **NOAA**: years when 5% of days are 5°F or more from NOAA's own record.
+- **Gaps**, thin hourly years, and years when the quality rules set aside 100 or more values.
+
+A summit has no airport near its height. It is compared with airports far below, where only a large fault shows.
+
+**Tried on the 19 stations here, 2026-12-29.** Six came out Ready: Pease, Burlington, Denver, Concord, Whitefield and Beverly. It found Sanford's false rain of 2002 and 2004, known already, and three false stretches that were not known and are on the site now:
+
+| Station | Days | Shown | Nearby |
+| --- | --- | --- | --- |
+| Sanford | 1999-07-24 to 1999-09-25 | lows near 34 and highs near 55 in August | 54 and 80 |
+| Dover | 2012-01-12 to 2012-01-30 | highs 43 to 50 | about 25 |
+| Lebanon | 2011-01-17 to 2011-02-09, 2026-02-02 to 2026-02-20 | highs 43 to 60 | 27 to 36 |
+
+In each the temperature jumps from hour to hour while the dew point stays steady. They are not fixed yet. Stretches at other stations (Boston 1984, Midway 1998, Manchester 2003, Boise 2014, Phoenix 1953 and 1954) have not been looked into. Boise's is probably a cold-air pool in the valley.

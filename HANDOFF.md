@@ -55,6 +55,13 @@ Built 2026-12-28. The hourly grid and quality rules are in `quality.js` only, us
 
 Built 2026-12-28, roadmap item 2. `checkup/` compares each archived station's highs and lows with up to eight airports every night and reports a lasting drift or a sudden fault. The user chose to flag drift and leave readings alone. It has a page (`checkup/`), a nightly step and a short caution on station day, month and year pages and on Unusual right now. `checkup/notes.js` lets any page show the same caution. Portsmouth is flagged since June 2024, and so are Manchester, Phoenix, Portland, Concord and Denver. Rules, evidence and next action are in [checkup/README.md](checkup/README.md).
 
+## Entry check for new stations
+
+Built 2026-12-29 (the user approved the roadmap's suggested next steps). `node tools/entry-check.cjs WORK ID` runs the check-up over a station's whole history before it joins and writes `checkup/entries/ID.md`. A test requires that page for every station after the first 19. Method and evidence: [checkup/README.md](checkup/README.md).
+
+- Worcester is ready. Bangor needs the airport's summary in place of NOAA for March 1995 to June 1999. Mount Washington needs its own wind and visibility limits in `quality.js`, or 564 real hours above 100 mph are hidden.
+- Next action: false temperatures it found on the site now at Sanford (July to September 1999), Dover (January 2012) and Lebanon (January 2011, February 2026) need blanking.
+
 ## Snow for Portsmouth
 
 Built 2026-12-28. Pease measured snowfall only through 1970, so `snow/` adds Portsmouth's winters from 1954 to now, each from one named observer: Pease, a Portsmouth volunteer, Greenland, and North Hampton for 2014–15. It has a page (`snow/`), a nightly step and lines on Pease's history, month, day and climate pages. Rules, evidence and next action are in [snow/README.md](snow/README.md).
