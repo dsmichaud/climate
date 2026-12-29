@@ -83,9 +83,9 @@ Built 2026-12-28, ahead of the station check-up, snow for Portsmouth and the who
 
 ## The whole country, each night
 
-Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the second half of Unusual right now. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Checked live the same day: the first build ranked 388 cities in 454 seconds, and the page works at phone and desktop size. The home page and search box link to it.
+Built 2026-12-28, roadmap item 6. `country/` ranks about 390 U.S. cities against their official records each night, on a map and in a list, as the map view of Unusual right now. It is the first feature with its own nightly step. Choices, evidence and next steps are in [country/NOTES.md](country/NOTES.md). Checked live the same day: the first build ranked 388 cities in 454 seconds, and the page works at phone and desktop size. The home page and search box link to it.
 
-**National weekly digest**, built the same day. The weekly part of Unusual right now has a second half, "Across U.S. cities": the week's extremes, the longest runs and every record for the same week, from `data/country/weeks.json`. `refresh.py` runs `digest/feed.cjs` after the nightly steps to add it to `data/digest.xml`. Checked live the same day, page and feed.
+**National weekly digest**, built the same day and checked live. The step also writes `data/country/weeks.json`: what leads each finished week across the cities, and every record. Since 2026-12-29 it is joined with the archived stations in one list (see Unusual right now below). `refresh.py` runs `digest/feed.cjs` after the nightly steps to do the same for `data/digest.xml`.
 
 **City pages**, built 2026-12-29. `city/` has a page for each of 415 cities: ranks, the past twelve months, normals and records, with doubtful records marked. Choices and evidence are in [city/NOTES.md](city/NOTES.md). Checked live the same day. The home page search box finds them by name since then, below the first station (`city/search.js`).
 
@@ -145,8 +145,13 @@ Found while checking numbers for Decades compared. Merged as a621f58. On the liv
 
 Merged as 11c9a6c on 2026-12-28 and checked live: the nightly files, the feed, Sanford's and Pease's corrected rain, and the page and home page at phone and desktop size.
 
-- **Page** `digest/`, linked from the Now column on the home page (moved up from the archive list at the user's request, 2026-12-28) and the search box. It ranks every archived station against its own record for the last 7 days, the last 30 days and the year so far, by temperature, precipitation or snow. Under it is a digest of each finished week: warmest or coldest station, longest run, biggest daily departure, wettest and snowiest day, lowest temperature, and every record set or tied. "My stations" limits both parts to saved stations. Choices are kept in the address.
-- **Jump links** at the top of `digest/` lead to the station week, station records, U.S. cities week, longest runs and city records (2026-12-29, at the user's request: the lower sections were easy to miss). Each also works in an address, such as `digest/#city-records`.
+- **Page** `digest/`, linked from the Now column on the home page (moved up from the archive list at the user's request, 2026-12-28) and the search box. Rebuilt 2026-12-29 at the user's request, because it was far too long: about half the height on a phone.
+  - **One list.** U.S. cities and archived stations are ranked together, each place once. A place that is both (Miami, Boston) shows the city's record and opens the station's pages. `pages` in the country files says which are the same. Archived stations with no city record (Portsmouth, Sanford, Lebanon, Plymouth, Beverly, Midway) join with their own. `whole()` in `digest.js` does this for the weeks, `places()` in `digest/app.js` for the ranking.
+  - **Ranking cards**: above normal on the left, below on the right, six a side and then more on request. A rank shows only in the top five, as 2/125 with no words.
+  - **Week cards** in warm and cold pairs (time of year, run, day, highest and lowest temperature), then wettest week and wettest day. The week menu always has its own line. The user left the snowiest day out; the feed still has it.
+  - **Records** filter by time (all-time, monthly, daily), type (warm, cold, snow, precip), region and state. Most extreme first: all-time, then monthly, then daily, longest record first.
+  - "My stations" limits everything to saved stations and their own records. Choices are kept in the address.
+- **Jump links** at the top of `digest/` lead to the week and the records (`#week`, `#records`). The older `#cities`, `#runs` and `#city-records` still land in the right place.
 - **Nightly files** `data/digest.json` and `data/digest.xml` (RSS, one entry a week), written by `record-index.cjs` with `digest.js`. Weeks are worked out from the full record each time, so nothing has to be stored between builds. A Sunday-to-Saturday week is written up from the Monday after it. In early January the year ranked is still the one that just ended.
 - When `digest.json` is missing, as in previews, the page works the same result out from the 19 station files. It took about 3 seconds.
 - Ranks use `history-ranks.js` and `unusual.js`, as the home page does. All 16 temperature ranks the two share matched.

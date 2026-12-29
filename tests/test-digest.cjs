@@ -22,15 +22,17 @@ const info=id=>({name:id+' & Co, NH'});
   assert.equal(D.iso(d.weeks[0].start),'2026-12-13');
   const later=D.build([book('KAAA','2026-12-28',warm),book('KBBB','2026-12-28')],info),w=later.weeks[0];
   assert.equal(D.iso(w.start),'2026-12-20');assert.equal(D.iso(w.end),'2026-12-26');assert.equal(later.weeks.length,8);
-  const f=D.facts(w,null,US),find=l=>f.facts.find(x=>x.label===l);
-  assert.match(f.lead,/^1 of 2 stations ran warmer than normal, and one had a top-three warm week\.$/);
-  assert.equal(find('Longest run').text,'30 days in a row above normal');assert.equal(find('Longest run').id,'KAAA');
-  assert.equal(find('Wettest day').text,'3.20 in on December 23');assert.equal(find('Wettest day').path,'h/2026/12/23');
-  assert.ok(!find('Snowiest day'));
+  const f=D.whole(later,0),words=D.facts(f,US),find=k=>words.find(x=>x.k===k);
+  assert.match(D.summary(f),/^1 of 2 stations ran warmer than normal, and one had a top-three warm week\.$/);
+  assert.equal(find('runUp').text,'30 days');assert.equal(find('runUp').note,'since Nov 27');assert.equal(find('runUp').id,'KAAA');
+  assert.deepEqual([find('rain').text,find('rain').note,find('rain').path],['3.20 in','Dec 23','h/2026/12/23']);
+  assert.ok(parseFloat(find('wet').text)>=3.2,'the whole week is at least its wettest day');assert.equal(find('wet').id,'KAAA');
+  assert.equal(find('warm').id,'KAAA');assert.equal(find('cool').id,'KBBB');assert.match(find('up').text,/^\+/);assert.match(find('down').text,/^−/);
+  assert.ok(!find('white'));
   const low=f.records.find(r=>D.iso(r.t)==='2026-12-22');assert.equal(low.scope,'ever');assert.equal(low.head,'Warmest low on record');
   assert.equal(f.records[0].scope,'ever','biggest records first');
   assert.ok(f.records.some(r=>r.k==='p'&&r.v===3.2));
-  assert.deepEqual(D.facts(w,['KBBB'],US).records,[]);assert.equal(D.facts(w,['KZZZ'],US).stations,0);
+  assert.deepEqual(D.whole(later,0,null,['KBBB']).records,[]);const none=D.whole(later,0,null,['KZZZ']);assert.equal(none.ranked,0);assert.deepEqual(D.facts(none,US),[]);assert.equal(D.summary(none),'');
   const xml=D.feed(later,'https://example.org/');
   assert.equal(xml.split('<item>').length,9);assert.match(xml,/<title>Week of December 20, 2026: \d+ records?<\/title>/);assert.match(xml,/\?week=2026-12-20</);
   assert.ok(!/&(?!(amp|lt|gt|quot);)/.test(xml),'escaped');assert.ok(!/NaN|undefined|Invalid/.test(xml));assert.match(xml,/KAAA &amp;amp; Co/);
@@ -38,27 +40,40 @@ const info=id=>({name:id+' & Co, NH'});
 }
 { // the same week across U.S. cities, on the page and in the feed
   const start=date(2026,11,20),end=start+6,row=(dep,rank,more={})=>({t:{v:50,dep,rank,first:1950},...more}),rec=(k,v,head,scope,years)=>({t:start+2,k,v,head,scope,years});
-  const rows={AAA:row(5,[1,1,77,0],{run:{days:33,sign:1,start:end-32},day:{t:end,v:20},records:[rec('hi',70,'Warmest December 22 on record','date',77),rec('p',3,'Wettest December day on record','month',90)]}),
-    BBB:row(2,[20,1,60,0],{run:{days:12,sign:1,start:end-11},low:{t:start,v:-3},records:[rec('lo',-3,'Lowest temperature on record','ever',60),rec('hi',10,'Coldest high for December 22 on record','date',49)]}),
+  const rows={AAA:row(5,[1,1,77,0],{run:{days:33,sign:1,start:end-32},up:{t:end,v:20},records:[rec('hi',70,'Warmest December 22 on record','date',77),rec('p',3,'Wettest December day on record','month',90)]}),
+    BBB:row(-2,[20,-1,60,0],{run:{days:12,sign:-1,start:end-11},low:{t:start,v:-3},records:[rec('lo',-3,'Lowest temperature on record','ever',60),rec('hi',10,'Coldest high for December 22 on record','date',49)]}),
     CCC:row(-9,[2,-1,49,0],{run:{days:80,sign:-1,start:end-79}}),DDD:{end}};
-  const w=D.gather(rows,start,end,50),n=D.nation(w,US);
-  assert.equal(n.lead,'Both cities ran warmer than normal, and one had a top-three warm week.','49 years is too few');
-  assert.deepEqual(w.runs.map(r=>r.id),['AAA','BBB']);assert.equal(n.runs[0].text,'33 days above normal, since November 24');
-  assert.deepEqual(n.records.map(r=>r.scope),['ever','month','date']);assert.equal(n.count,'3 records set or tied');
-  assert.equal(n.split,'1 for warmth, 1 for cold and 1 for precipitation. 1 for any time of year, 1 for the month and the rest for the date.');
-  assert.ok(!n.facts.some(f=>f.label==='Longest run'));assert.ok(!('records' in w.rows.AAA));
-  const quiet=D.nation(D.gather({},start,end,50),US);assert.deepEqual([quiet.lead,quiet.count,quiet.split],['','No records set','']);
-  const base=D.build([book('KAAA','2026-12-28')],info),cities={names:{AAA:'Aa & Bb, NH',BBB:'Bb, VT'},weeks:[w]},xml=D.feed(base,'https://example.org/',cities);
-  assert.equal(xml.split('Across U.S. cities&lt;').length,2,'only the week that has city figures');assert.match(xml,/Aa &amp;amp; Bb/);assert.ok(!/NaN|undefined|Invalid/.test(xml));
+  const w=D.gather(rows,start,end,50),l=w.leads;
+  assert.equal(D.summary(w),'1 of 2 stations ran warmer than normal, and one had a top-three warm week.','49 years is too few');
+  assert.deepEqual([l.warm.id,l.cool.id,l.runUp.id,l.runDown.id,l.up.id,l.low.id],['AAA','BBB','AAA','BBB','AAA','BBB']);assert.ok(!l.down);
+  assert.deepEqual(w.records.map(r=>r.scope),['ever','month','date']);assert.deepEqual(w.records.map(D.kind),['cold','precip','warm']);
+  assert.deepEqual(D.gather({},start,end,50).leads,{});
+  // one list: KAAA is the same place as city AAA and must not appear twice, KBBB is only a station
+  const both=D.build([book('KAAA','2026-12-28',set=>set(start+1,'lo',45)),book('KBBB','2026-12-28',set=>{set(start+3,'lo',-20);set(start+4,'hi',75)})],info);
+  const cities={version:2,names:{AAA:'Aa & Bb, NH',BBB:'Bb, VT'},regions:{NH:'Northeast'},pages:{AAA:'KAAA'},weeks:[w]};
+  assert.ok(D.whole(both,0).records.some(r=>r.id==='KAAA'));
+  const one=D.whole(both,0,cities);assert.equal(one.ranked,3);assert.ok(!one.records.some(r=>r.id==='KAAA'),'no place twice');assert.ok(one.records.some(r=>r.id==='AAA')&&one.records.some(r=>r.id==='KBBB'));
+  assert.deepEqual([one.leads.low.id,one.leads.low.v,one.leads.runDown.id===undefined],['KBBB',-20,false]);
+  const order={ever:0,month:1,date:2};assert.ok(one.records.every((r,i,a)=>!i||order[a[i-1].scope]<=order[r.scope]),'most extreme first across both');
+  assert.ok(D.whole(both,0,cities,['KAAA']).records.every(r=>r.id==='KAAA'),'saved stations use their own record');
+  assert.equal(D.whole(both,0,{...cities,version:1}).ranked,2,'last build\'s file is passed over');assert.equal(D.whole(both,1,cities).ranked,2,'a week without cities');
+  { // a week with a rain day missing still counts what fell, without a rank
+    const w=D.whole(D.build([book('KAAA','2026-12-28',set=>{set(start+1,'p',null);set(start+2,'p',4)})],info),0);
+    assert.ok(w.leads.wet.v>=4&&w.leads.wet.v<5);assert.equal(w.leads.wet.rank,undefined);assert.equal(w.leads.rain.v,4)}
+  // the short rank: top five at its own end, and not shared by many years
+  assert.deepEqual([[2,1,125,0],[5,1,88,4],[6,1,88,0],[1,-1,88,0],[1,1,88,52],null].map(r=>D.place5(r,1)),['2/125','5/88','','','','']);
+  const base=both,xml=D.feed(base,'https://example.org/',cities);
+  assert.match(xml,/Aa &amp;amp; Bb/);assert.match(xml,/#\/KAAA\/1900-2026/);assert.match(xml,/city\/\?city=BBB/);assert.ok(!/NaN|undefined|Invalid/.test(xml));
   const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'feed-')),write=require('../digest/feed.cjs');
   fs.writeFileSync(path.join(dir,'digest.json'),JSON.stringify(base));fs.writeFileSync(path.join(dir,'digest.xml'),'first');
   assert.throws(()=>write(dir));assert.equal(fs.readFileSync(path.join(dir,'digest.xml'),'utf8'),'first','a night without city figures keeps the feed');
   fs.mkdirSync(path.join(dir,'country'));fs.writeFileSync(path.join(dir,'country/weeks.json'),JSON.stringify(cities));
-  assert.equal(write(dir),1);assert.match(fs.readFileSync(path.join(dir,'digest.xml'),'utf8'),/Across U\.S\. cities/);fs.rmSync(dir,{recursive:true});
+  assert.equal(write(dir),1);assert.match(fs.readFileSync(path.join(dir,'digest.xml'),'utf8'),/Aa &amp;amp; Bb/);fs.rmSync(dir,{recursive:true});
   const html=read('digest/index.html');for(const [,id] of read('digest/app.js').matchAll(/\$\('([a-z]+)'\)/gi))assert.ok(html.includes(`id="${id}"`),id);
   { // jump links at the top point at sections that exist
     const app=read('digest/app.js'),links=app.match(/items=\[(.*)\];/)[1];
-    for(const id of ['week','records','cities','runs','city-records'])assert.ok(html.includes(`id="${id}"`)&&links.includes(`['${id}',`),id);
+    for(const id of ['week','records'])assert.ok(html.includes(`id="${id}"`)&&links.includes(`['${id}',`),id);
+    assert.match(app,/cities:'week',runs:'week','city-records':'records'/,'older addresses still work');
   }
   assert.match(read('refresh.py'),/'digest', 'feed\.cjs'/);
 }

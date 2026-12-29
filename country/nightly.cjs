@@ -1,6 +1,7 @@
 // Ranks U.S. cities against their own official records each night. country/map.json lists the cities, the store in
 // nightly/ holds their records, and the ranks are worked out by digest.js, as for the archived stations.
-// weeks.json is the same cities week by week, for the digest page and its feed.
+// weeks.json is the same cities week by week, for the digest page and its feed, which show them in one list with the
+// archived stations. `pages` names the archived station that is the same place as a city, so no place is listed twice.
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const {reading}=require('../nightly/records.cjs'),D=require('../digest.js'),H=require('../history-ranks.js'),U=require('../unusual.js');
@@ -83,11 +84,10 @@ async function build({records,out,stations={},now=Date.now(),map=JSON.parse(fs.r
   const pages={};
   for(const id of Object.keys(stations)){const area=reference(id).area;if(rows[area])pages[area]=id}
   fs.writeFileSync(path.join(out,'ranks.json'),JSON.stringify({version:1,built:new Date(now).toISOString(),through,windows,pages,rows}));
-  const list=weeks.map(w=>D.gather(w.rows,w.end-6,w.end,YEARS)),names={};
-  const named=new Set(list.flatMap(w=>[...Object.keys(w.rows),...w.runs.map(r=>r.id),...w.records.map(r=>r.id)]));
-  for(const [sid,name,state] of map.cities)if(named.has(sid))names[sid]=name+', '+state;
+  const list=weeks.map(w=>D.gather(w.rows,w.end-6,w.end,YEARS)),names={},regions={};
+  for(const [sid,name,state,region] of map.cities){names[sid]=name+', '+state;regions[state]=region}
   const short=(k,v)=>typeof v==='number'?round(v,2):v;
-  fs.writeFileSync(path.join(out,'weeks.json'),JSON.stringify({version:1,built:new Date(now).toISOString(),names,weeks:list},short));
+  fs.writeFileSync(path.join(out,'weeks.json'),JSON.stringify({version:2,built:new Date(now).toISOString(),names,regions,pages,weeks:list},short));
   console.log(`Ranked ${Object.keys(rows).length} of ${map.cities.length} cities through ${D.iso(through)}, ${stale.length} on an older copy, ${missing.length} missing`);
 }
 module.exports=build;
