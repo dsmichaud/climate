@@ -18,17 +18,22 @@ function scatter(own,other,to){
   if(d.length<60)return NaN;
   const mid=median(d);return median(d.map(v=>Math.abs(v-mid)))*1.4826/Math.SQRT2;
 }
-async function near(meta){
-  const dy=MILES/69,dx=dy/Math.cos(meta.lat*rad),r=await fetch('https://data.rcc-acis.org/StnMeta',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({bbox:[meta.lon-dx,meta.lat-dy,meta.lon+dx,meta.lat+dy].join(','),elems:['maxt'],meta:['name','state','ll','elev','sids','valid_daterange']})});
-  if(!r.ok)throw Error('ACIS '+r.status);
-  const recent=new Date(Date.now()-180*864e5).toISOString().slice(0,10),home=meta.elevM*3.281;
+/** Airports around a station. With `since`, those that closed after that date count too, for a check of the whole history. */
+async function near(meta,since,feet=FEET){
+  const dy=MILES/69,dx=dy/Math.cos(meta.lat*rad),body=JSON.stringify({bbox:[meta.lon-dx,meta.lat-dy,meta.lon+dx,meta.lat+dy].join(','),elems:['maxt'],meta:['name','state','ll','elev','sids','valid_daterange']});
+  let list;
+  for(let attempt=0;!list;attempt++)try{ // a reply now and then comes cut or garbled
+    const r=await fetch('https://data.rcc-acis.org/StnMeta',{method:'POST',headers:{'Content-Type':'application/json'},body});
+    if(!r.ok)throw Error('ACIS '+r.status);
+    list=(await r.json()).meta;
+  }catch(e){if(attempt>=2)throw e;await new Promise(done=>setTimeout(done,3000*2**attempt))}
+  const recent=since||new Date(Date.now()-180*864e5).toISOString().slice(0,10),home=meta.elevM*3.281;
   // Type 5 is the airport ID. Airports report around the clock, so their days end at midnight, as ours do.
-  return (await r.json()).meta.filter(s=>s.ll&&s.valid_daterange[0]?.[1]>recent&&Math.abs(s.elev-home)<=FEET).flatMap(s=>{
+  return list.filter(s=>s.ll&&s.valid_daterange[0]?.[1]>recent&&Math.abs(s.elev-home)<=feet).flatMap(s=>{
     const id=s.sids.map(x=>x.split(' ')).find(x=>x[1]==='5')?.[0],mi=miles([meta.lon,meta.lat],s.ll);
     return id&&mi<=MILES?[{id,name:s.name,state:s.state,miles:Math.round(mi)}]:[]});
 }
-(async()=>{
+async function main(){
   const [data,cache,...only]=process.argv.slice(2),stations=JSON.parse(fs.readFileSync(path.join(data,'index.json'))).stations;
   const records=new Records(path.join(cache,'daily-records')),picked=fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE)):{};
   const ids=only.length?only:Object.keys(stations),found={};
@@ -43,4 +48,6 @@ async function near(meta){
   }
   const text=Object.keys(picked).sort().map(id=>`${JSON.stringify(id)}:[\n  ${picked[id].map(x=>JSON.stringify(x)).join(',\n  ')}\n]`).join(',\n');
   fs.writeFileSync(FILE,`{\n${text}\n}\n`);
-})();
+}
+module.exports={near,MILES,FEET};
+if(require.main===module)main();

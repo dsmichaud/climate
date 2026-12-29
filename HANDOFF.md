@@ -55,6 +55,13 @@ Built 2026-12-28. The hourly grid and quality rules are in `quality.js` only, us
 
 Built 2026-12-28, roadmap item 2. `checkup/` compares each archived station's highs and lows with up to eight airports every night and reports a lasting drift or a sudden fault. The user chose to flag drift and leave readings alone. It has a page (`checkup/`), a nightly step and a short caution on station day, month and year pages and on Unusual right now. `checkup/notes.js` lets any page show the same caution. Portsmouth is flagged since June 2024, and so are Manchester, Phoenix, Portland, Concord and Denver. Rules, evidence and next action are in [checkup/README.md](checkup/README.md).
 
+## Entry check for new stations
+
+Built 2026-12-29 (the user approved the roadmap's suggested next steps). `node tools/entry-check.cjs WORK ID` runs the check-up over a station's whole history before it joins and writes `checkup/entries/ID.md`. A test requires that page for every station after the first 19. Method and evidence: [checkup/README.md](checkup/README.md).
+
+- Worcester is ready. Bangor needs the airport's summary in place of NOAA for March 1995 to June 1999. Mount Washington needs its own wind and visibility limits in `quality.js`, or 564 real hours above 100 mph are hidden.
+- Next action: false temperatures it found on the site now at Sanford (July to September 1999), Dover (January 2012) and Lebanon (January 2011, February 2026) need blanking.
+
 ## Snow for Portsmouth and five more airports
 
 Extended 2026-12-29 to Rochester, Sanford, Plymouth, Beverly and Lebanon ("Snow for five more stations" on the roadmap, approved by the user). Same rules, plus a station picker, an average for each observer, ranks only with ten or more full winters, and winters left out when a third or more could be missing. Which observers, why, and what was rejected: [snow/README.md](snow/README.md). Next: after the merge, check that `data/nightly.json` lists `snow` with `ok: true` and that all six pages load.

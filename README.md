@@ -84,7 +84,7 @@ First-time setup, all possible from a phone in Safari:
 4. **Run it once** from the **Actions** tab: **Build Station Climate**, then **Run workflow**. The first run takes about two minutes per station; later runs refresh only the current year.
 5. **Install on the iPhone:** open `https://YOUR-USERNAME.github.io/REPOSITORY/` in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen like an app, and pages you have visited open offline.
 
-To add stations to the nightly build, edit `stations.txt` (one ICAO identifier per line, optionally with a first year). Each station's whole record is about 1 MB per year, and a GitHub Pages site may hold 1 GB, so keep the list to about ten long-record stations, or give a first year to trim them.
+Before adding a station, run the entry check over its whole history (checkup/README.md). To add stations to the nightly build, edit `stations.txt` (one ICAO identifier per line, optionally with a first year). Each station's whole record is about 1 MB per year, and a GitHub Pages site may hold 1 GB, so keep the list to about ten long-record stations, or give a first year to trim them.
 
 GitHub pauses scheduled workflows in public repositories after 60 days without commits. A commit, or **Run workflow**, restarts them.
 
