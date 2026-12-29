@@ -106,7 +106,7 @@ GitHub pauses scheduled workflows in public repositories after 60 days without c
 | **Unusual right now, U.S. cities** (`country/`) | About 390 U.S. cities ranked against their own official records each night, on a map and in a list, by temperature, precipitation or snow |
 | **Decades compared** (`then/`) | Ten-year averages at each archived station, what changed between them, and how much of it NOAA puts down to changes at the station |
 | **Station check-up** (`checkup/`) | Each station's highs and lows compared nightly with the airports around it, to flag a thermometer that has drifted; see [checkup/README.md](checkup/README.md) |
-| **Snow by winter** (`snow/`) | Portsmouth's snowfall each winter since 1954, from Pease and three volunteer observers, each named; see [snow/README.md](snow/README.md) |
+| **Snow by winter** (`snow/`) | Snowfall each winter at six New England airports (Portsmouth, Rochester, Sanford, Plymouth, Beverly, Lebanon), from named observers around them; see [snow/README.md](snow/README.md) |
 | **Analysis** | Trends and variability; explore conditions; climate calendar; data quality with the ERA5 check; 1-minute wind |
 | **Applications** | Wind resource screening; work windows |
 | **Compare** | Up to four stations side by side |
