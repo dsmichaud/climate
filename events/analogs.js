@@ -68,7 +68,7 @@ function run(initial=false){
 }
 function replay(at,label){
  const a=node('a',label),from=iso(at-q.radius),to=iso(at+q.radius),hour=at-(Date.parse(from)-epoch)/H;
- const regional='KPSM KCON KDAW KMHT K1P1 KLEB KBTV KALB KSFM KPWM KBVY KBOS'.split(' ').includes(q.station);
+ const regional='KPSM KCON KDAW KMHT K1P1 KLEB KBTV KALB KSFM KPWM KBVY KBOS KORH'.split(' ').includes(q.station);
  const field=({wind:'g',SLP:'p',T:'t',Td:'td',D:'w',V:'v',wx:'v'})[val('metric')];
  if(regional)a.href='../stories/?'+new URLSearchParams({event:'custom',station:q.station,from,to,hour,field});
  else{

@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),el=(tag,text)=>{const x=document.createE
 const sites={
  KPSM:['Portsmouth',84,53],KDAW:['Rochester',61,38],KCON:['Concord',42,46],KMHT:['Manchester',46,64],
  K1P1:['Plymouth',52,19],KLEB:['Lebanon',30,32],KBTV:['Burlington',22,10],KALB:['Albany',11,68],
- KSFM:['Sanford',71,22],KPWM:['Portland',90,35],KBVY:['Beverly',78,72],KBOS:['Boston',60,85]
+ KSFM:['Sanford',71,22],KPWM:['Portland',90,35],KBVY:['Beverly',78,72],KBOS:['Boston',60,85],KORH:['Worcester',36,84]
 };
 const fields={p:['Sea-level pressure','hPa',[980,990,1000,1010,1020]],t:['Temperature','°F',[15,25,32,40,60]],v:['Visibility','mi',[.25,.5,1,3,6]],w:['Wind','kt',[5,10,20,30,40]],g:['Gust','kt',[15,25,35,45,55]],td:['Dew point','°F',[10,20,30,40,55]]};
 const codeNames={SN:'snow',RA:'rain',FZRA:'freezing rain',FZDZ:'freezing drizzle',DZ:'drizzle',FG:'fog',FZFG:'freezing fog',BR:'mist',BLSN:'blowing snow',PL:'ice pellets',HZ:'haze',SHRA:'rain showers',SHSN:'snow showers',TSRA:'thunderstorm with rain'};

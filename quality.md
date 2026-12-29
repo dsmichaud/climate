@@ -77,4 +77,22 @@ NOAA's daily values came from the same thermometers and have the same numbers, s
 
 **Sanford's thermometer, 1999-08-02 to 1999-09-13** (approved by the user 2026-12-29, after a second look because Sanford is a real cold spot on clear, calm nights). It read 75 at 7:15 PM on August 2, 48 an hour later and 25 at 12:15 AM; on August 3 it went from 25 at 6:15 AM to 61 at 7:15. Lows ran 7 to 32 below the colder of Concord and Portland, against at most 11 on 2,769 nights in the same season of other years. It also read 41 to 46 under mostly overcast skies on September 5, 6 and 10, and some afternoons stopped in the 50s, 15 to 20 under the neighbors. The days before and after look real, such as 36 on September 19, and are kept. The list works by whole days, so the good hours of August 2 before evening and of September 13 after morning go too.
 
+**Worcester's hourly reports** (2026-12-29, found by looking at the largest and most isolated hourly values before the station joined; the entry check covers daily temperatures and rain only). Only hourly readings are blanked, except rain in January 2021. NOAA's daily highs and lows for these days are right and stay.
+
+| Days | What was false |
+| --- | --- |
+| 1949-12-18, 1949-12-25 | One wind of 63 kt between 22 and 26; four pressures of 950.x for 1050.x |
+| 1973-01-01 to 1975-10-31 | Reports from another station mixed in: any temperature or dew point more than 15° from the hours around it |
+| 1974-11-01 to 1975-02-28, 11 PM to 6 AM | The same, all night: 10° with fog between 36 and 34 in steady rain. Temperature, dew point, visibility and sky go |
+| 1975-03-01 to 1976-12-31, 11 PM to 6 AM | Sea-level pressure about 22 mb low |
+| 1980-11-10, 1986-01-14 to 01-15, 2013-02-20 | A few temperatures 25 to 60° off |
+| 1984-11-01 to 12-26 | Temperatures garbled in the archive, up to 130 |
+| 1990-10-18 to 11-11, 9 PM to 6 AM | Winds about four times too strong in many reports: 40, 11, 40, 9, 43 kt in turn |
+| 1990-12-05, 2000-05-08 to 05-09 | Dew points of −37, and up to 84 with 59 to 65 at Westfield and Boston |
+| 1997-08-01, 2008-02-27 | Gusts of 128 kt in a 7 kt breeze, and 118 kt from an iced-up sensor |
+| 2016-04-01 | Pressures of 1066 for 1001 |
+| 2021-01-26 to 01-28 | 4.6 in of rain in light snow, with 0.3 or less at Boston and Westfield. `false-days.cjs` blanks the daily totals too where NOAA has none |
+
+Left alone: about 40 lone dew points and 80 pressures 8 to 14 mb off, scattered from 1950 to 2025.
+
 **Not settled, left alone:** Sanford's rain reads low in many other months (2009, 2013 to 2016, 2025), without a clear start or end. Its 2.78 in on 1997-07-15 may be a local storm.

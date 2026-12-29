@@ -39,3 +39,5 @@ Compared with KPVD (44 mi), KHFD (54 mi), KBOS (45 mi), KBED (33 mi), KBDL (47 m
 ## Checked by hand
 
 2026-12-29. Can join. No reading needs a decision. The shifts listed are ordinary for a long record, and none is recent enough for the nightly check to flag.
+
+2026-12-29, before joining. The check above does not look at wind, pressure, dew point or single hours. The largest hourly values did hold false ones, such as a 147 mph gust on 1997-08-01, and winter nights from another station in 1974 and 1975. They are blanked in `quality.js`; the list is in `quality.md`.

@@ -59,7 +59,7 @@ const plain=(y,m,d)=>{const warm=y>=2017?3:0,cold=m<3||m===12,hot=m>5&&m<9,up=wo
 }
 { // the published facts
   const {stations,through}=JSON.parse(read('then/stations.json'));assert.match(through,/^20\d\d-\d\d$/);
-  assert.equal(Object.keys(stations).length,19);
+  assert.equal(Object.keys(stations).length,20);
   for(const [id,s] of Object.entries(stations)){
     if(s.adj){assert.ok(s.adj.every(v=>v===null||Math.abs(v)<6),id);assert.ok(s.first+s.adj.length-1>=+through.slice(0,4)-1,id)}
     if(s.moved){assert.match(s.moved[0],/^\d{4}-\d\d-\d\d$/);assert.ok(!s.adj||s.first>=+s.moved[0].slice(0,4),id+' is adjusted from its present site on')}

@@ -58,6 +58,8 @@ What it checks (`entry.cjs`):
 - **NOAA**: years when 5% of days are 5°F or more from NOAA's own record.
 - **Gaps**, thin hourly years, and years when the quality rules set aside 100 or more values.
 
+**Not checked:** wind, gusts, pressure, dew point and single hours. Before a station joins, list its largest and most isolated hourly values and read the reports behind them. Worcester came out Ready and still had a false 147 mph gust and two winters of another station's night reports (quality.md).
+
 A summit has no airport near its height. It is compared with airports far below, where only a large fault shows.
 
 **Tried on the 19 stations here, 2026-12-29.** Six came out Ready: Pease, Burlington, Denver, Concord, Whitefield and Beverly. It found Sanford's false rain of 2002 and 2004, known already, and false temperatures that were not known at Dover (January 2012), Lebanon (January and February 2011, February 2026) and Sanford (August and September 1999). All are blanked now. The days are in [quality.md](../quality.md#readings-found-false).

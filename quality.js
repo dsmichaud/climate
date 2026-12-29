@@ -144,7 +144,8 @@
 
   /* ---------- readings checked one by one against NOAA records or nearby stations and found false ----------
      [first day, last day, fields, test, reason]. The test is a range of false values, or {altimeter: mb} for a sea-level pressure
-     further than that from the altimeter setting in the same report (or with none to check it by). No test means every reading.
+     further than that from the altimeter setting in the same report (or with none to check it by), or {hours: [first, last]} by the
+     station's clock, or {jump: degrees} for one that far from the middle of the four hours each side. No test means every reading.
      The evidence is in quality.md. */
   const ALWAYS = '9999-12-31', OFFSET = 'the station sends a false sea-level pressure';
   const SILENT = 'the gauge sent nothing, which had been read as no rain', CLOGGED = 'the gauge read zero, or close to it, through rain and snow';
@@ -173,6 +174,22 @@
     KDAW: [['2012-01-19', '2012-01-22', ['T'], , WANDERS]], // 42 at noon with 24 at Pease, 11 miles away
     KLEB: [['2011-01-26', '2011-01-28', ['T'], , WANDERS], ['2011-02-04', '2011-02-04', ['T'], , WANDERS], ['2011-02-06', '2011-02-07', ['T'], , WANDERS], // 60 and 59 with 26 to 34 around it
       ['2026-02-11', '2026-02-13', ['T'], , WANDERS]], // 60 with 28 to 36 around it
+    KORH: [['1949-12-18', '1949-12-18', ['W'], [70, 75]], // 63 kt between 22 and 26
+      ['1949-12-25', '1949-12-25', ['SLP'], [950, 951]], // 1050.8 with the first digits lost
+      ['1973-01-01', '1975-10-31', ['T', 'Td'], { jump: 15 }, 'reports from another station are mixed into these years'],
+      ['1974-11-01', '1975-02-28', ['T', 'Td', 'V', 'C', 'ceil'], { hours: [23, 6] }, 'the night reports came from another station'], // 10 between 36 and 34 in steady rain
+      ['1975-03-01', '1976-12-31', ['SLP'], { hours: [23, 6] }, 'night pressures were about 22 mb low'],
+      ['1980-11-10', '1980-11-10', ['T'], [100, 102]], // 40 either side
+      ['1984-11-01', '1984-12-26', ['T'], { hours: [0, 23] }, 'garbled in the archive, from 14 degrees low to 130 above zero'], // NOAA's daily highs and lows are right
+      ['1986-01-14', '1986-01-15', ['T'], [30, 45]], // the dew point fell to -15 and the day began near -4
+      ['1990-10-18', '1990-11-11', ['W'], { hours: [21, 6] }, 'night winds were multiplied by about four in many reports'], // 11, 40, 9, 43 kt in turn
+      ['1990-12-05', '1990-12-05', ['Td'], [-40, -30]], // 20 and 18 either side
+      ['1997-08-01', '1997-08-01', ['G', 'PK'], [147, 148]], // 128 kt in a 7 kt breeze under a clear sky
+      ['2000-05-08', '2000-05-09', ['Td'], [70, 90]], // up to 84, with 59 to 65 at Westfield and Boston
+      ['2008-02-27', '2008-02-27', ['W', 'G', 'PK'], [50, 160]], // 118 and 116 kt from an iced-up sensor; calm an hour later
+      ['2013-02-20', '2013-02-20', ['T'], [0, 5]], // 36 to 2 within the hour, then nothing
+      ['2016-04-01', '2016-04-01', ['SLP'], [1060, 1070]], // 1001 by the altimeter
+      ['2021-01-26', '2021-01-28', ['P'], , 'the gauge added 4.6 inches in light snow, with 0.3 or less at Boston and Westfield']],
     KPWM: [['1995-03-14', '1995-10-26', ['P'], , SILENT]],
     KMHT: [['1997-01-01', '1997-11-14', ['P'], , SILENT]],
   };
@@ -187,9 +204,12 @@
   function qcGrid(g) {
     const flags = [], N = g.nH, cap = (n) => flags.length < 20000;
     const flag = (kind, i, v, val, reason) => { if (cap()) flags.push({ kind, i, v, val, reason }); };
-    const NAMES = { G: 'gust', PK: 'peak wind', T: 'temperature', SLP: 'sea-level pressure', P: 'precipitation' };
+    const NAMES = { G: 'gust', PK: 'peak wind', W: 'wind', T: 'temperature', Td: 'dew point', SLP: 'sea-level pressure', P: 'precipitation' };
     for (const [from, to, fields, test, reason] of FALSE[g.icao] || []) {
-      const range = Array.isArray(test) ? test : null, apart = test && test.altimeter;
+      const range = Array.isArray(test) ? test : null, apart = test && test.altimeter, hours = test && test.hours, jump = test && test.jump;
+      const inside = (h) => hours[0] <= hours[1] ? h >= hours[0] && h <= hours[1] : h >= hours[0] || h <= hours[1];
+      const middle = (f, h) => { const v = []; for (let k = -4; k <= 4; k++) if (k && g[f][h + k] === g[f][h + k]) v.push(g[f][h + k]); return v.length < 3 ? NaN : v.sort((a, b) => a - b)[v.length >> 1]; };
+      const drop = []; // found first, blanked after, so one false reading still counts among the hours around the next
       let first = -1, sample = NaN, count = 0; // a sensor that is always wrong gets one line in the list, not one per hour
       for (let d = 0; d < g.nDays; d++) {
         const day = `${g.dayY[d]}-${String(g.dayM[d] + 1).padStart(2, '0')}-${String(g.dayD[d]).padStart(2, '0')}`;
@@ -197,10 +217,12 @@
         for (const f of fields) for (let h = d * 24; h < d * 24 + 24; h++) {
           const x = g[f][h]; if (isNaN(x) || (range && !(x >= range[0] && x <= range[1]))) continue;
           if (apart && Math.abs(x - g.A[h] * 33.8639) <= apart) continue; // agrees, so the sensor was right
+          if (hours && !inside(h - d * 24) || jump && !(Math.abs(x - middle(f, h)) > jump)) continue;
           if (range) flag('hour', h, NAMES[f], x, 'checked against NOAA records and found false'); else { count++; if (first < 0) { first = h; sample = x; } }
-          g[f][h] = NaN;
+          drop.push([f, h]);
         }
       }
+      for (const [f, h] of drop) g[f][h] = NaN;
       if (count) flag('hour', first, NAMES[fields[0]], sample, `${count.toLocaleString('en-US')} hourly values from here ${to < '9999' ? 'to ' + to : 'on'}: ${reason}`);
     }
     // The day's high and low came from the same thermometer, whoever published them.
