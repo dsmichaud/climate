@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Loading speed trial · Station Climate</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet"><link rel="stylesheet" href="../events/shell.css?v=2">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-variant-numeric:tabular-nums}main{max-width:640px;margin:0 auto;padding:18px 22px 40px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}select{flex:1 1 200px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);min-height:44px}
+button{border:1px solid var(--rule);background:var(--ink);color:#fff;border-radius:8px;padding:8px 18px;min-height:44px;font:inherit;font-size:16px;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+table{border-collapse:collapse;width:100%;margin:12px 0}th,td{padding:9px 6px;border-top:1px solid var(--rule);text-align:right;font-size:15px}th:first-child{text-align:left;font-weight:400}thead th{border:0;font-size:14px;color:var(--muted)}
+.foot{font-size:14px;color:var(--muted)}@media(max-width:600px){main{padding:12px 12px 32px}}
+</style><link rel="stylesheet" href="../site.css?v=1"></head>
+<body><main>
+<h1>Loading speed trial</h1><p>Loads one station’s whole hourly record twice: from the new compact file, and from the yearly files the site uses now.</p>
+<div class="pick"><select id="station" aria-label="Station"></select><button id="run" type="button" disabled>Run test</button></div>
+<p id="status" role="status">Getting ready…</p>
+<table id="result" hidden><thead><tr><td></td><th>Compact file</th><th>Yearly files</th></tr></thead><tbody></tbody></table>
+<p id="ratio"></p>
+<p class="foot">Nothing is kept between runs, so each one is like a first visit. The times cover downloading and unpacking, not drawing charts. Try it on Wi-Fi and on cellular.</p>
+</main>
+<script src="../city-names.js?v=2"></script><script src="../events/shell.js?v=2"></script><script src="pack.js?v=1"></script><script src="config.js?v=1"></script><script src="app.js?v=1"></script>
+</body></html>

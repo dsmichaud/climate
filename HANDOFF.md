@@ -12,6 +12,15 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Storage trial (`fast/`)
+
+Built 2026-12-30 at the user's request: a trial of separate file storage (Cloudflare R2) with the 20 archived stations, before any decision to store every U.S. and Canadian airport. Nothing was downloaded in bulk from IEM and no station page uses it.
+
+- `fast/pack.js` packs many years of a station's CSV into one file arranged by column, and gives back the same text. `fast/build.cjs` unpacks and compares every file before keeping it. All 20 stations (1,260 years) pass: about 140 MB of yearly files become about 52 MB. Boston's 91 years are 3.9 MB.
+- `fast/index.html` loads a station both ways and shows the times. It is not linked from any page. In a local test at 20 Mbps with a slowed processor, Boston took 2.3 s against 4.9 s. That is not a phone result.
+- `.github/workflows/storage-trial.yml` copies the published files, packs them and uploads them. It needs the secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, limited to the bucket `station-climate`.
+- **Next action:** the user sets up the account. Then put the endpoint in the workflow and the public address in `fast/config.js`, merge, and check the page live. The public `r2.dev` address is rate limited and meant for testing only.
+
 ## Today's page, day pages and live wind
 
 Built 2026-12-28 at Dan's request.
