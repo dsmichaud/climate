@@ -4,7 +4,7 @@ name: Storage trial
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-3lwe88]
     paths: ['.github/workflows/storage-trial.yml', 'fast/pack.js', 'fast/build.cjs', 'fast/fetch.py']
 permissions:
   contents: read
@@ -20,7 +20,8 @@ jobs:
       AWS_DEFAULT_REGION: auto
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-      ENDPOINT: ''
+      ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
+      PUBLIC: https://pub-fcce0e2284bf49ee933e6771f3d607e0.r2.dev
       BUCKET: station-climate
     steps:
       - uses: actions/checkout@v4
@@ -33,3 +34,9 @@ jobs:
           aws s3 cp "$RUNNER_TEMP/packed" "s3://$BUCKET/" --recursive --endpoint-url "$ENDPOINT" --exclude index.json --content-type application/octet-stream --cache-control "public, max-age=3600" --only-show-errors
           aws s3 cp "$RUNNER_TEMP/packed/index.json" "s3://$BUCKET/index.json" --endpoint-url "$ENDPOINT" --cache-control "no-cache" --only-show-errors
           aws s3 ls "s3://$BUCKET/" --recursive --summarize --human-readable --endpoint-url "$ENDPOINT" | tail -2
+      - name: Read it back the way a browser on the site would
+        run: |
+          curl -fsS -A StationClimate -H 'Origin: https://dsmichaud.github.io' -D head.txt -o got.bin "$PUBLIC/KBOS/history.bin.gz"
+          cat head.txt
+          cmp got.bin "$RUNNER_TEMP/packed/KBOS/history.bin.gz"
+          grep -i '^access-control-allow-origin: *\(\*\|https://dsmichaud.github.io\)' head.txt
