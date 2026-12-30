@@ -20,7 +20,11 @@ Built 2026-12-30 at the user's request: a trial of separate file storage (Cloudf
 - `fast/index.html` loads a station both ways and shows the times. It is not linked from any page. In a local test at 20 Mbps with a slowed processor, Boston took 2.3 s against 4.9 s. That is not a phone result.
 - `.github/workflows/storage-trial.yml` copies the published files, packs them and uploads them. It needs the secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, limited to the bucket `station-climate`.
 - The [first upload](https://github.com/dsmichaud/climate/actions/runs/52852714186) worked on 2026-12-30. The workflow then read Boston's file back from the public address, byte for byte, with the header a browser on the site needs. The files are a snapshot and do not update each night.
-- **Next action:** the user times the page on a phone, then decides on the wider plan. The public `r2.dev` address is rate limited and meant for testing only, so station pages must not depend on it.
+- The user's iPhone, Boston: 0.41 s against 1.55 s on home Wi-Fi, 4.07 s against 17.9 s on weak cellular. The user then chose to use the compact files on the 20 station pages.
+- **Station pages** (2026-12-30). `fast/nightly-history.cjs` writes `data/ID/history.bin.gz`, every finished year, and notes it in `index.json` as `compact: {from, to, v}`. It is remade only when a source year changes. `compactYear` in `index.html` uses it when eight or more finished years are not yet saved in the browser, and falls back to the yearly files if anything is wrong. `Quality.ingestPacked` reads it without rebuilding the text.
+- The files are published with the site, about 52 MB, not read from R2. The `r2.dev` address is rate limited, and 20 stations fit on GitHub Pages. R2 needs a permanent address only when more stations are added than Pages can hold.
+- **Evidence.** All 1,240 finished years give the same grid bit for bit as the text reader. Whole-record loads of Boston and Plymouth in a browser gave the same 21 arrays with compact files, with yearly files and with a damaged compact file. Boston's load took 1.0 s of work against 2.0 s with no network delay.
+- **Next action:** check live after the merge. Then the user decides whether to add New England and New York.
 
 ## Today's page, day pages and live wind
 

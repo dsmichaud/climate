@@ -94,6 +94,38 @@
     g.nObs += n; return n;
   }
 
+  /** The same as ingestIEM for one year of a compact file (fast/pack.js), without rebuilding its text. Each different
+      value is read once, so a long record is ready several times sooner. tests/test-fast-pack.cjs holds the two to the
+      same answer. Returns null for a file it cannot read this way. */
+  function ingestPacked(g, pack, name) {
+    let from = 0, count = -1;
+    for (const [p, k] of pack.parts) { if (p === name) { count = k; break; } from += k; }
+    if (count < 0) return null;
+    const cols = {}; for (const c of pack.cols) cols[c.name.trim()] = c;
+    const need = ['valid', 'tmpf', 'dwpf', 'drct', 'sknt', 'gust', 'skyc1', 'skyc2', 'skyc3', 'skyc4', 'skyl1', 'skyl2', 'skyl3', 'skyl4', 'p01i', 'wxcodes'];
+    if (cols.metar || need.some((k) => !cols[k] || (cols[k].kind === 't') !== (k === 'valid') || cols[k].kind === 'd')) return null;
+    const read = (k, f) => { const c = cols[k]; if (!c) return null; if (c.kind !== 'v') throw Error(`${k} is not a list`); const t = (c[f.name] ||= c.list.map(f)); return (i) => t[c.values[i]]; };
+    const knots = (s) => { const v = num(s); return isNaN(v) ? NaN : v * 1.150779; }, word = (s) => (s || '').trim(), text = (s) => s;
+    const T = read('tmpf', num), Td = read('dwpf', num), W = read('sknt', knots), D = read('drct', num), G = read('gust', knots), P = read('p01i', num),
+      wx = read('wxcodes', word), wc = read('wxcodes', wxOf), c = [1, 2, 3, 4].map((k) => read('skyc' + k, text)), l = [1, 2, 3, 4].map((k) => read('skyl' + k, text)),
+      A = read('alti', num), SLP = read('mslp', num), V = read('vsby', num), PK = read('peak_wind_gust', knots), IA = read('ice_accretion_1hr', numT);
+    const at = cols.valid.values; let n = 0;
+    for (let i = from; i < from + count; i++) {
+      const day = Math.floor(at[i] / 1440), min = at[i] - day * 1440, di = day - g.t0; if (di < 0 || di >= g.nDays) continue;
+      const H = Math.floor(min / 60), Mi = min % 60, h = di * 24 + H + (Mi >= 30 ? 1 : 0); if (h >= g.nH) continue;
+      const dist = Mi >= 30 ? 60 - Mi : Mi;
+      if (dist >= g.dist[h]) continue;
+      g.dist[h] = dist; n++;
+      g.T[h] = T(i); g.Td[h] = Td(i); g.W[h] = W(i); g.D[h] = D(i); g.G[h] = G(i); g.P[h] = P(i);
+      const [cat, ceil] = sky([c[0](i), c[1](i), c[2](i), c[3](i)], [l[0](i), l[1](i), l[2](i), l[3](i)]);
+      g.C[h] = cat; g.ceil[h] = ceil;
+      const w = wx(i); g.wx[h] = wc(i); g.wxs[h] = w && w !== 'M' ? w : undefined;
+      if (A) g.A[h] = A(i); if (SLP) g.SLP[h] = SLP(i); if (V) g.V[h] = V(i); if (PK) g.PK[h] = PK(i); if (IA) g.IA[h] = IA(i);
+    }
+    g.nObs += n; return n;
+  }
+  const wxOf = (s) => wxClass((s || '').trim());
+
   /** After ingestion: quality checks, precipitation semantics, derived hourly fields. */
   function finalize(g) {
     for (let h = 0; h < g.nH; h++) {
@@ -332,5 +364,5 @@
     return flags;
   }
 
-  return { createGrid, dayIndex, doyOf, sky, wxClass, num, numT, ingestIEM, finalize, qcGrid, falseRain, falseTemperature, falsePressure };
+  return { createGrid, dayIndex, doyOf, sky, wxClass, num, numT, ingestIEM, ingestPacked, finalize, qcGrid, falseRain, falseTemperature, falsePressure };
 });
