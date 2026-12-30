@@ -4,7 +4,7 @@ name: Storage trial
 on:
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-3lwe88]
+    branches: [main]
     paths: ['.github/workflows/storage-trial.yml', 'fast/pack.js', 'fast/build.cjs', 'fast/fetch.py']
 permissions:
   contents: read

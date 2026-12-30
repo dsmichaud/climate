@@ -19,7 +19,8 @@ Built 2026-12-30 at the user's request: a trial of separate file storage (Cloudf
 - `fast/pack.js` packs many years of a station's CSV into one file arranged by column, and gives back the same text. `fast/build.cjs` unpacks and compares every file before keeping it. All 20 stations (1,260 years) pass: about 140 MB of yearly files become about 52 MB. Boston's 91 years are 3.9 MB.
 - `fast/index.html` loads a station both ways and shows the times. It is not linked from any page. In a local test at 20 Mbps with a slowed processor, Boston took 2.3 s against 4.9 s. That is not a phone result.
 - `.github/workflows/storage-trial.yml` copies the published files, packs them and uploads them. It needs the secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, limited to the bucket `station-climate`.
-- **Next action:** the user sets up the account. Then put the endpoint in the workflow and the public address in `fast/config.js`, merge, and check the page live. The public `r2.dev` address is rate limited and meant for testing only.
+- The [first upload](https://github.com/dsmichaud/climate/actions/runs/52852714186) worked on 2026-12-30. The workflow then read Boston's file back from the public address, byte for byte, with the header a browser on the site needs. The files are a snapshot and do not update each night.
+- **Next action:** the user times the page on a phone, then decides on the wider plan. The public `r2.dev` address is rate limited and meant for testing only, so station pages must not depend on it.
 
 ## Today's page, day pages and live wind
 
