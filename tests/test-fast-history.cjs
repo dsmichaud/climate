@@ -1,0 +1,22 @@
+'use strict';
+// The nightly compact history: noted in the index, kept while its years are unchanged, and dropped when a year is missing.
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),z=require('node:zlib'),{spawnSync}=require('node:child_process');
+const {unpack,csv}=require('../fast/pack.js'),root=fs.mkdtempSync(path.join(os.tmpdir(),'hist-')),dir=path.join(root,'KXYZ'),now=new Date().getUTCFullYear();
+fs.mkdirSync(dir);
+const years=Array.from({length:10},(_,i)=>now-9+i),text=(y,t)=>`station,valid,tmpf\nXYZ,${y}-01-01 00:54,${t}\n`;
+years.forEach((y,i)=>i%2?fs.writeFileSync(path.join(dir,y+'.csv'),text(y,'30.00')):fs.writeFileSync(path.join(dir,y+'.csv.gz'),z.gzipSync(text(y,'30.00'))));
+const run=()=>{fs.writeFileSync(path.join(root,'index.json'),JSON.stringify({stations:{KXYZ:{years,compact:{v:'old'}},KNEW:{years:[now]}}}));
+  const r=spawnSync('node',[path.join(__dirname,'..','fast','nightly-history.cjs'),root],{encoding:'utf8'});return {r,s:JSON.parse(fs.readFileSync(path.join(root,'index.json')))};};
+const file=path.join(dir,'history.bin.gz');
+let a=run();assert.equal(a.r.status,0,a.r.stderr);
+assert.deepEqual([a.s.stations.KXYZ.compact.from,a.s.stations.KXYZ.compact.to],[now-9,now-1],'finished years only');
+assert.equal(a.s.stations.KNEW.compact,undefined);
+assert.equal(csv(unpack(new Uint8Array(z.gunzipSync(fs.readFileSync(file)))),`${now-2}.csv`),text(now-2,'30.00'));
+assert.match(run().r.stdout,/0 made/);
+fs.writeFileSync(file,'damaged');assert.match(run().r.stdout,/1 made/);
+fs.writeFileSync(path.join(dir,`${now-2}.csv`),text(now-2,'31.00'));
+const b=run();assert.match(b.r.stdout,/1 made/);assert.notEqual(b.s.stations.KXYZ.compact.v,a.s.stations.KXYZ.compact.v);
+fs.rmSync(path.join(dir,`${now-3}.csv.gz`),{force:true});fs.rmSync(path.join(dir,`${now-3}.csv`),{force:true});
+const c=run();assert.equal(c.r.status,1);assert.equal(c.s.stations.KXYZ.compact,undefined);
+fs.rmSync(root,{recursive:true});
+console.log('PASS: compact histories follow their yearly files.');

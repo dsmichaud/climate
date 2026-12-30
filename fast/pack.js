@@ -1,4 +1,5 @@
-/* One compact file for many years of a station's CSV reports, arranged by column. Used by the page and by build.cjs.
+/* One compact file for many years of a station's CSV reports, arranged by column. Used by the station pages, the speed test
+   and build.cjs.
    Lossless: csv(unpack(pack(files)), name) gives back the same text, and build.cjs refuses to write a file that does not.
    Layout, before gzip: header length (uint32), header (JSON), then for each column the first bytes of every row,
    the second bytes, and so on. Neighboring rows are stored as differences, which gzip packs well. */
@@ -7,8 +8,13 @@
   const MIN = 60000, DAY = 86400000;
   const asTime = (s) => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(s) ? Date.parse(s.replace(' ', 'T') + 'Z') / MIN : NaN;
   const asDay = (s) => /^\d{4}-\d\d-\d\d$/.test(s) ? Date.parse(s + 'T00:00Z') / DAY : NaN;
-  const timeText = (v) => new Date(v * MIN).toISOString().slice(0, 16).replace('T', ' ');
-  const dayText = (v) => new Date(v * DAY).toISOString().slice(0, 10);
+  const dayText = (v) => new Date(v * DAY).toISOString().slice(0, 10), two = (n) => (n < 10 ? '0' : '') + n;
+  let lastDay, lastText;
+  const timeText = (v) => { // reports come in time order, so the date is worked out once a day
+    const d = Math.floor(v / 1440), m = v - d * 1440;
+    if (d !== lastDay) { lastDay = d; lastText = dayText(d); }
+    return `${lastText} ${two(Math.floor(m / 60))}:${two(m % 60)}`;
+  };
 
   /* files: [{name, text}], all with the same columns */
   function pack(files) {
@@ -66,7 +72,7 @@
     const n = h.rows;
     if (at + h.cols.reduce((s, c) => s + c.width * n, 0) !== u8.length) throw Error('file cut short');
     for (const c of h.cols) {
-      const out = new Int32Array(n);
+      const out = c.width === 4 ? new Int32Array(n) : new Uint16Array(n); // the list of values never passes 32,767 in two bytes
       let prev = 0;
       for (let i = 0; i < n && c.width; i++) {
         let z = u8[at + i] | (u8[at + n + i] << 8);

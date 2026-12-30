@@ -837,7 +837,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./climate-check.js?v=12"></script>
 <script src="./staged-load.js?v=2"></script>
 <script src="./filled-reports.js?v=1"></script>
-<script src="./quality.js?v=5"></script>
+<script src="./fast/pack.js?v=2"></script>
+<script src="./quality.js?v=6"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -1509,7 +1510,7 @@ const Data = (() => {
   }
 
   /* The hourly grid, report parsing and quality rules are in quality.js, which the nightly build uses too. */
-  const { createGrid, dayIndex, sky, wxClass, num, numT, ingestIEM, finalize } = Quality;
+  const { createGrid, dayIndex, sky, wxClass, num, numT, ingestIEM, ingestPacked, finalize } = Quality;
 
   /* ---------- station metadata ---------- */
   const STATE_FIPS = { AL: '01', AK: '02', AZ: '04', AR: '05', CA: '06', CO: '08', CT: '09', DE: '10', DC: '11', FL: '12', GA: '13', HI: '15', ID: '16', IL: '17', IN: '18', IA: '19', KS: '20', KY: '21', LA: '22', ME: '23', MD: '24', MA: '25', MI: '26', MN: '27', MS: '28', MO: '29', MT: '30', NE: '31', NV: '32', NH: '33', NJ: '34', NM: '35', NY: '36', NC: '37', ND: '38', OH: '39', OK: '40', OR: '41', PA: '42', RI: '44', SC: '45', SD: '46', TN: '47', TX: '48', UT: '49', VT: '50', VA: '51', WA: '53', WV: '54', WI: '55', WY: '56', PR: '72' };
@@ -1551,6 +1552,27 @@ const Data = (() => {
     }
     try { const r=await repoFetch(`data/${icao}/${name}`); return r?await r.text():null; } catch { return null; }
   }
+  /* A station's finished years in one compact file (fast/). One file is held for two minutes, long enough for both
+     stages of a load. Anything wrong with it gives null, and the yearly files are read instead. */
+  let compact = null;
+  async function compactYear(icao, st, y) {
+    const c = st?.compact;
+    if (!c || !/^[A-Z0-9]{3,4}$/.test(icao) || !/^[0-9a-f]{12}$/.test(c.v) || y < c.from || y > c.to || !window.Pack || !window.DecompressionStream) return null;
+    const key = icao + c.v;
+    if (compact?.key !== key) {
+      clearTimeout(compact?.timer);
+      compact = { key, file: fetchWithTimeout(new URL(`data/${icao}/history.bin.gz?v=${c.v}`, repoRoot).href, 60000, undefined, async (r) => {
+        if (!r.ok) return null;
+        let buf = new Uint8Array(await r.arrayBuffer());
+        if (buf[0] === 31 && buf[1] === 139) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+        return Pack.unpack(buf);
+      }).catch(() => null) };
+    }
+    const held = compact, file = await held.file;
+    clearTimeout(held.timer); held.timer = setTimeout(() => { if (compact === held) compact = null; }, 120000);
+    if (!file) return null;
+    try { const tg = createGrid(y, y, 1); return ingestPacked(tg, file, `${y}.csv`) ? packYear(tg, yearLen(y)) : null; } catch { return null; }
+  }
   async function repoJSON(path) { try { const r=await repoFetch(path); return r?await r.json():null; } catch { return null; } }
   /* per-year binary cache: parsed hourly arrays, so long records reload without re-parsing */
   const BIN_KEYS = ['T', 'Td', 'W', 'D', 'G', 'P', 'C', 'ceil', 'A', 'SLP', 'V', 'PK', 'IA'];
@@ -1568,10 +1590,10 @@ const Data = (() => {
     }
     g.nObs += n; return n;
   }
+  const yearLen = (y) => Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 3600e3) + 1;
   function ingestYear(text, y) {
     const tg = createGrid(y, y, 1); ingestIEM(tg, text);
-    const len = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 3600e3) + 1;
-    return packYear(tg, len);
+    return packYear(tg, yearLen(y));
   }
   async function nwsStation(icao, signal) {
     try {
@@ -1808,6 +1830,9 @@ const Data = (() => {
     };
     // 1. years already in this browser or published with this site: no rate limit, so a few at a time
     const need = []; let idx = 0;
+    // The compact file pays off when many years are missing here. For a few, their own files are smaller.
+    const kept = rst?.compact ? await savedYears(icao) : new Set();
+    const useCompact = !!rst?.compact && years.filter((y) => y >= rst.compact.from && y <= rst.compact.to && !kept.has(y)).length >= 8;
     const local = async () => {
       while (idx < years.length) {
         const y = years[idx++];
@@ -1818,7 +1843,8 @@ const Data = (() => {
         if (!src) {
           let text = y === firstYear && firstText && tz === tzUse ? firstText : null;
           if (!text) text = await cacheGet(`iem${icao==="NZSP"?4:3}|${iemId}|${y}|${tz}`);
-          if (!text && repoYears.has(y)) { text = await repoText(icao, `${y}.csv`); if (text) { how = 'from the GitHub archive'; fromRepo++; } }
+          if (!text && useCompact && repoYears.has(y)) { src = await compactYear(icao, rst, y); if (src) { how = 'from the GitHub archive'; fromRepo++; await cachePut(binKey, src); } }
+          if (!text && !src && repoYears.has(y)) { text = await repoText(icao, `${y}.csv`); if (text) { how = 'from the GitHub archive'; fromRepo++; } }
           if (text) { src = ingestYear(text, y); if (y < thisYear) await cachePut(binKey, src); }
         }
         if (src) record(y, src, how);

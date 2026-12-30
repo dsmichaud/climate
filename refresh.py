@@ -928,6 +928,9 @@ def main():
     if subprocess.run(['node', os.path.join(root, 'nightly', 'run.cjs'), os.path.join(a.out, 'data'), a.cache]).returncode:
         log('::warning::Nightly feature steps did not finish')
     subprocess.run(['node', os.path.join(root, 'digest', 'feed.cjs'), os.path.join(a.out, 'data')])
+    # Each station's finished years in one compact file, for the station pages. Without it they read the yearly files.
+    if subprocess.run(['node', os.path.join(root, 'fast', 'nightly-history.cjs'), os.path.join(a.out, 'data')]).returncode:
+        log('::warning::Some compact history files were not made')
     from storage import publish
     publish(a.out)
     log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in idx['stations'].items()))
