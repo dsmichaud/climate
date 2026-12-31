@@ -1536,7 +1536,7 @@ const Data = (() => {
   const AIRPORT_FILES = 'https://airports.station-climate.workers.dev/stations/';   // worker/ hands them out from Cloudflare
   let airportList = null, airportPending = null;
   function airports() {
-    if (!airportPending) airportPending = fetchWithTimeout(new URL('airports/index.json?v=4', repoRoot).href, 15000, undefined, (r) => (r.ok ? r.json() : null))
+    if (!airportPending) airportPending = fetchWithTimeout(new URL('airports/index.json?v=5', repoRoot).href, 15000, undefined, (r) => (r.ok ? r.json() : null))
       .then((j) => (airportList = j?.stations || null)).catch(() => null).then((x) => { if (!x) airportPending = null; return x; });
     return airportPending;
   }

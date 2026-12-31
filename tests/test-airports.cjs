@@ -41,7 +41,7 @@ const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), sw = fs.rea
 const v = /airports\/index\.json\?v=(\d+)/.exec(page)[1];
 assert(sw.includes(`./airports/index.json?v=${v}'`));
 const hash = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'airports', 'index.json'))).digest('hex').slice(0, 12);
-assert.equal(`${v} ${hash}`, '4 f13d64fa4dd8');
+assert.equal(`${v} ${hash}`, '5 f906082110ef');
 // The files come from Cloudflare, not from copies in the site, which has a size limit.
 assert.match(page, /AIRPORT_FILES = 'https:\/\/airports\.[a-z0-9-]+\.workers\.dev\/stations\/'/);
 assert(!fs.readFileSync(path.join(root, '.github', 'workflows', 'refresh.yml'), 'utf8').includes('fast/airports.py'));
