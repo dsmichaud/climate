@@ -1,21 +1,26 @@
-"""Download, check and store the airports of the states in fast/region.txt, one at a time.
+"""Download, check and store the airports of the states in fast/region.txt.
 
     python3 fast/region.py WORK [PART PARTS]
 
 For each airport: the station's files as the nightly build makes them, the entry check over its whole history, special and
 20-minute reports of finished years, and one compact history. They go to the storage bucket under stations/ID/.
 status.json goes last, so an airport that has one is complete and is skipped next time. Nothing on the site changes.
-IEM gets one request at a time, IEM_GAP seconds apart.
+Several airports are worked on at once (WORKERS), but they share one lock, so IEM still gets one request at a time, IEM_GAP
+seconds apart. One airport's checking and packing fills the time another spends waiting for its download.
 """
-import datetime as dt, json, os, shutil, subprocess, sys, time
+import datetime as dt, json, os, queue, shutil, subprocess, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+WORK = Path(sys.argv[1]).resolve()
+WORK.mkdir(parents=True, exist_ok=True)
+os.environ.update(BULK='1', IEM_BLOCK='20', IEM_LOCK=str(WORK / 'iem.lock'))     # refresh.py reads these, here and in the checks
 import refresh
 
-WORK = Path(sys.argv[1]).resolve()
 PART, PARTS = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (0, 1)
 BUCKET, ENDPOINT = os.environ['BUCKET'], os.environ['ENDPOINT']
+WORKERS = int(os.environ.get('WORKERS') or 3)
 LIMIT = 5.2 * 3600          # leave before the job is stopped
 KEEP = ['station.json', 'daily.csv.gz', 'ghcnd.csv.gz', 'extrema24.json', 'history.bin.gz', 'specials.bin.gz', 'check.md']
 
@@ -42,8 +47,8 @@ def specials(sdir, st):
     """Special reports, which hold the 20-minute ones too, for finished years."""
     out = sdir / 'specials'; out.mkdir()
     years = [y for y in st['years'] if y < dt.datetime.now(dt.timezone.utc).year]
-    for i in range(0, len(years), 10):
-        b = years[i:i + 10]
+    for i in range(0, len(years), 20):
+        b = years[i:i + 20]
         url = refresh.iem_url(st['iemId'], b[0], b[-1], st['tz']).replace('report_type=3', 'report_type=4')
         by = refresh.split_years(refresh.text(url, timeout=refresh.IEM_TIMEOUT))
         for y in b:
@@ -53,13 +58,13 @@ def specials(sdir, st):
     subprocess.run(['node', ROOT / 'fast' / 'specials.cjs', sdir], check=True)
 
 
-def one(sid):
+def one(sid, WORK):
     data = WORK / 'data'
     shutil.rmtree(data, ignore_errors=True)
     (WORK / f'{sid}.json').unlink(missing_ok=True)
     page = ROOT / 'checkup' / 'entries' / f'{sid}.md'
     r = subprocess.run(['node', ROOT / 'tools' / 'entry-check.cjs', WORK, sid], timeout=3600, capture_output=True, text=True)
-    print(r.stdout[-6000:], r.stderr[-800:], flush=True)
+    print(r.stdout[-6000:] + r.stderr[-800:], flush=True)
     sdir = data / sid
     st = json.loads((sdir / 'station.json').read_text())     # no file: the download itself failed
     result, notes = 'Not checked', []
@@ -84,7 +89,6 @@ def one(sid):
 
 def main():
     start = time.time()
-    WORK.mkdir(parents=True, exist_ok=True)
     states = {w for l in (ROOT / 'fast' / 'region.txt').read_text().split('\n') if not l.startswith('#') for w in l.split()}
     on_site = {l.split()[0] for l in (ROOT / 'stations.txt').read_text().split('\n') if l.strip() and not l.startswith('#')}
     known = refresh.station_list(str(ROOT))
@@ -92,14 +96,33 @@ def main():
     done = stored()
     todo = [i for i in ids if i not in done]
     print(f'{len(ids)} airports in this part, {len(ids) - len(todo)} already stored', flush=True)
-    failed = []
-    for i in todo:
+    # Each worker has its own folder, so two airports never write the same file. The first one's cache is the one kept.
+    spare = queue.Queue()
+    for n in range(WORKERS):
+        home = WORK / f'w{n}' if n else WORK
+        if n and (WORK / 'cache').exists() and not (home / 'cache').exists():
+            shutil.copytree(WORK / 'cache', home / 'cache')
+        home.mkdir(exist_ok=True)
+        spare.put(home)
+    failed, lock = [], threading.Lock()
+
+    def work(i):
         if time.time() - start > LIMIT:
-            print('Out of time. Run it again for the rest.'); failed.append('time'); break
+            with lock:
+                if 'time' not in failed:
+                    print('Out of time. Run it again for the rest.', flush=True); failed.append('time')
+            return
+        home = spare.get()
         try:
-            one(i)
+            one(i, home)
         except Exception as e:
-            failed.append(i); print(f'FAILED {i}: {type(e).__name__}: {str(e)[:300]}', flush=True)
+            print(f'FAILED {i}: {type(e).__name__}: {str(e)[:300]}', flush=True)
+            with lock:
+                failed.append(i)
+        finally:
+            spare.put(home)
+    with ThreadPoolExecutor(WORKERS) as pool:
+        list(pool.map(work, todo))
     print('Not stored:', failed or 'none')
     return 1 if failed else 0
 

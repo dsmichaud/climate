@@ -175,6 +175,12 @@ def stored(path):
         return list(csv.reader(f))[1:]
 
 
+def save(path, rows):
+    with gzip.open(path + '.tmp', 'wt', encoding='utf-8', newline='') as f:
+        csv.writer(f, lineterminator='\n').writerows([FIELDS, *rows])
+    os.replace(path + '.tmp', path)
+
+
 def update(path, first_year, fetch, today=None, years=4, overlap=10):
     """The station's rows, kept in the CSV at `path`. Only days since the last stored one, and `overlap` before it, are
     requested again. `fetch(start, end)` returns IEM's text for reports from one date up to the other."""
@@ -192,9 +198,7 @@ def update(path, first_year, fetch, today=None, years=4, overlap=10):
         fresh = extract(text)
         if fresh:      # an empty answer for stored days is a fault at the source, not a correction
             rows = [r for r in rows if r[0] < str(start)] + fresh
-        with gzip.open(path + '.tmp', 'wt', encoding='utf-8', newline='') as f:
-            csv.writer(f, lineterminator='\n').writerows([FIELDS, *rows])
-        os.replace(path + '.tmp', path)
+        save(path, rows)
         start = stop
     return rows
 
