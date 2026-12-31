@@ -1,0 +1,33 @@
+name: Set up the visitor counter
+# Puts analytics/ on Cloudflare, then reads it without adding a visit. Needs the secret CLOUDFLARE_API_TOKEN.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['analytics/*.mjs', 'analytics/wrangler.toml', '.github/workflows/visitor-counter.yml']
+permissions:
+  contents: read
+concurrency:
+  group: visitor-counter
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy and check
+        run: |
+          (cd analytics && npx --yes wrangler@4 deploy)
+          base=https://visits.station-climate.workers.dev
+          for i in $(seq 12); do        # a new name takes a minute or two to work everywhere
+            code=$(curl -s -m 20 -o here.json -w '%{http_code}' "$base/here" || true); [ "$code" = 200 ] && break; sleep 10
+          done
+          echo "here: $code $(cat here.json)"; jq -e '.country | test("^[A-Z]{2}$") and . != "ZZ"' here.json
+          curl -sS -m 20 "$base/counts" | tee counts.json; echo; jq -e 'length > 0 and all(.[]; .views > 0)' counts.json
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: text/plain' -d x "$base/counts"); echo "POST from elsewhere: $code"; [ "$code" = 403 ]
