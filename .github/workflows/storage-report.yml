@@ -1,11 +1,8 @@
 name: Report on stored stations
-# Prints what the bucket holds for each airport: the check's result, its notes and the time it was stored.
+# Prints what the bucket holds for each airport: the check's result, its notes and the time it was stored. Then it looks
+# for false rain at all of them (fast/false-rain.cjs) and prints what airports/false-rain.json should hold.
 on:
   workflow_dispatch:
-    inputs:
-      data:
-        description: Airports whose history and NOAA files to include, separated by spaces
-        default: ''
   push:
     branches: [main]
     paths: ['.github/workflows/storage-report.yml']
@@ -22,18 +19,29 @@ jobs:
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
       ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
       BUCKET: station-climate
-      DATA: ${{ inputs.data }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: |
           aws s3 cp "s3://$BUCKET/stations/" out/ --recursive --exclude '*' --include '*/status.json' --include '*/check.md' --endpoint-url "$ENDPOINT" --only-show-errors
           for f in out/*/status.json; do echo "STATUS $(cat "$f")"; done
           aws s3 ls "s3://$BUCKET/" --recursive --summarize --endpoint-url "$ENDPOINT" | tail -2
-      - if: inputs.data != ''
-        run: |
-          for i in $DATA; do set -- "$@" --include "$i/history.bin.gz" --include "$i/ghcnd.csv.gz"; done
-          aws s3 cp "s3://$BUCKET/stations/" out/ --recursive --exclude '*' "$@" --endpoint-url "$ENDPOINT" --only-show-errors
       - uses: actions/upload-artifact@v4
         with:
           name: stored-stations
           path: out
-          retention-days: 3
+      - name: Look for false rain
+        run: |
+          mkdir rain && node fast/airports-index.cjs <(jq -s . out/*/status.json) > list.json && cp list.json airports/index.json
+          aws s3 cp "s3://$BUCKET/stations/" rain/ --recursive --exclude '*' --include '*/history.bin.gz' --include '*/ghcnd.csv.gz' --endpoint-url "$ENDPOINT" --only-show-errors
+          for d in rain/*/; do i=$(basename "$d"); mv "$d/history.bin.gz" "rain/$i.bin.gz"; [ -f "$d/ghcnd.csv.gz" ] && mv "$d/ghcnd.csv.gz" "rain/$i-ghcnd.csv.gz"; done
+          curl -sf https://dsmichaud.github.io/climate/data/index.json > nightly.json
+          for i in $(jq -r '.stations | keys[]' nightly.json); do      # the site's own stations are neighbors too
+            curl -sf -o "rain/$i.bin.gz" "https://dsmichaud.github.io/climate/data/$i/history.bin.gz" || rm -f "rain/$i.bin.gz"
+            curl -sf -o "rain/$i-ghcnd.csv.gz" "https://dsmichaud.github.io/climate/data/$i/ghcnd.csv.gz" || rm -f "rain/$i-ghcnd.csv.gz"
+          done
+          jq -s '(.[0].stations + .[1].stations) | with_entries(.value = [.value.meta.lat, .value.meta.lon])' list.json nightly.json > all.json
+          ls rain | sed -n 's/\.bin\.gz$//p' | jq -R . | jq -s --slurpfile p all.json 'map({(.): $p[0][.]}) | add' > rain/places.json
+          SHOW=1 node fast/false-rain.cjs rain | sed 's/^/RAIN /'
