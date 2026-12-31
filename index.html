@@ -514,6 +514,11 @@ body.has-report main { max-width: 1500px; }
 .starbtn { border: 1px solid var(--rule); background: var(--surface); border-radius: 12px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
 .starbtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); background: #fbf1f7; font-weight: 700; }
 .tabbar { display: none; }
+.check-note { margin: 10px 0 0; padding: 7px 12px; font-size: 13.5px; line-height: 1.45; background: var(--soft); border-left: 3px solid var(--rule); }
+.check-note.warn { border-left-color: #b45309; }
+.check-note summary { cursor: pointer; } .check-note ul { margin: 6px 0; padding-left: 20px; } .check-note p { margin: 6px 0 0; }
+.air-list summary { cursor: pointer; margin-top: 24px; } .air-list summary h2 { display: inline; }
+.air-list h3 { margin: 14px 0 4px; font-size: 15px; } .air-list ul { margin: 0; padding: 0; list-style: none; columns: 250px; } .air-list li { padding: 5px 0; break-inside: avoid; }
 .stage-note { position: sticky; top: 108px; z-index: 11; margin: 10px 0 0; padding: 7px 12px; font-size: 13.5px; line-height: 1.45; background: var(--soft); border-left: 3px solid var(--accent); border-radius: 0 5px 5px 0; }
 .quiet-now { margin: 18px 0 0; font-size: 17px; }
 .quiet-wait { display: grid; gap: 14px; margin-top: 18px; } .quiet-wait i { height: 150px; border-radius: 10px; background: var(--soft); opacity: .7; } .quiet-wait i:first-child { height: 34px; width: 60%; }
@@ -1531,6 +1536,34 @@ const Data = (() => {
     return repoIdx ?? null;
   }
   const repoReset = () => { repoChecked = 0; };
+  /* Airports stored whole but not reviewed (airports/index.json, made by fast/airports-index.cjs). They are not in the nightly
+     index, so rankings and record lists leave them out. Their finished years are stored; newer reports come from IEM. */
+  let airportList = null, airportPending = null;
+  function airports() {
+    if (!airportPending) airportPending = fetchWithTimeout(new URL('airports/index.json?v=1', repoRoot).href, 15000, undefined, (r) => (r.ok ? r.json() : null))
+      .then((j) => (airportList = j?.stations || null)).catch(() => null).then((x) => { if (!x) airportPending = null; return x; });
+    return airportPending;
+  }
+  airports.list = () => airportList;
+  /** The stored airport, if the list has been read. */
+  const airport = (id) => (airportList && Object.hasOwn(airportList, id) ? airportList[id] : null);
+  /** A station's entry in the nightly archive, or in the stored airports. */
+  async function archiveOf(id) {
+    const st = (await repoIndex())?.stations?.[id];
+    if (st) return st;
+    await airports(); return airport(id);
+  }
+  async function airportText(id, name) {
+    const st = airport(id), gz = name.endsWith('.csv') ? name + '.gz' : name;
+    if (!st || !st.files.includes(gz)) return null;
+    try {
+      return await fetchWithTimeout(new URL(`airports/${id}/${gz}?v=${st.v}`, repoRoot).href, 20000, undefined, async (r) => {
+        if (!r.ok) return null;
+        const buf = new Uint8Array(await r.arrayBuffer());
+        return buf[0] === 31 && buf[1] === 139 ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(buf);
+      });
+    } catch { return null; }
+  }
   async function repoText(icao, name) {
     const ix=await repoIndex(), st=ix?.stations?.[icao];
     if (!st || st.files?.[name] === false) return null;
@@ -1561,7 +1594,7 @@ const Data = (() => {
     const key = icao + c.v;
     if (compact?.key !== key) {
       clearTimeout(compact?.timer);
-      compact = { key, file: fetchWithTimeout(new URL(`data/${icao}/history.bin.gz?v=${c.v}`, repoRoot).href, 60000, undefined, async (r) => {
+      compact = { key, file: fetchWithTimeout(new URL(`${st.level ? 'airports' : 'data'}/${icao}/history.bin.gz?v=${c.v}`, repoRoot).href, 60000, undefined, async (r) => {
         if (!r.ok) return null;
         let buf = new Uint8Array(await r.arrayBuffer());
         if (buf[0] === 31 && buf[1] === 139) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -1668,6 +1701,18 @@ const Data = (() => {
   async function loadDaily(g, meta, signal) {
     const rtext = await repoText(meta.id, 'daily.csv');
     if (rtext) { const cli = ingestDaily(g, rtext); if (cli && cli.rows) { cli.network = 'site files'; return cli; } }
+    const stored = airport(meta.id) && await airportText(meta.id, 'daily.csv');
+    if (stored) {
+      // the stored days, then IEM's for the days since
+      const last = +(stored.trim().split('\n').pop().split(',')[1] || '').slice(0, 4), cli = ingestDaily(g, stored);
+      if (cli?.rows) {
+        if (last && g.y1 >= last && netOf(meta)) try {
+          const now = ingestDaily(g, await getText(iemDailyUrl(netOf(meta), meta.iemId, last, g.y1), { signal, timeout: 30000, retries: 1 }));
+          if (now) for (const k of ['snow', 'depth', 'precip', 'tmax', 'tmin']) now[k].forEach((v, d) => { if (Number.isFinite(v) && !Number.isFinite(cli[k][d])) cli[k][d] = v; });
+        } catch (e) { if (e.name === 'AbortError') throw e; }
+        cli.network = 'site files'; return cli;
+      }
+    }
     if (!netOf(meta)) return { ok: false, reason: 'The station’s state could not be determined, so its daily climate report could not be looked up.' };
     const nets = [netOf(meta)]; if (meta.state === 'IA') nets.push('AWOS');
     for (const net of nets) {
@@ -1753,7 +1798,7 @@ const Data = (() => {
       return loadWmo(station, y0, y1, { signal, onProgress });
     }
     onProgress && onProgress({ msg: `Looking up ${icao}` });
-    const rix = await repoIndex(), rst = rix && rix.stations ? rix.stations[icao] : null;
+    const rst = await archiveOf(icao);
     const known = Stations.get(icao);
     let meta = rst?.meta?.tz ? {...rst.meta} : known && known.country!=='US' ? (known.tz?{...known,src:'IEM'}:null) : await nwsStation(icao, signal);
     if (known && (!meta?.tz || !Astro.validTz(meta.tz) || !Number.isFinite(meta.lat))) {
@@ -1796,7 +1841,7 @@ const Data = (() => {
     meta.tz = tz; meta.iemId = iemId; meta.id = icao;
     if (known) { meta.net = known.net; meta.country=known.country; if (!meta.name || meta.name === icao) meta.name = known.name; if (!meta.state && known.country === 'US') meta.state = known.region; if (!isFinite(meta.lat)) { meta.lat = known.lat; meta.lon = known.lon; } }
     meta.full = meta.full || meta.name; meta.name = Stations.cityName(icao, meta.name);
-    const directReq=rst?.files?.extrema24?repoText(icao,'extrema24.json').then(t=>JSON.parse(t||'{}')).catch(()=>({})):null; // highs and lows from the reports (report_extremes.py)
+    const directReq=rst?.level||rst?.files?.extrema24?(rst.level?airportText:repoText)(icao,'extrema24.json').then(t=>JSON.parse(t||'{}')).catch(()=>({})):null; // highs and lows from the reports (report_extremes.py)
     const officialReq = known&&known.country!=='US'?null:OfficialCalendar.load(meta); // start the independent daily record while the hourly years load
     // which years exist: IEM's station metadata gives the archive start; the site's own files list theirs
     const req = [y0, y1];
@@ -1832,7 +1877,7 @@ const Data = (() => {
     const need = []; let idx = 0;
     // The compact file pays off when many years are missing here. For a few, their own files are smaller.
     const kept = rst?.compact ? await savedYears(icao) : new Set();
-    const useCompact = !!rst?.compact && years.filter((y) => y >= rst.compact.from && y <= rst.compact.to && !kept.has(y)).length >= 8;
+    const useCompact = !!rst?.compact && years.filter((y) => y >= rst.compact.from && y <= rst.compact.to && !kept.has(y)).length >= (rst.level ? 1 : 8); // a stored airport has no yearly files
     const local = async () => {
       while (idx < years.length) {
         const y = years[idx++];
@@ -1844,7 +1889,7 @@ const Data = (() => {
           let text = y === firstYear && firstText && tz === tzUse ? firstText : null;
           if (!text) text = await cacheGet(`iem${icao==="NZSP"?4:3}|${iemId}|${y}|${tz}`);
           if (!text && useCompact && repoYears.has(y)) { src = await compactYear(icao, rst, y); if (src) { how = 'from the GitHub archive'; fromRepo++; await cachePut(binKey, src); } }
-          if (!text && !src && repoYears.has(y)) { text = await repoText(icao, `${y}.csv`); if (text) { how = 'from the GitHub archive'; fromRepo++; } }
+          if (!text && !src && repoYears.has(y) && !rst.level) { text = await repoText(icao, `${y}.csv`); if (text) { how = 'from the GitHub archive'; fromRepo++; } }
           if (text) { src = ingestYear(text, y); if (y < thisYear) await cachePut(binKey, src); }
         }
         if (src) record(y, src, how);
@@ -2260,8 +2305,9 @@ const Data = (() => {
     if (preferQuality) {
       const localReq = repoText(meta.id, 'ghcnd.csv');
       let id = idOverride || meta.ghcn;
+      if (!id && airport(meta.id)) return { rows: null, id: null, source: 'site' }; // a stored airport never borrows a station in town
       if (!id) id = await Promise.race([ghcnIdFor(meta, signal), new Promise(resolve => setTimeout(resolve, 4000))]);
-      const localFallback = async () => {const local = await localReq; return {rows:local ? parseGhcnd(local) : null, id:id || 'site file', source:'site'};};
+      const localFallback = async () => {const local = await localReq || await airportText(meta.id, 'ghcnd.csv'); return {rows:local ? parseGhcnd(local) : null, id:id || 'site file', source:'site'};};
       if (!id || !(meta.wmo ? /^[A-Z]{2}\w{9}$/ : /^US\w{9}$/).test(id)) return localFallback();
       const key = `ghcn-audited-v1|${id}`, checked = new Date().toISOString().slice(0,10);
       const saved = await cacheGet(key); let raw = saved?.checked===checked?saved.raw:null;
@@ -2571,7 +2617,7 @@ const Data = (() => {
     const j = JSON.parse(await getText(`https://mesonet.agron.iastate.edu/json/vtec_events_bypoint.py?lat=${(+lat).toFixed(3)}&lon=${(+lon).toFixed(3)}&sdate=${d0}&edate=${d1}`, { signal, timeout: 30000, retries: 1 }));
     return j.events || [];
   }
-  return { classifyId, loadMetar, keptGet, keptPut, savedYears, fetchNws, fetchPointPeriods, fetchRecent, fetchToday, metarSky:sky, repoIndex, repoReset, repoText, fetchGhcnd, parseGhcnd, fetchOni, parseOni, fetchUsdm, normalizeUsdm, fetchPfds, parsePfds, fetchSpc, fetchEra5, fetchRegionClimate, fetchRegionDays, fetchNeighborRecords, fetchRegionHourly, fetchLsr, fetchVtec, Stations, netOf, dayNum, ymdOf, tzOffsetMs, localMidnightUTC, fetchNetworkRaw, STATE_FIPS, ingestYear, placeYear, createGrid, ingestIEM, ingestDaily, finalize, wxClass, cacheClear, detectProxy, dayIndex, getText,
+  return { classifyId, loadMetar, keptGet, keptPut, savedYears, airports, airport, archiveOf, fetchNws, fetchPointPeriods, fetchRecent, fetchToday, metarSky:sky, repoIndex, repoReset, repoText, fetchGhcnd, parseGhcnd, fetchOni, parseOni, fetchUsdm, normalizeUsdm, fetchPfds, parsePfds, fetchSpc, fetchEra5, fetchRegionClimate, fetchRegionDays, fetchNeighborRecords, fetchRegionHourly, fetchLsr, fetchVtec, Stations, netOf, dayNum, ymdOf, tzOffsetMs, localMidnightUTC, fetchNetworkRaw, STATE_FIPS, ingestYear, placeYear, createGrid, ingestIEM, ingestDaily, finalize, wxClass, cacheClear, detectProxy, dayIndex, getText,
     fetchDayReports, fetchOneMinute, fetchNetwork, fetchDaily, fetchHomr, parseTable, parseIemOneMin, parseNceiPg1 };
 })();
 
@@ -11172,6 +11218,21 @@ const UI = (() => {
     return `<details data-fold="${x.id}"${openFolds().has(x.id) ? ' open' : ''}><summary><h2>${m ? m[1] : x.nav}</h2><span>${x.fold}</span></summary><div class="fold-b">${m ? x.html.slice(m[0].length) : x.html}</div></details>`;
   }
   const foldBar = (secs) => { const f = secs.filter((x) => x.fold), all = f.every((x) => openFolds().has(x.id)); return `<div class="fold-bar"><h2>More detail</h2><button type="button" class="tbtn" data-fold-all>${all ? 'Close all' : 'Open all'}</button></div>`; };
+  /** What the automatic checks found at an airport nobody has reviewed. */
+  const CHECK_TEXT = {
+    ok: 'This record passed the automatic checks. No one has reviewed it.',
+    part: 'This record is only partly checked, because too few airports nearby could be compared with it.',
+    low: 'Rain totals here are too low in some periods.',
+    short: 'Temperatures here may be wrong for some weeks.',
+    shift: 'Temperatures here may not be comparable from one period to another.',
+    bad: 'Some readings here look badly wrong, so records and averages can be too.' };
+  function checkNote(id, named) {
+    const a = Data.airport(id); if (!a) return '';
+    const n = a.level === 'ok' || a.level === 'part' ? 0 : a.notes.length;
+    return `<div class="check-note${n ? ' warn' : ''}"><strong>${named ? `${C.esc(id)}: not` : 'Not'} reviewed.</strong> ${CHECK_TEXT[a.level]} ${n ? `<details><summary>${n === 1 ? 'See what was found' : `See the ${n} things found`}</summary><ul>${a.notes.map((x) => `<li>${C.esc(x)}</li>`).join('')}</ul><p>Found by comparing daily highs, lows and rain with nearby airports. Dates are approximate, and some may be real weather.</p></details>` : ''}</div>`;
+  }
+  /** Fills the notes once the airport list is read. Pages opened from a saved copy can be drawn before it is. */
+  function fillChecks(root) { const box = $$('[data-check]', root); if (box.length) Data.airports().then(() => box.forEach((x) => { if (x.isConnected) x.innerHTML = checkNote(x.dataset.check, 'named' in x.dataset); })); }
   function page({ nav = null, head = '', secs = null, body = '', title = '' }) {
     disposeCharts();
     const rep = $('#report');
@@ -11189,7 +11250,7 @@ const UI = (() => {
          <div class="sections">${secs.map((x, i) => (x.fold && !secs[i - 1]?.fold ? foldBar(secs) : '') + `<section class="sec${x.fold ? ' fold' : ''}" id="${x.id}">${x.fold ? foldHtml(x) : x.html}</section>`).join('')}</div></div>`
       : `<div class="pagebody">${body}</div>`;
     rep.innerHTML = nav != null
-      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${wmoNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
+      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${(nav === 'compare' ? state.route?.ids || [] : [state.meta?.id]).filter(Boolean).map((id) => `<div data-check="${C.esc(id)}"${nav === 'compare' ? ' data-named' : ''}>${checkNote(id, nav === 'compare')}</div>`).join('')}${qcNote}${wmoNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
          <div id="navSheet" class="sheet" hidden><div class="sheet-box" role="dialog" aria-label="All pages"><div class="sheet-h"><b>All pages</b><button type="button" class="tbtn" data-sheet-close>Close</button></div>${navTree(nav,true)}</div></div>`
       : head + inner;
     show(null); rep.hidden = false; document.body.classList.add('has-report');
@@ -11197,6 +11258,7 @@ const UI = (() => {
     mountFigures(rep);
     fillSnow(rep);
     fillStationNotes(rep);
+    fillChecks(rep);
     if (secs) {
       const links = new Map($$('.toc a', rep).map((a) => [a.getAttribute('href').slice(1), a]));
       const tocObs = new IntersectionObserver((entries) => {
@@ -11313,7 +11375,7 @@ const UI = (() => {
   }
   /** True when a station needs no first download: it is in the site's archive, or its years are saved here. */
   async function isKnown(r, ref) {
-    if ((await Data.repoIndex())?.stations?.[ref.id]) return true;
+    if (await Data.archiveOf(ref.id)) return true;
     const s = Data.Stations.get(ref.id);
     return StagedLoad.saved(await Data.savedYears(ref.id), { y0: Math.max(r.y0, s?.y0 || r.y0), y1: Math.min(r.y1, s?.y1 || r.y1), thisYear: new Date().getFullYear() });
   }
@@ -11323,7 +11385,7 @@ const UI = (() => {
     const cls = Data.classifyId(r.id); if (cls.kind === 'unknown') return null;
     const qc = state.settings.qc !== false && !state.qcStationRaw.has(cls.id), key = stationKey(cls.id, r.y0, r.y1, qc);
     if (cachedStation(key) || (state.fill && state.fill.key === key && state.fill.res && state.fill.apply)) return null;
-    const known = Data.Stations.get(cls.id), rst = (await Data.repoIndex())?.stations?.[cls.id];
+    const known = Data.Stations.get(cls.id), rst = await Data.archiveOf(cls.id);
     const firsts = [known?.y0, rst?.years?.[0]].filter(Number.isFinite);
     const from = StagedLoad.start({ page: r.page, y0: r.y0, y1: r.y1, first: firsts.length ? Math.min(...firsts) : undefined, clim: climOpt(), thisYear: new Date().getFullYear() });
     return from == null || (known?.y1 && known.y1 <= from) ? null : { from, id: cls.id, qc, key };
@@ -11413,7 +11475,7 @@ const UI = (() => {
     if (state.abort) state.abort.abort();
     const ctl = (state.abort = new AbortController());
     smooth={fraction:0,seconds:null,last:0};
-    if (quiet) quietFrame(quiet, cls.id, (await Data.repoIndex())?.stations?.[cls.id]?.meta?.tz); else show('#loading');
+    if (quiet) quietFrame(quiet, cls.id, (await Data.archiveOf(cls.id))?.meta?.tz); else show('#loading');
     ctl.signal.throwIfAborted();
     const slow = quiet && setTimeout(() => { if (state.abort === ctl) quietSay('Still loading. The weather archive is slow to answer.'); }, SLOW_MS);
     $('#loadLog').innerHTML = ''; $('#loadNote').textContent = ''; $('#bar i').style.width = '0%'; $('#loadPct').textContent = '0%'; $('#loadCount').textContent = ''; $('#loadEta').textContent = '';
@@ -11819,6 +11881,16 @@ const UI = (() => {
     if (!$('#welcome').hidden) renderHome();
   }
   const agoText = (iso) => { const t = Date.parse(iso); if (!t) return ''; const h = (Date.now() - t) / 3600e3; return h < 1 ? 'within the hour' : h < 24 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} d ago`; };
+  const REGION_NAMES = { ME: 'Maine', NH: 'New Hampshire', VT: 'Vermont', MA: 'Massachusetts', RI: 'Rhode Island', CT: 'Connecticut', NY: 'New York' };
+  /** Stored airports by state, closed until asked for. */
+  function airportSection() {
+    const all = Data.airports.list?.() || {}, ids = Object.keys(all); if (!ids.length) return '';
+    const by = {}; for (const id of ids) (by[all[id].meta.state] ||= []).push(id);
+    const label = (id) => Data.Stations.cityName(id, all[id].meta.name);
+    return `<details class="air-list" id="airList"${airportSection.open ? ' open' : ''}><summary><h2>More airports in New England and New York (${ids.length})</h2></summary>
+      <p class="pnote">Whole records with automatic checks only, so rankings and record lists leave them out. ⚠ marks airports with readings that look badly wrong.</p>
+      ${Object.keys(by).sort((a, b) => (REGION_NAMES[a] || a).localeCompare(REGION_NAMES[b] || b)).map((s) => `<h3>${C.esc(REGION_NAMES[s] || s)}</h3><ul>${by[s].sort((a, b) => label(a).localeCompare(label(b))).map((id) => `<li><a href="${openLink(id)}">${C.esc(label(id))}</a> <small>${C.esc(id)}, from ${all[id].years[0]}</small>${all[id].level === 'bad' ? ' <span role="img" aria-label="Has readings that look badly wrong">⚠</span>' : ''}</li>`).join('')}</ul>`).join('')}</details>`;
+  }
   function drawHome(repo) {
     const sv = Svc.present && Svc.status ? Svc.status.stations || {} : null, rs = repo && repo.stations ? repo.stations : {};
     const note = (id) => {
@@ -11843,12 +11915,14 @@ const UI = (() => {
     if(mine.length)h+=`<h2>My stations</h2>${cards(mine,true)}`;
     if(rec.length)h+=`<h2>Recently opened</h2>${cards(rec)}`;
     if(rest.length)h+=`<h2 class="h2-row">Around the archive <span class="h2-all"><a href="country/">U.S. cities</a></span></h2>${cards(rest)}`;
+    h+=airportSection();
     if (Svc.present) h += `<p class="pnote">The Station Climate service is running on this PC. It downloads the whole record of every station in My stations, keeps it on disk and refreshes it each day, so those stations open at once.</p>`;
     $('#homeSearchHint').textContent=f.length?'Try Durham, NH or KPSM.':'Try Durham, NH or KPSM. Save a station and it leads this page.';
     $('#homeArchive').innerHTML='Observations prepared by the <a href="https://github.com/dsmichaud/climate" target="_blank" rel="noopener">Station Climate archive build</a>' +
       (repo?.updated ? '; archive published <time datetime="' + C.esc(repo.updated) + '">' + C.esc(repo.updated.replace('T', ' ').replace(/Z$/, ' UTC')) + '</time>' : '; archive status currently unavailable') +
       '. Other stations load from the original data providers as needed.';
     const container=$('#homeLists');container.innerHTML=h;
+    $('#airList')?.addEventListener('toggle',(e)=>{airportSection.open=e.target.open;});
     fillWeather([...$('#welcome').querySelectorAll('[data-home-wx]')],rs);
   }
   /** Current reports for the lead and the cards. One request per state network, four at a time in page order, so a slow state holds up only its own cards. */
@@ -11903,7 +11977,7 @@ const UI = (() => {
     $('#homeCompare').href=compareLink([],null,[1991,new Date().getFullYear()]);
     drawHome(repoSeen);
     await Svc.detect(); if (Svc.present) { Data.repoReset(); await Svc.refresh(); await syncFavs(); }
-    repoSeen = await Data.repoIndex();
+    [repoSeen] = await Promise.all([Data.repoIndex(), Data.airports()]);
     if ($('#welcome').hidden) return; drawHome(repoSeen);
     await loadFinds(repoSeen?.stations); if ($('#welcome').hidden) return; drawHome(repoSeen);
     clearInterval(state.homePoll);

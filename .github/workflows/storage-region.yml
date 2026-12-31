@@ -4,7 +4,7 @@ name: Store a region
 on:
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-3lwe88]
+    branches: [main]
     paths: ['fast/region.txt']
 permissions:
   contents: read

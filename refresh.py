@@ -41,6 +41,7 @@ APP_FILES = [
     'events/shell.css',
     'events/tools.css',
     'site.css',
+    'airports/index.json',
     'events/data.js',
     'comfort/index.html',
     'comfort/engine.js',

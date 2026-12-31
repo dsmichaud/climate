@@ -26,7 +26,11 @@ Built 2026-12-30 at the user's request: a trial of separate file storage (Cloudf
 - **Evidence.** All 1,240 finished years give the same grid bit for bit as the text reader. Whole-record loads of Boston and Plymouth in a browser gave the same 21 arrays with compact files, with yearly files and with a damaged compact file. Boston's load took 1.0 s of work against 2.0 s with no network delay.
 - Live and checked 2026-12-30: all 20 files on the site match their yearly files at the first, middle and last year.
 - **New England and New York** (the user approved the download and checks on 2026-12-31). `fast/region.py`, run by `storage-region.yml`, downloads each airport in the seven states that is not on the site, runs the entry check, and stores the results in the bucket under `stations/ID/`. It keeps special and 20-minute reports in their own file. It resumes where it stopped. Change `fast/region.txt` to start it.
-- **Next action:** when the job ends, read every `status.json`, then build the label and the page loading for these stations. 2026 is not in the stored histories until the job learns to add a finished year.
+- **Stored airports on the site** (the user chose "Add all 128, with labels" on 2026-12-31). All 128 finished: 23 passed, 18 were partly checked, 87 have flags, 38 of them serious. `airports/index.json` lists them; `fast/airports-index.cjs` makes it from the bucket's `status.json` files. They are not in `stations.txt` or `data/index.json`, so rankings, record lists and nightly steps never see them.
+- `fast/airports.py` copies their files from the bucket to `site/airports/` in the nightly build, about 250 MB, so no address for the bucket is needed. Without them the pages load from Iowa State as before. The site has room for these, not for the rest of the country.
+- The station page reads finished years from the compact file and asks Iowa State for the rest. Each page says "Not reviewed", with what the checks found. The home page lists the airports by state in a closed section. Daily NOAA values come only from the airport's own record, never from a station in town, so many small airports show no snowfall.
+- After a change to `airports/index.json`, raise its `?v=` in `index.html` and `sw.js`, and the hash in `tests/test-airports.cjs`.
+- **Next action:** add 2026 to the stored histories in January. Until then those pages ask Iowa State for 2026 on a first visit. Then work through the 38 serious airports.
 
 ## Today's page, day pages and live wind
 
