@@ -220,19 +220,49 @@
         peak:dated?r.peak:said.peak??NaN,peakTime:dated?r.peakTime:said.peakTime??NaN};
     });
   }
+  /** A report's rain and melted snow since the gauge last started over, in inches. NaN when the report cannot say. */
+  function gauge(r){
+    const raw=String(r.raw||r.metar||''),none={amount:NaN,trace:false},given=Number.isFinite(r.precip)&&r.precip>=0?{amount:r.precip,trace:!!r.trace}:none;
+    if(!/\b\d{6}Z\b/.test(raw))return given;
+    const [main,remarks='']=raw.split(/\bRMK\b/),group=remarks.match(/(?:^|\s)P(\d{4})(?=\s|$)/);
+    if(group)return {amount:+group[1]/100,trace:+group[1]===0};
+    if(/\bPNO\b|(?:^|\s)P\/{4}/.test(remarks))return none;
+    // IEM writes 0.00 where a report has no amount. With no gauge behind the report (AO2) and rain or snow falling, that is not a zero.
+    if(!/\bAO2A?\b/.test(remarks)&&given.amount===0&&/(?:^|\s)[-+]?(?:SH|TS|FZ)?(?:DZ|RA|SN|SG|IC|PL|GR|GS|UP)+(?=\s|$)/.test(main))return none;
+    return given;
+  }
+  /** Precipitation by hour of the day. The amount grows through the hour and starts over after the routine report near its end,
+      so an hour counts its largest amount once, and a special report just after the routine one belongs to the next hour. */
+  function hourlyPrecip(rows,midnight){
+    const list=rows.map(r=>({r,...gauge(r),raw:String(r.raw||r.metar||''),minute:new Date(r.at).getUTCMinutes(),clock:Math.floor((r.at-midnight)/H)}));
+    const late=list.filter(x=>x.minute>=45&&(x.raw||Number.isFinite(x.amount))),own=late.filter(x=>/\bAO2A?\b/.test(x.raw)),count=new Map();
+    for(const x of own.length?own:late)count.set(x.minute,(count.get(x.minute)||0)+1);
+    const usual=[...count].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0]?.[0];
+    if(usual==null)return [];
+    const closing=new Map(); // the full report of the hour carries sea-level pressure
+    for(const x of late)if(/\bSLP(?:\d{3}|NO)\b/.test(x.raw))closing.set(x.clock,x.minute);
+    const hours=new Map(),ended=new Map();
+    for(const x of list){
+      const after=x.minute>(closing.get(x.clock)??usual);
+      if(!after&&x.minute>=45)ended.set(x.clock,x.amount);
+      const again=after&&x.amount>0&&x.amount===ended.get(x.clock); // the routine report sent a second time
+      const hour=x.clock+(after&&!again?1:0);
+      let h=hours.get(hour);if(!h)hours.set(hour,h={hour,amount:NaN,trace:false,whole:false,lost:false,at:NaN});
+      if(!Number.isFinite(x.amount)){if(x.raw)h.lost=true;continue;}
+      if(hour===x.clock&&x.minute>=45){h.whole=true;h.lost=false;}
+      h.trace||=x.trace;
+      if(!(h.amount>x.amount)){h.amount=x.amount;h.at=x.r.at;}
+    }
+    return [...hours.values()].sort((a,b)=>a.hour-b.hour);
+  }
   function daily(rows,midnight,now=Date.now()){
     const inDay=(rows||[]).filter(r=>r.at>=midnight&&r.at<=now),temps=inDay.map(r=>r.temp).filter(Number.isFinite);
     const gusts=inDay.flatMap(r=>[r.gust,...(r.peakTime>=midnight&&r.peakTime<=r.at?[r.peak]:[])]).filter(Number.isFinite);
-    const bins=new Map(), elapsed=Math.floor((now-midnight)/H);
-    for(const r of inDay){
-      const minute=new Date(r.at).getUTCMinutes(),h=Math.floor((r.at-midnight)/H);
-      // One representative end-of-hour total; don't add overlapping special reports.
-      if(minute>=45&&h<elapsed&&Number.isFinite(r.precip)&&(r.precip>=0)&&(!bins.has(h)||bins.get(h).at<=r.at))bins.set(h,r);
-    }
-    const present=[...bins.values()], sum=present.reduce((n,r)=>n+r.precip,0);
+    const elapsed=Math.floor((now-midnight)/H),hours=hourlyPrecip(inDay,midnight),known=hours.filter(h=>Number.isFinite(h.amount));
+    const covered=hours.filter(h=>h.whole&&h.hour<elapsed).length;
     return {hi:temps.length?Math.max(...temps):NaN,lo:temps.length?Math.min(...temps):NaN,
-      gust:gusts.length?Math.max(...gusts):NaN,precip:bins.size?sum:NaN,trace:present.some(r=>r.trace),
-      precipComplete:midnight%H===0&&elapsed>0&&bins.size===elapsed,covered:bins.size,elapsed,at:inDay.at(-1)?.at};
+      gust:gusts.length?Math.max(...gusts):NaN,precip:known.length?known.reduce((n,h)=>n+h.amount,0):NaN,trace:known.some(h=>h.trace),hours:known,
+      precipComplete:midnight%H===0&&elapsed>0&&covered===elapsed&&!hours.some(h=>h.lost&&h.hour<elapsed),covered,elapsed,at:inDay.at(-1)?.at};
   }
   root.StationLive={rawF,decode,decodeCurrent,reports,history,currents,latest,merge,daily,atFrame,radarFloor,radarUrl,frameInterval};
 })(globalThis);

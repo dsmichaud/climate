@@ -114,7 +114,20 @@ const made=(edit)=>S.build('KPSM',store(edit)),at=(d,end)=>d.winters.find(w=>w.e
 }
 { // the main page
   const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  assert.ok(page.includes('src="./snow/snow.js?v=2"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./snow/snow.js?v=2'"));
+  assert.ok(page.includes('src="./snow/snow.js?v=3"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./snow/snow.js?v=3'"));
   assert.ok(page.includes("['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM')"));assert.ok(page.includes('if (!mSnow.some(Number.isFinite)) R.snowObs = null;'));
+}
+{ // the main page: an airport's empty winters take the observer's days, its own winters keep its own, and a gap stays a gap
+  const vm=require('node:vm'),page=fs.readFileSync(path.join(root,'index.html'),'utf8'),from=page.indexOf('const DailyEvidence ='),code=page.slice(from,page.indexOf('/* -----',from));
+  const E=vm.runInNewContext(code+';DailyEvidence',{globalThis:{SnowHistory:S},OfficialCalendar:{today:()=>'2027-01-01',date:(y,m,d)=>iso(Date.UTC(y,m,d))}});
+  const t0=Date.UTC(2020,0,1)/DAY,n=366+365,at=Array.from({length:n},(_,d)=>new Date((t0+d)*DAY)),nan=()=>new Float64Array(n).fill(NaN),k=(y,m,d)=>Date.UTC(y,m-1,d)/DAY-t0;
+  const g={nDays:n,dayY:at.map(x=>x.getUTCFullYear()),dayM:at.map(x=>x.getUTCMonth()),dayD:at.map(x=>x.getUTCDate()),
+    officialDaily:new Map([['2020-01-10',{snow:7}],['2021-01-10',{snow:0}]]),
+    snowFill:{through:'2021-03-01',left:[],sources:[{id:'own',airport:true},{id:'o1',at:'Aville'}],winters:[{end:2020,source:'own'},{end:2021,source:'o1'}],days:{'2020-01-10':3,'2021-01-10':5},gaps:{'2021-02-01':1}}};
+  const c=E.combine(g,{P:nan(),Tmin:nan(),snow:nan()},{});
+  assert.deepEqual([c.snow[k(2020,1,10)],c.snowKind[k(2020,1,10)],c.snow[k(2021,1,10)],c.snowKind[k(2021,1,10)],c.snow[k(2021,1,11)]],[7,1,5,3,0]);
+  const r=S.series(g.snowFill,t=>g.officialDaily.get(iso(t*DAY))?.snow,Date.UTC(2021,2,2)/DAY),on=d=>r.data[Date.parse(d)/DAY-r.base];
+  assert.deepEqual([on('2020-01-10'),on('2020-01-11'),on('2021-01-10'),on('2021-01-11'),on('2021-02-01')],[7,null,5,0,null]);
+  assert.ok(Number.isNaN(c.snow[k(2021,2,1)]));assert.ok(Number.isNaN(c.snow[k(2021,3,2)]));
 }
 console.log('PASS: snow by winter.');

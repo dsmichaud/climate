@@ -15,12 +15,18 @@
  const day=(d,year=true)=>new Date(d).toLocaleDateString('en-US',{timeZone:'UTC',month:'long',day:'numeric',...(year&&{year:'numeric'})}),short=d=>new Date(d).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'});
  const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th'),name=w=>S.label(w).replace('–','\u2060–\u2060'),page=path=>`../#/${id}/1900-${new Date().getFullYear()}/${path}`;
  const P=S.STATIONS[id];
- $('station').innerHTML=(P?'':'<option value="" selected>Choose</option>')+Object.entries(S.STATIONS).map(([k,s])=>`<option value="${k}"${k===id?' selected':''}>${s.place}</option>`).join('');
- $('station').onchange=e=>{if(e.target.value)location.search='?station='+e.target.value};
- if(!P){$('wait').textContent='There is no snowfall record for this station yet. Choose one of the six above.';return}
- document.title=`Snow by winter, ${P.place} · Station Climate`;
+ // Every airport with a record: the six whose observers were picked by hand, and those pick.cjs chose for.
+ const found=await S.index(),at=k=>S.STATIONS[k]?.place||found?.airports[k]?.[0]||k,known={...found?.airports,...S.STATIONS};
+ $('stations').innerHTML=Object.keys(known).sort((a,b)=>at(a)<at(b)?-1:1).map(k=>`<option value="${esc(at(k))}${found?.airports[k]?', '+found.airports[k][1]:''} (${k})">`).join('');
+ $('station').value=S.has(id)?`${at(id)} (${id})`:'';
+ $('station').onfocus=e=>e.target.select();
+ $('station').onchange=e=>{const v=e.target.value.trim(),k=(v.match(/\(([A-Z0-9]{3,4})\)$/)||[,v])[1].toUpperCase(),hit=known[k]?k:known['K'+k]?'K'+k:null;if(hit)location.search='?station='+hit;else $('wait').hidden=false,$('wait').textContent='Choose an airport from the list.'};
+ if(!S.has(id)){$('wait').textContent=found?'There is no snowfall record for this station. It hardly ever snows there, or nobody close by measured it. Choose another airport.':'The list of airports did not load. Reload the page to try again.';return}
+ const place0=at(id),site=P?.site||'the airport';
+ document.title=`Snow by winter, ${place0} · Station Climate`;
  let D;try{D=await S.load(id,'../data/')}catch{$('wait').textContent='The snowfall record did not load. Reload the page to try again.';return}
- const src=Object.fromEntries(D.sources.map(s=>[s.id,s])),tint=Object.fromEntries(D.sources.map((s,i)=>[s.id,`var(--s${i+1})`])),color=s=>tint[s],W=D.winters,whole=W.filter(w=>w.whole),latest=W.at(-1),N=D.normal,place=s=>`${src[s].airport?'at':'in'} ${src[s].at}`,ranked=w=>w.whole&&w.of>=S.FEWEST;
+ if(!D){$('wait').textContent='There is no snowfall record for this station.';return}
+ const src=Object.fromEntries(D.sources.map(s=>[s.id,s])),tint=Object.fromEntries(D.sources.map((s,i)=>[s.id,`var(--s${i+1})`])),color=s=>tint[s],W=D.winters,whole=W.filter(w=>w.whole),latest=W.at(-1),N=D.normal,place=s=>`${src[s].airport||src[s].who.startsWith('Weather station')?'at':'in'} ${src[s].at}`,ranked=w=>w.whole&&w.of>=S.FEWEST;
 
  function words(){
   const n=D.now;
@@ -30,7 +36,7 @@
    const say=w.since;
    more=(ranked(w)&&say&&(say[1]===null||w.end-say[1]>3)?`, the ${say[0]} ${say[1]?'since '+name(say[1]):'on file'}`:'')+(ranked(w)?`. That ranks ${ord(w.rank)} of the ${w.of} full winters measured there`:'');
   }
-  $('last').textContent=`The winter of ${name(w.end)} brought ${amount(w.total)} ${place(w.source)}${more}. A full winter ${place(N.source)} averages ${num(N.total)} (${N.winters<25?`${N.winters} winters from `:''}${N.from}–${N.to}).`;
+  $('last').textContent=`The winter of ${name(w.end)} brought ${amount(w.total)} ${place(w.source)}${more}.${N?` A full winter ${place(N.source)} averages ${num(N.total)} (${N.winters<25?`${N.winters} winters from `:''}${N.from}–${N.to}).`:''}`;
   $('key').innerHTML=D.sources.filter(s=>s.used).map(s=>`<span><i class="sw" style="--c:${color(s.id)}"></i>${esc(s.name)}</span>`).join('')+(W.some(w=>!w.whole)?`<span><i class="sw part" style="--c:${color(W.find(w=>!w.whole).source)}"></i>Part of a winter</span>`:'');
  }
 
@@ -62,18 +68,21 @@
  function people(){
   // Runs of winters, such as 1956–57 to 1967–68 and 1969–70.
   const runs=s=>{const r=[];for(const w of W.filter(w=>w.source===s)){if(r.at(-1)?.[1]===w.end-1)r.at(-1)[1]=w.end;else r.push([w.end,w.end])}return r.map(([a,z])=>a===z?name(a):`${name(a)} to ${name(z)}`).join(', ').replace(/, ([^,]*)$/,' and $1')};
-  const lines=D.sources.filter(s=>s.used).map(s=>`<p><i class="sw" style="--c:${color(s.id)}"></i><b>${esc(s.who)}</b>${s.miles?`, ${metric?Math.round(s.miles*1.609)+' km':Math.round(s.miles)+' miles'} from ${P.site}`:''}: ${runs(s.id)}.</p>`);
+  const lines=D.sources.filter(s=>s.used).map(s=>`<p><i class="sw" style="--c:${color(s.id)}"></i><b>${esc(s.who)}</b>${s.miles?`, ${metric?Math.round(s.miles*1.609)+' km':Math.round(s.miles)+' miles'} from ${site}`:''}: ${runs(s.id)}.</p>`);
   const say=[];
-  for(const p of D.pairs)if(src[p.a].used&&src[p.b].used&&(D.sources.length<5||[p.a,p.b].includes(N.source)))say.push(`In ${p.winters} winters that ${src[p.a].at} and ${src[p.b].name===src[p.b].at?src[p.b].at:'the '+src[p.b].name} both measured, they averaged ${num(p.means[0])} and ${num(p.means[1])} ${metric?'cm':'inches'}.`);
+  for(const p of D.pairs)if(src[p.a].used&&src[p.b].used&&(D.sources.length<5||[p.a,p.b].includes(N?.source)))say.push(`In ${p.winters} winters that ${src[p.a].at} and ${src[p.b].name===src[p.b].at?src[p.b].at:'the '+src[p.b].name} both measured, they averaged ${num(p.means[0])} and ${num(p.means[1])} ${metric?'cm':'inches'}.`);
   // Winters nobody measured, as runs.
   const have=new Set(W.map(w=>w.end)),out=[];for(let y=W[0].end;y<latest.end;y++)if(!have.has(y)){if(out.at(-1)?.[1]===y-1)out.at(-1)[1]=y;else out.push([y,y])}
   if(out.length)say.push(`No observer close enough measured ${out.map(([a,z])=>a===z?name(a):`${name(a)} to ${name(z)}`).join(', ').replace(/, ([^,]*)$/,' and $1')}.`);
+  if(D.left?.length)say.push(`The airport’s own reports for ${D.left.map(name).join(', ')} show far less snow than everyone around it measured, so they are left out.`);
+  if(!P)say.push('These observers were chosen automatically: close to the airport, near its height, with long records. Each winter shown was compared with the observers around it where there were at least two, and winters that disagreed with them were passed over.');
   for(const t of NOTES[id]||[])say.push(t);
   $('people').innerHTML=lines.join('')+`<p>${esc(say.join(' '))}</p>`;
  }
- document.querySelector('.near').textContent=P.near.map(k=>({KCON:'Concord',KPWM:'Portland',KBOS:'Boston',KBTV:'Burlington'})[k]).join(' nor ');
+ document.querySelector('.near').textContent=!P?'the nearest observers':P.near.map(k=>({KCON:'Concord',KPWM:'Portland',KBOS:'Boston',KBTV:'Burlington'})[k]).join(' and ');
  $('wait').hidden=true;for(const x of ['top','list','who','how'])$(x).hidden=false;
  words();chart();table();people();
+ if(D.sources.length===1)$('how').querySelector('p').textContent='A winter runs from July through June.';
  $('order').onchange=table;$('more').onclick=()=>{all=true;table()};
  let wide=$('chart').clientWidth;new ResizeObserver(()=>{if($('chart').clientWidth!==wide){wide=$('chart').clientWidth;chart()}}).observe($('chart'));
 })();

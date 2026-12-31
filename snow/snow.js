@@ -57,7 +57,7 @@
   const inches=v=>v==='T'?0:/^\d+(\.\d+)?A?$/.test(v)?parseFloat(v):null;
   const miles=([a,b],[c,d])=>{const r=Math.PI/180,x=(c-a)*r*Math.cos((b+d)/2*r),y=(d-b)*r;return Math.hypot(x,y)*3958.8};
 
-  /** One observer's winter. A blank is taken as no snow in summer, when the same observer measured no precipitation, or
+  /** One observer's winter. `near` is the official stations' days, or a function giving the amounts nearby on a date. A blank is taken as no snow in summer, when the same observer measured no precipitation, or
       when neither nearby station had 0.1 in. Any other blank is a gap, with what the nearby stations averaged. */
   function winter(rows,near,end,through){
     const w={end,days:{},gaps:{},months:Array(12).fill(0),total:0,read:0,filled:0};
@@ -72,7 +72,7 @@
         w.months[MONTHS.indexOf(m)]+=v;w.total+=v;several=0;continue;
       }
       if(m>5&&m<10||rain==='0.00'){if(m<6||m>9)w.filled++;continue}
-      const seen=near.map(n=>inches(n.get(date)?.[4]??'M')).filter(x=>x!==null);
+      const seen=typeof near==='function'?near(date):near.map(n=>inches(n.get(date)?.[4]??'M')).filter(x=>x!==null);
       if(seen.length&&Math.max(...seen)<.1){w.filled++;continue}
       w.gaps[date]=seen.length?round(sum(seen)/seen.length):null;
     }
@@ -102,7 +102,14 @@
       w.sound=w.whole;                                          // nothing much missing so far
       if(a>`${y-1}-10-01`||z<`${y}-05-31`||s.last<`${y}-05-01`)w.whole=false;
       return [y,w]}))]));
-    const list=[],days={},gaps={},first=Math.min(...sources.map(s=>s.winters[0]));
+    const data=assemble({station,sources,all,today,current});
+    if(!data?.normal)throw Error('Too few winters for an average at '+plan.sources.find(s=>s.lead).name);
+    return {...data,sources:data.sources.map((s,i)=>({...s,miles:s.airport?0:round(miles(plan.ll,sources[i].ll))}))};
+  }
+
+  /** The file from every observer's winters, `all` (observer to year to winter). Also used by pick.cjs. */
+  function assemble({station,sources,all,today,current}){
+    const list=[],days={},gaps={},first=Math.min(...[...all.values()].flatMap(m=>[...m.keys()]));
     for(let y=first;y<current;y++){
       const have=sources.map(s=>({s,w:all.get(s.id).get(y)})).filter(x=>x.w?.read);
       const pick=have.find(x=>x.w.whole)||have.sort((a,b)=>a.w.lost-b.w.lost)[0];
@@ -122,7 +129,7 @@
     const usualYears=s=>[...all.get(s.id).values()].filter(w=>w.whole&&w.end>NORMAL[0]&&w.end<=Math.min(NORMAL[1]+1,current-1)).sort((a,b)=>a.end-b.end);
     const average=s=>{const n=usualYears(s);return n.length<FEWEST?null:{source:s.id,from:n[0].end-1,to:n.at(-1).end-1,winters:n.length,total:round(sum(n.map(x=>x.total))/n.length),months:MONTHS.map((_,k)=>round(sum(n.map(x=>x.months[k]))/n.length))}};
     const lead=sources.find(s=>s.lead),normals=Object.fromEntries(sources.filter(s=>list.some(x=>x.source===s.id)||s===lead).map(s=>[s.id,average(s)]).filter(([,n])=>n));
-    if(!normals[lead.id])throw Error('Too few winters for an average at '+lead.name);
+    if(!list.length)return null;
     // This winter so far: the first observer with recent reports and nothing much missing.
     const here=sources.map(s=>({s,w:all.get(s.id).get(current)})).filter(x=>x.w?.read&&winterOf(x.s.last)===current),fresh=here.filter(x=>Date.parse(today)-Date.parse(x.s.last)<=10*DAY);
     const best=fresh.find(x=>x.w.sound)||[...fresh].sort((a,b)=>a.w.lost-b.w.lost)[0]||here.sort((a,b)=>a.s.last<b.s.last?1:-1)[0];let now=null;
@@ -138,8 +145,8 @@
       if(both.length>=5)pairs.push({a:a.id,b:b.id,winters:both.length,means:[0,1].map(k=>round(sum(both.map(x=>x[k]))/both.length))});
     }));
     return {station,through:now?.through??sources.find(s=>s.id===list.at(-1).source).last,
-      sources:sources.map(s=>({id:s.id,name:s.name,at:s.at||s.name,who:s.who,sid:s.sid,...(s.airport&&{airport:true}),miles:s.airport?0:round(miles(plan.ll,s.ll)),used:list.filter(x=>x.source===s.id).length})),
-      winters:list,now,normal:normals[lead.id],normals,
+      sources:sources.map(s=>({id:s.id,name:s.name,at:s.at||s.name,who:s.who,sid:s.sid,...(s.airport&&{airport:true}),miles:s.airport?0:round(s.miles||0),used:list.filter(x=>x.source===s.id).length})),
+      winters:list,now,normal:normals[lead.id]||null,normals,
       pairs,days:Object.fromEntries(Object.entries(days).sort()),gaps:Object.fromEntries(Object.entries(gaps).filter(([,v])=>v===null||v>0).sort())};
   }
 
@@ -163,17 +170,73 @@
 
   /** What is usual from one date to another for one observer, by default the lead, where there is an average for it:
       whole months, or this winter so far. Null when there is none. */
-  function usual(data,from,to,source=data.normal.source){
-    const N=source===data.normal.source?data.normal:data.normals?.[source],now=data.now?.source===source?data.now:null,[a,m]=from.split('-').map(Number),[b,k,d]=to.split('-').map(Number),n=(b-a)*12+k-m+1;
+  function usual(data,from,to,source=data.normal?.source){
+    const N=source===data.normal?.source?data.normal:data.normals?.[source],now=data.now?.source===source?data.now:null,[a,m]=from.split('-').map(Number),[b,k,d]=to.split('-').map(Number),n=(b-a)*12+k-m+1;
     if(now&&from===`${now.end-1}-07-01`&&to>=now.through&&winterOf(to)===now.end)return now.usual;
     if(!N||!from.endsWith('-01')||d!==new Date(Date.UTC(b,k,0)).getUTCDate()||n<1||n>12)return null;
     return n===12?N.total:round(sum(Array.from({length:n},(_,i)=>N.months[MONTHS.indexOf((m-1+i)%12+1)])));
   }
 
+  /** What to show for a date the airport did not measure: inches, NaN where nobody nearby knows, or undefined to keep the
+      airport's own value. A winter comes whole from one observer. `left` holds winters when the airport sent zeros
+      through snow that everyone around it measured. */
+  function filler(data){
+    const own=new Set(data.sources.filter(s=>s.airport).map(s=>s.id)),by=new Map(data.winters.concat(data.now||[]).map(w=>[w.end,w.source])),left=new Set(data.left);
+    return date=>{
+      const y=winterOf(date),s=by.get(y);
+      if(!s)return left.has(y)?NaN:undefined;
+      if(own.has(s))return undefined;
+      return date>data.through||date in data.gaps?NaN:data.days[date]??0;
+    };
+  }
+  /** Every day from the first winter on, for ranks: the observers' days, and `own` (day number to inches) for the airport's winters. */
+  function series(data,own,limit){
+    const at=filler(data),first=data.winters[0];if(!first)return null;
+    const base=Date.UTC(first.end-1,6,1)/DAY,out=[],years=new Set();
+    for(let t=base;t<=limit;t++){
+      const d=iso(t*DAY),v=at(d),x=v===undefined?own(t):v;
+      out.push(finite(x)?x:null);if(finite(x))years.add(d.slice(0,4));
+    }
+    return {base,data:out,years:years.size,mixed:true,name:'Airport and observers nearby'};
+  }
+  /** The names of the places that filled these dates. */
+  function places(data,dates){
+    const by=new Map(data.winters.concat(data.now||[]).map(w=>[w.end,w.source])),used=new Set(dates.map(d=>by.get(winterOf(d))));
+    return [...new Set(data.sources.filter(s=>used.has(s.id)&&!s.airport).map(s=>s.at))];
+  }
+  /** The observers who fill winters from a year on, the most used first. */
+  function fillers(data,from=0){
+    const n={};for(const w of data.winters.concat(data.now||[]))if(w.end>=from)n[w.source]=(n[w.source]||0)+1;
+    return data.sources.filter(s=>n[s.id]&&!s.airport).sort((a,b)=>n[b.id]-n[a.id]);
+  }
+
+  // Airports whose observers were chosen by pick.cjs. The files are on Cloudflare and are made again each day.
+  const FILES='https://airports.station-climate.workers.dev/snow/';
+  let list=null,asked=null;
+  function index(){
+    return asked||=fetch(FILES+'index.json',{signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>list=x).catch(()=>{asked=null;return null});
+  }
+  async function picked(id){
+    const x=await index();
+    if(!x)throw Error('The list of airports did not load');
+    if(!Object.hasOwn(x.airports,id))return null;
+    const r=await fetch(`${FILES}${id}.json.gz?v=${x.v}`,{signal:AbortSignal.timeout(15000)});
+    if(!r.ok)throw Error(r.status);
+    const buf=new Uint8Array(await r.arrayBuffer());
+    return JSON.parse(buf[0]===31&&buf[1]===139?await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text():new TextDecoder().decode(buf));
+  }
+  /** The record for an airport's own pages, or null when it measured everything itself. */
+  async function fill(id){
+    if(!Object.hasOwn(STATIONS,id)){const x=await index();if(!x||!x.airports[id]||x.airports[id][2]==='own')return null}
+    return load(id);
+  }
   const cache=new Map();
   /** The nightly file. Copies and previews of the site without one read the published file. */
   function load(station,root='data/'){
-    if(!STATIONS[station])return Promise.resolve(null);
+    if(!Object.hasOwn(STATIONS,station)){
+      if(!cache.has(station))cache.set(station,picked(station).catch(e=>{cache.delete(station);throw e}));
+      return cache.get(station);
+    }
     if(!cache.has(station)){
       const get=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);return r.json()};
       const file=`snow/${station}.json`;
@@ -181,6 +244,6 @@
     }
     return cache.get(station);
   }
-  const api={STATIONS,MONTHS,FEWEST,own:id=>STATIONS[id]?.own,has:id=>Object.hasOwn(STATIONS,id),build,period,usual,load,label,winterOf,inches,winter};
+  const api={STATIONS,MONTHS,FEWEST,own:id=>STATIONS[id]?.own,has:id=>Object.hasOwn(STATIONS,id)||!!list&&Object.hasOwn(list.airports,id),index,fill,filler,series,places,fillers,build,assemble,period,usual,load,label,winterOf,inches,winter};
   if(typeof module==='object'&&module.exports)module.exports=api;else window.SnowHistory=api;
 })();

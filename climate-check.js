@@ -489,6 +489,8 @@
     const names={area:ref.area,acis:'ACIS '+id,ghcn:'NOAA '+id,iem:'IEM '+id,loaded:'Loaded station'};
     const all={...book?.sources,loaded:stationBook(R)};
     const selected=selectSources(all,mode);
+    // With winters filled by observers nearby, the airport's own snowfall alone is no measure of a record.
+    if(R.grid.snowFill&&selected.snow&&selected.snow.code!=='area'&&all.loaded.stats.snow?.days)selected.snow=all.loaded;
     const status=[];
     if(mode!=='loaded'&&book?.missing?.length)status.push('Unavailable · '+book.missing.map(s=>s===id?'ACIS '+id:s).join(', '));
     if(mode!=='loaded'&&book?.cached?.length)status.push('Saved data · '+book.cached.join(', '));

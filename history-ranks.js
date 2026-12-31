@@ -143,11 +143,14 @@
     if(!loadedOnly)try{book=await load(meta.id)}catch{}
     const fields={};
     for(const k of keys){
-      const a=loaded[k],f=book?.fields[k];
+      const a=loaded[k];let f=book?.fields[k];
+      // Snowfall partly from observers nearby is ranked against the same mix of winters, not the airport's few alone. An
+      // area's own long record is kept.
+      if(k==='snow'&&g.snowFill&&globalThis.SnowHistory&&!loadedOnly&&!(f&&book.area&&f.name===book.area))f=SnowHistory.series(g.snowFill,t=>f?.data[t-f.base]??read('snow',t),limit)||f;
       if(!a&&!f)continue;
       const years=new Set();
       if(a)for(let i=0;i<a.length;i++)if(finite(a[i])&&base+i<=limit)years.add(g.dayY[i]);
-      fields[k]=f&&f.years>=years.size?f:{base,data:a,name:'Loaded '+g.y0+'–'+g.y1};
+      fields[k]=f&&(f.mixed||f.years>=years.size)?f:{base,data:a,name:'Loaded '+g.y0+'–'+g.y1};
     }
     return {fields,book,read,current,start,end,limit};
   }
