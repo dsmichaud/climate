@@ -1,7 +1,7 @@
 /* Counts visits by country and U.S. state. Stored: totals per place, and a hash of each browser's random ID so it is counted once.
    Never stored: IP addresses, cities, pages, times. The place is the one Cloudflare gives for the connection. */
 const SITE = 'https://dsmichaud.github.io';
-const EARLIER = { country: 'ZZ', state: '', views: 994, visitors: 46, first_day: '2026-12-27' };   // from the first counter, which never got a country
+const EARLIER = { country: 'ZZ', state: '', views: 1000, visitors: 47, first_day: '2026-12-27' };   // from the first counter, which never got a country
 const TOKEN = /^([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})( earlier)?$/;   // "earlier": the first counter had this browser
 const HEADERS = { 'Access-Control-Allow-Origin': SITE, 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
 const reply = (data, status = 200) => new Response(JSON.stringify(data), { headers: HEADERS, status });
