@@ -820,7 +820,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <link rel="stylesheet" href="./record-finder.css?v=1">
 <script src="./record-finder.js?v=5"></script>
 <script src="./station-weather.js?v=2"></script>
-<script src="./live-stations.js?v=18"></script>
+<script src="./live-stations.js?v=19"></script>
 <script src="./observation-snapshots.js?v=1"></script>
 <script src="./regional-extremes.js?v=9"></script>
 <script src="./city-names.js?v=2"></script>
@@ -7740,7 +7740,7 @@ const Pages = (() => {
   }
 
   /* ======================= history: day ======================= */
-  /** Precipitation so far today, as the Now page gives it: a sum of completed hours, never a guess for a missing one. */
+  /** Precipitation so far today, as the Now page gives it: each hour's largest amount, the current hour included, never a guess for a missing one. */
   const todayPrecip = (v) => (v.precipComplete ? (v.trace && v.precip === 0 ? 'Trace' : C.fP(v.precip, 2)) : v.precip > 0 ? '≥ ' + C.fP(v.precip, 2) : v.trace ? 'Trace reported' : 'Unavailable');
   /** The merged reports of fetchToday as the rows of an IEM day file, in local time. */
   function reportRecords(rows, meta) {
@@ -7924,9 +7924,9 @@ const Pages = (() => {
         }
         if (isToday) for (const [h, T] of fields.T) fields.FL.set(h, C.feelsLike(T, fields.Td.get(h) ?? NaN, fields.W.get(h) ?? 0));
         if (isToday) for (const h of fields.wxs.keys()) fields.FC.set(h, A2.flightCat(fields.ceil.get(h) ?? NaN, fields.V.get(h) ?? NaN));
-        if (isToday) for (const r of full) { // one report near the end of each hour carries that hour's total
-          const slot = Math.round((r.at - midnight) / 36e5), amount = r.p01i === 'T' ? 0.0001 : number(r.p01i), h = d * 24 + slot;
-          if (slot < 1 || slot > 24 || new Date(r.at).getUTCMinutes() < 45 || !Number.isFinite(amount) || Number.isFinite(g.P[h])) continue;
+        if (isToday) for (const hour of StationLive.daily(todayRows, midnight).hours) { // the same hours that make up today's total
+          const h = d * 24 + hour.hour + 1, r = full.find((x) => x.at === hour.at), amount = hour.amount || (hour.trace ? 0.0001 : 0);
+          if (hour.hour > 23 || !r || Number.isFinite(g.P[h])) continue;
           const wx = r.wxcodes, snow = /SN|SG|PL|IC|GS/.test(wx), rain = /RA|DZ/.test(wx);
           fields.P.set(h, amount); if (amount > 0.0002) fields.ptype.set(h, snow && rain ? 3 : snow ? 2 : rain || !(number(r.tmpf) <= 33.5) ? 1 : 2);
         }
@@ -9269,9 +9269,9 @@ const Pages3 = (() => {
       ['Observed high',Number.isFinite(today.hi)?C.fT(today.hi):'Unavailable',Number.isFinite(projected.hi)?'Forecast high '+C.fT(projected.hi):''],
       ['Observed low',Number.isFinite(today.lo)?C.fT(today.lo):'Unavailable',Number.isFinite(projected.lo)?'Forecast low '+C.fT(projected.lo):''],
       ['Peak reported gust',Number.isFinite(today.gust)?C.fS(today.gust,0):at?'None reported':'Unavailable'],
-      ['Precipitation',prec,today.precipComplete?'Completed hours':today.covered?'Partial coverage':'']])
+      ['Precipitation',prec,today.precipComplete?'Through the latest report':today.covered?'Partial coverage':'']])
       +`<div class="now-meta"><span class="method">Since station-local midnight${status?' · reports through '+status:''}</span><a href="${UI.link(`h/${y}/${m}/${d}`)}">Today’s graphs and reports</a>
-      ${methodNote('About today’s totals','Provisional station reports, not official daily extremes. The peak gust counts the peak wind noted in each report’s remarks. Precipitation sums one report per completed hour, skips gaps, and never treats a missing report as zero. Forecast highs and lows are shown only when NWS still provides a period for this date.')}</div>`;
+      ${methodNote('About today’s totals','Provisional station reports, not official daily extremes. The peak gust counts the peak wind noted in each report’s remarks. Precipitation adds up each hour’s amount, the current hour included. A ≥ sign means at least one hour is missing, for example when an observer reports snow without an amount. Forecast highs and lows are shown only when NWS still provides a period for this date.')}</div>`;
   }
   function renderNow(R, res, observationOnly = false, recent = Promise.resolve([])) {
     const g = R.grid, meta = M_(), box = $('#nowObs'); if (!box || R_() !== R) return;
