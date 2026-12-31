@@ -15,7 +15,7 @@ one block at a time, with a pause between requests and patient retries when IEM 
 
     python refresh.py --out site --stations stations.txt
 """
-import argparse, csv, datetime as dt, gzip, io, json, math, os, re, shutil, ssl, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, contextlib, csv, datetime as dt, gzip, io, json, math, os, re, shutil, ssl, sys, time, urllib.error, urllib.parse, urllib.request
 
 UA = 'StationClimate/3.0 (data step)'
 IEM = 'https://mesonet.agron.iastate.edu'
@@ -168,7 +168,9 @@ APP_FILES += feature_files(_here if os.path.exists(os.path.join(_here, 'index.ht
 IEM_GAP = float(os.environ.get('IEM_GAP') or 1.6)   # seconds between the end of one IEM download request and the start of the next
 IEM_TIMEOUT = float(os.environ.get('IEM_TIMEOUT') or 600)   # seconds of silence before an IEM download is tried again
 DAILY_RULE = 5         # raise when screen_daily or report_extremes.py changes, so daily summaries are checked again
-BLOCK_YEARS = 10       # hourly years per request
+BLOCK_YEARS = int(os.environ.get('IEM_BLOCK') or 10)       # hourly years per request
+IEM_LOCK = os.environ.get('IEM_LOCK')     # a file shared by several downloads at once, so that IEM still gets one request at a time
+BULK = os.environ.get('BULK') == '1'      # fast/region.py: hourly and raw reports in one request, and no file that is not kept
 _last_iem = [0.0]
 
 
@@ -180,6 +182,25 @@ def log(*a):
     print(*a, flush=True)
 
 
+class IemTurn:
+    """Wait for this machine's turn at IEM: IEM_GAP seconds after the last request ended, whichever process made it."""
+    def __enter__(self):
+        self.f = None
+        last = _last_iem[0]
+        if IEM_LOCK:
+            import fcntl
+            self.f = open(IEM_LOCK, 'a')
+            fcntl.flock(self.f, fcntl.LOCK_EX)
+            last = os.path.getmtime(IEM_LOCK)
+        time.sleep(max(0, min(IEM_GAP, last + IEM_GAP - time.time())))
+
+    def __exit__(self, *exc):
+        _last_iem[0] = time.time()
+        if self.f:
+            os.utime(IEM_LOCK)
+            self.f.close()
+
+
 def get(url, accept=None, timeout=300, tries=4, pace_iem=True, stop=None):
     """GET with retries. IEM download requests are spaced out and wait patiently through 'too many requests'."""
     gated = pace_iem and '/cgi-bin/request/' in url and 'iastate.edu' in url
@@ -187,18 +208,13 @@ def get(url, accept=None, timeout=300, tries=4, pace_iem=True, stop=None):
     while True:
         if stop and stop():
             raise Stopped()
-        if gated:
-            wait = _last_iem[0] + IEM_GAP - time.time()
-            if wait > 0:
-                time.sleep(wait)
         req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Encoding': 'gzip', **({'Accept': accept} if accept else {})})
         pause = None
         try:
-            with urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context()) as r:
-                body = r.read()
-                if r.headers.get('Content-Encoding') == 'gzip':
-                    body = gzip.decompress(body)
-                return body
+            with IemTurn() if gated else contextlib.nullcontext():
+                with urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context()) as r:
+                    body, packed = r.read(), r.headers.get('Content-Encoding') == 'gzip'
+            return gzip.decompress(body) if packed else body
         except urllib.error.HTTPError as e:
             if e.code in (404, 400, 422):
                 raise
@@ -213,9 +229,6 @@ def get(url, accept=None, timeout=300, tries=4, pace_iem=True, stop=None):
                 log(f'  HTTP {e.code} for {url[:120]}; retry {k + 1}')
         except Exception as e:  # network hiccup
             log(f'  {type(e).__name__} for {url[:120]}; retry {k + 1}')
-        finally:
-            if gated:
-                _last_iem[0] = time.time()
         k += 1
         if k >= (14 if gated else tries):
             raise RuntimeError(f'failed after {k} tries: {url[:160]}')
@@ -232,6 +245,30 @@ def iem_url(station, ya, yb, tz, with_meta=False):
         f'year1={ya}', 'month1=1', 'day1=1', f'year2={yb + 1}', 'month2=1', 'day2=1', f'tz={urllib.parse.quote(tz)}', 'format=onlycomma',
         f'latlon={"yes" if with_meta else "no"}', f'elev={"yes" if with_meta else "no"}', 'missing=M', 'trace=0.0001', 'direct=no', 'report_type=3']
     return f'{IEM}/cgi-bin/request/asos.py?' + '&'.join(q)
+
+
+def with_raw(station, ya, yb, tz, **kw):
+    """The hourly reports of iem_url(station, ya, yb, tz) and the raw reports for the same years, from one request.
+
+    IEM is asked in UTC, a day early and a day late, and the local times are worked out here. Returns (hourly CSV, raw CSV
+    with `valid` in UTC). The hourly CSV also holds a few hours of the years on either side."""
+    from zoneinfo import ZoneInfo
+    url = iem_url(station, ya, yb, 'Etc/UTC').replace('&tz=', '&data=metar&tz=')
+    url = url.replace(f'year1={ya}&month1=1&day1=1&', f'year1={ya - 1}&month1=12&day1=31&').replace('&day2=1&', '&day2=2&')
+    lines = [l for l in text(url, **kw).split('\n') if l and not l.startswith('#')]
+    if not lines or not lines[0].startswith('station,valid') or not lines[0].endswith(',metar'):
+        raise ValueError('unexpected answer')
+    zone, n = ZoneInfo(tz), len(VARS) + 2
+    hourly, raw = [lines[0].rsplit(',', 1)[0]], ['station,valid,metar']
+    for l in lines[1:]:
+        f = l.split(',', n)
+        if len(f) != n + 1:
+            raise ValueError('a line was cut short')
+        when = dt.datetime.strptime(f[1], '%Y-%m-%d %H:%M').replace(tzinfo=dt.timezone.utc).astimezone(zone)
+        hourly.append(','.join([f[0], when.strftime('%Y-%m-%d %H:%M'), *f[2:-1]]))
+        if ya <= int(f[1][:4]) <= yb:
+            raw.append(f'{f[0]},{f[1]},{f[-1]}')
+    return '\n'.join(hourly) + '\n', '\n'.join(raw)
 
 
 def rows_in(csv_text):
@@ -722,17 +759,24 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
     total, done = len(years) + len(need), len(years)
     stop_below = None
     fetched = []
+    groups, found = os.path.join(cache, 'reports', f'{icao}.csv.gz'), []     # highs and lows in the raw reports
+    both = BULK and not years and not meta.get('tzApprox') and not os.path.exists(groups)
     for b in blocks:
         ya, yb = b[-1], b[0]
         if stop_below is not None and yb < stop_below:
             total -= len(b); continue
         say(done, total, f'Downloading {ya} to {yb}' if ya != yb else f'Downloading {ya}')
         try:
-            t = text(iem_url(iem_id, ya, yb, tz), timeout=IEM_TIMEOUT, stop=stop)
+            if both and yb >= 1996:
+                import report_extremes
+                t, raw_text = with_raw(iem_id, ya, yb, tz, timeout=IEM_TIMEOUT, stop=stop)
+                found += report_extremes.extract(raw_text)
+            else:
+                t = text(iem_url(iem_id, ya, yb, tz), timeout=IEM_TIMEOUT, stop=stop)
         except Stopped:
             raise
         except Exception as e:
-            log(f'  {ya}-{yb}: {e}'); done += len(b); continue
+            log(f'  {ya}-{yb}: {e}'); done += len(b); both = False; continue     # ask for the raw reports on their own
         by = split_years(t)
         got = 0
         for y in b:
@@ -790,7 +834,8 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
     if not meta.get('tzApprox'):
         import report_extremes
         os.makedirs(os.path.join(cache, 'reports'), exist_ok=True)
-        groups = os.path.join(cache, 'reports', f'{icao}.csv.gz')
+        if both and found:
+            report_extremes.save(groups, sorted(found, key=lambda r: r[0]))
         def raw(a, b):
             say(done, total, f'Reading highs and lows from the {a.year} reports')
             return text(f'{IEM}/cgi-bin/request/asos.py?station={urllib.parse.quote(iem_id)}&data=metar&year1={a.year}&month1={a.month}&day1={a.day}'
@@ -831,10 +876,10 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
             files['fullDaily'], files['dailyScreened'] = True, DAILY_RULE
             return data
         extra('daily', 'daily.csv', 12 if files.get('fullDaily') and files.get('dailyScreened') == DAILY_RULE else 0, full_daily)
-    if meta.get('lat') is not None:
+    if meta.get('lat') is not None and not BULK:
         extra('pfds', 'pfds.json', 180 * 24, lambda: pfds(meta['lat'], meta['lon']))
         extra('spc', 'spc.json', 30 * 24, lambda: spc_reports(meta['lat'], meta['lon'], cache))
-    if meta.get('countyFips'):
+    if meta.get('countyFips') and not BULK:
         extra('usdm', 'usdm.json', 3 * 24, lambda: usdm(meta['countyFips']))
     meta.update({'ghcn': ghcn, 'wban': wban})
     json.dump({'tz': tz, 'iemId': iem_id, 'emptyYears': sorted(known_empty), 'years': years, 'reportsChecked': prev['reportsChecked'], 'reportsRule': RULE, 'updated': stamp, 'files': files, 'ghcn': ghcn, 'wban': wban, 'meta': meta},
