@@ -1,6 +1,6 @@
 name: Store a region
 # Downloads and checks the airports of the states in fast/region.txt and keeps them in the storage bucket.
-# Airports already stored are skipped, so it is safe to run again. One job at a time, because IEM takes one request at a time.
+# Airports already stored are skipped, so it is safe to run again. Each job works for about five hours and the next goes on from there. One job at a time, because IEM takes one request at a time.
 on:
   workflow_dispatch:
   push:
@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        part: [0, 1, 2, 3, 4]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -37,9 +37,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/work/cache
-          key: region-cache-${{ github.run_id }}-${{ matrix.part }}
-          restore-keys: region-cache-
-      - run: python3 fast/region.py "$RUNNER_TEMP/work" ${{ matrix.part }} 5
+      - run: python3 fast/region.py "$RUNNER_TEMP/work"

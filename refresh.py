@@ -357,6 +357,8 @@ def nws_meta(icao):
     try:
         j = json.loads(text(f'https://api.weather.gov/stations/{icao}', accept='application/geo+json', pace_iem=False, tries=2, timeout=40))
     except Exception as e:
+        if BULK and isinstance(e, RuntimeError):
+            raise      # without it the time zone would be a guess, and it is kept for good
         log(f'  NWS metadata unavailable: {e}')
         return {}
     p, c = j.get('properties', {}), (j.get('geometry') or {}).get('coordinates') or [None, None]
@@ -710,6 +712,9 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
         if not meta.get('state') and k['us']:
             meta['state'] = k['region']
         meta['net'] = k['net']
+    if not meta.get('tz') and BULK and k:      # closed and military airports are not in the NWS list, but IEM knows their time zone
+        net = json.loads(text(f"{IEM}/geojson/network/{k['net']}.geojson"))
+        meta['tz'] = next((f['properties'].get('tzname') for f in net['features'] if f['id'] == k['sid']), None)
     if not meta.get('tz'):   # same standard-time fallback the app uses when the NWS has no record of the station
         off = round((meta.get('lon') or 0) / 15)
         meta['tz'] = 'UTC' if off == 0 else f"Etc/GMT{'-' if off > 0 else '+'}{abs(off)}"
@@ -776,6 +781,8 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
         except Stopped:
             raise
         except Exception as e:
+            if BULK and isinstance(e, RuntimeError):
+                raise      # kept for good, so a gap must not pass for an empty year
             log(f'  {ya}-{yb}: {e}'); done += len(b); both = False; continue     # ask for the raw reports on their own
         by = split_years(t)
         got = 0
@@ -822,6 +829,8 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
         except Stopped:
             raise
         except Exception as e:
+            if BULK and isinstance(e, RuntimeError):
+                raise
             log(f'  {name}: {e}')
             if not have(path, 20):
                 files[name] = False
@@ -845,6 +854,8 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
         except Stopped:
             raise
         except Exception as e:
+            if BULK and isinstance(e, RuntimeError):
+                raise
             log(f'  raw reports: {e}')
             rows = report_extremes.stored(groups)
         extremes, late = report_extremes.daily(rows, report_extremes.standard_offset(tz), believable)
