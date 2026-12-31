@@ -139,7 +139,7 @@
     const frame=new Date(radarFloor(t)), time=frame.toISOString();
     if(time<'1995-01-01')return null;
     const product=time<'2010-11-13T16:25'?'N0R':'N0Q';
-    return 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-'+product+'-'+time.replace(/[-:T]/g,'').slice(0,12)+'/{z}/{x}/{y}.png';
+    return 'https://iem.weather.im/cache/tile.py/1.0.0/ridge::USCOMP-'+product+'-'+time.replace(/[-:T]/g,'').slice(0,12)+'/{z}/{x}/{y}.png';
   }
   function decodeCurrent(text){
     const lines=text.trim().split(/\r?\n/);

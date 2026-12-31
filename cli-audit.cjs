@@ -106,7 +106,7 @@ function audit(book,rows,calendar,byDate,hourly,status){
 async function retrieve(request,id,year,calendar,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
   for(let attempt=0;;attempt++){
     try{
-      const r=await request('https://mesonet.agron.iastate.edu/json/cli.py?station='+id+'&year='+year,{signal:AbortSignal.timeout(25000)});
+      const r=await request('https://iem.weather.im/json/cli.py?station='+id+'&year='+year,{signal:AbortSignal.timeout(25000)});
       if(!r.ok)throw Error('IEM '+r.status);
       const {results}=await r.json();
       if(!Array.isArray(results))throw Error('Missing results');

@@ -713,7 +713,7 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
             meta['state'] = k['region']
         meta['net'] = k['net']
     if not meta.get('tz') and BULK and k:      # closed and military airports are not in the NWS list, but IEM knows their time zone
-        net = json.loads(text(f"{IEM}/geojson/network/{k['net']}.geojson"))
+        net = json.loads(text(f"https://iem.weather.im/geojson/network/{k['net']}.geojson"))
         meta['tz'] = next((f['properties'].get('tzname') for f in net['features'] if f['id'] == k['sid']), None)
     if not meta.get('tz'):   # same standard-time fallback the app uses when the NWS has no record of the station
         off = round((meta.get('lon') or 0) / 15)
@@ -939,7 +939,7 @@ def add_storm_reader(html):
             .replace("set(+$('clock').value+30);if(+$('clock').value>=12959)stop()},600)",
                      "let t=+$('clock').value;set(t>=12959?0:t+30*(window.StormImages?.stride(30)||1));if(+$('clock').value>=12959&&!$('repeatPlay').checked)stop()},+$('speed').value)",1)
             .replace("$('play').onclick=()=>", "$('speed').onchange=()=>{if(timer){stop();$('play').click()}};$('play').onclick=()=>",1)
-            .replace('</html>', '<script src="../stories/imagery.js?v=3"></script><script src="../stories/briefing.js"></script><script>window.NwsReader?.start({id:"storm93"},stop,D.docs);replay()</script></html>'))
+            .replace('</html>', '<script src="../stories/imagery.js?v=3"></script><script src="../stories/briefing.js?v=2"></script><script>window.NwsReader?.start({id:"storm93"},stop,D.docs);replay()</script></html>'))
 
 
 def main():

@@ -109,7 +109,7 @@
           node(td,'a',d.date.slice(5)).href=href;
           if(d.product){
             td.append(' ');const link=node(td,'a','NWS');
-            link.href='https://mesonet.agron.iastate.edu/api/1/nwstext/'+encodeURIComponent(d.product);
+            link.href='https://iem.weather.im/api/1/nwstext/'+encodeURIComponent(d.product);
             link.target='_blank';link.rel='noopener';link.title='Read '+d.date+' bulletin';
           }
           for(const v of [labels[k]||'All',status,left||'—',right||'—'])node(tr,'td',v);

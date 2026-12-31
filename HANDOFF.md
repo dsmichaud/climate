@@ -12,6 +12,14 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## IEM's new address (iem.weather.im)
+
+Found 2026-12-31. IEM now answers `/json/`, `/geojson/`, `/api/1/` and `/cache/` at `https://iem.weather.im`. The old host sends a 301 without a CORS header, so browsers block it. Command-line requests follow it and look healthy. The regional day page said no summaries were found, and storm reports and alert lookups failed.
+
+- Those paths now use the new address. `/cgi-bin/`, `/ASOS/`, `/vtec/`, `/wx/` and `/p.php` still answer at `mesonet.agron.iastate.edu` and stay there. If one of them breaks in browsers only, check for the same redirect.
+- The regional day page now reports an outage when every request fails, not an empty day.
+- Checked in a browser with real data for Dec 28, 2026 at KPSM: 36 stations, 178 storm reports, alerts, replay and storm bulletins. Test: `tests/test-iem-hosts.cjs`.
+
 ## Storage trial (`fast/`)
 
 Built 2026-12-30 at the user's request: a trial of separate file storage (Cloudflare R2) with the 20 archived stations, before any decision to store every U.S. and Canadian airport. Nothing was downloaded in bulk from IEM and no station page uses it.

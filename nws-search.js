@@ -1,14 +1,14 @@
 /* Historical searches against Iowa Environmental Mesonet's NWS archives. */
 const NwsSearch = (() => {
   'use strict';
-  const DAY = 864e5, M = 'https://mesonet.agron.iastate.edu', cache = new Map(), state = new Map();
+  const DAY = 864e5, M = 'https://mesonet.agron.iastate.edu', J = 'https://iem.weather.im', cache = new Map(), state = new Map();
   const TYPES = { AFD:'Forecast discussions (AFD and historical SFD)', SPS:'Special Weather Statement', NPW:'Non-precipitation weather alerts', WSW:'Winter weather alerts', FLS:'Flood statements', FLW:'Flood warnings', FFA:'Flood watches', FFW:'Flash flood warnings', SVR:'Severe thunderstorm warnings', TOR:'Tornado warnings', SVS:'Severe weather updates', LSR:'Local Storm Reports', CFW:'Coastal flood alerts', HWO:'Hazardous Weather Outlook' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ymd = t => new Date(t).toISOString().slice(0,10);
   const pdate = s => {const t=Date.parse(s+'T00:00:00Z');return Number.isFinite(t)&&ymd(t)===s?t:NaN;};
   const fdate = (t,tz,clock) => Number.isFinite(t) ? new Intl.DateTimeFormat('en-US',{timeZone:tz,month:'short',day:'numeric',year:'numeric',...(clock?{hour:'numeric',minute:'2-digit',timeZoneName:'short'}:{})}).format(t) : 'Unknown';
   const ext = (href,label) => '<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+esc(label)+'</a>';
-  const api = (path,items) => M+path+'?'+new URLSearchParams(items);
+  const api = (path,items) => (/^\/json\//.test(path)?J:M)+path+'?'+new URLSearchParams(items);
   const utc = t => new Date(t).toISOString().slice(0,16)+'Z';
   const today = meta => ymd(stationDay(Date.now(),tzOf(meta)));
   const norm = s => String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
