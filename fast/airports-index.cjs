@@ -19,16 +19,22 @@ const plain = (n) => n.replace(/, [\d.]+ times the usual scatter/, '').replace(/
   .replace(/^(Highs|Lows) ran about ([+−-])([\d.]+)°F off/, (_, k, sign, v) => `${k} ran about ${v}°F too ${sign === '+' ? 'high' : 'low'}`)
   .replace(/^(Highs|Lows) moved ([+−-])([\d.]+)°F against/, (_, k, sign, v) => `${k} shifted ${v}°F ${sign === '+' ? 'warmer' : 'cooler'} against`)
   .replace(/(\d{4})-(\d\d)-(\d\d)/g, (_, y, m, d) => `${M[m - 1]} ${+d}, ${y}`);
-function build(list) {
+/* NOAA daily values that the station pages skip, checked month by month against the airport's own summary. Both airports' highs
+   match it best moved back a day, while lows match on the day: the mark of a reading taken in the morning. */
+const SKIP = {
+  KBGR: [['1995-03-20', '1999-06-30', ['tmax', 'tmin']], ['1998-04-01', '1999-06-30', ['prcp']]],
+  KHFD: [['1995-01-01', '1999-06-30', ['tmax']], ['1998-04-01', '1999-06-30', ['prcp']]] };
+function build(list, rain = {}) {
   const stations = {};
   for (const s of [...list].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     stations[s.id] = { meta: s.meta, iemId: s.iemId, years: s.years, emptyYears: s.emptyYears, compact: s.compact || null, level: level(s),
+      ...(rain[s.id] ? { falseRain: rain[s.id] } : {}), ...(SKIP[s.id] ? { noaaSkip: SKIP[s.id] } : {}),
       notes: s.notes.map(plain), v: s.updated.replace(/\D/g, ''), files: ['daily.csv.gz', 'ghcnd.csv.gz', 'extrema24.json', 'history.bin.gz'].filter((f) => s.files[f]) };
   }
   return { stations };
 }
 module.exports = { build, level, plain };
 if (require.main === module) {
-  const out = build(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
+  const out = build(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'airports', 'false-rain.json'), 'utf8')));
   console.log(`{"stations":{\n${Object.entries(out.stations).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}}`);
 }

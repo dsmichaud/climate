@@ -180,6 +180,7 @@
      station's clock, or {jump: degrees} for one that far from the middle of the four hours each side. No test means every reading.
      The evidence is in quality.md. */
   const ALWAYS = '9999-12-31', OFFSET = 'the station sends a false sea-level pressure';
+  const DRY = 'far more rain than any airport nearby had';
   const SILENT = 'the gauge sent nothing, which had been read as no rain', CLOGGED = 'the gauge read zero, or close to it, through rain and snow';
   const WANDERS = 'the thermometer jumped by 10 to 25 degrees from hour to hour while the dew point held steady and no airport nearby agreed';
   const FALSE = {
@@ -237,7 +238,7 @@
     const flags = [], N = g.nH, cap = (n) => flags.length < 20000;
     const flag = (kind, i, v, val, reason) => { if (cap()) flags.push({ kind, i, v, val, reason }); };
     const NAMES = { G: 'gust', PK: 'peak wind', W: 'wind', T: 'temperature', Td: 'dew point', SLP: 'sea-level pressure', P: 'precipitation' };
-    for (const [from, to, fields, test, reason] of FALSE[g.icao] || []) {
+    for (const [from, to, fields, test, reason] of [...(FALSE[g.icao] || []), ...(g.falseRain || []).map(([a, b]) => [a, b, ['P'], , DRY])]) {
       const range = Array.isArray(test) ? test : null, apart = test && test.altimeter, hours = test && test.hours, jump = test && test.jump;
       const inside = (h) => hours[0] <= hours[1] ? h >= hours[0] && h <= hours[1] : h >= hours[0] || h <= hours[1];
       const middle = (f, h) => { const v = []; for (let k = -4; k <= 4; k++) if (k && g[f][h + k] === g[f][h + k]) v.push(g[f][h + k]); return v.length < 3 ? NaN : v.sort((a, b) => a - b)[v.length >> 1]; };
@@ -257,6 +258,10 @@
       for (const [f, h] of drop) g[f][h] = NaN;
       if (count) flag('hour', first, NAMES[fields[0]], sample, `${count.toLocaleString('en-US')} hourly values from here ${to < '9999' ? 'to ' + to : 'on'}: ${reason}`);
     }
+    // A stored airport's false rain (airports/index.json) goes from the daily totals too.
+    for (const [a, b] of g.falseRain || []) { for (const [day, row] of g.officialDaily || []) if (day >= a && day <= b) row.prcp = NaN; }
+    // NOAA days filed under the wrong date at a stored airport.
+    for (const [a, b, fields] of g.noaaSkip || []) for (const [day, row] of g.officialDaily || []) if (day >= a && day <= b) for (const f of fields) row[f] = NaN;
     // The day's high and low came from the same thermometer, whoever published them.
     if ((FALSE[g.icao] || []).some(([, , fields, test]) => fields.includes('T') && !test)) for (let d = 0; d < g.nDays; d++) {
       const day = `${g.dayY[d]}-${String(g.dayM[d] + 1).padStart(2, '0')}-${String(g.dayD[d]).padStart(2, '0')}`;
