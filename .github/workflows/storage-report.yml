@@ -2,6 +2,10 @@ name: Report on stored stations
 # Prints what the bucket holds for each airport: the check's result, its notes and the time it was stored.
 on:
   workflow_dispatch:
+    inputs:
+      data:
+        description: Airports whose history and NOAA files to include, separated by spaces
+        default: ''
   push:
     branches: [main]
     paths: ['.github/workflows/storage-report.yml']
@@ -18,13 +22,18 @@ jobs:
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
       ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
       BUCKET: station-climate
+      DATA: ${{ inputs.data }}
     steps:
       - run: |
           aws s3 cp "s3://$BUCKET/stations/" out/ --recursive --exclude '*' --include '*/status.json' --include '*/check.md' --endpoint-url "$ENDPOINT" --only-show-errors
           for f in out/*/status.json; do echo "STATUS $(cat "$f")"; done
           aws s3 ls "s3://$BUCKET/" --recursive --summarize --endpoint-url "$ENDPOINT" | tail -2
+      - if: inputs.data != ''
+        run: |
+          for i in $DATA; do set -- "$@" --include "$i/history.bin.gz" --include "$i/ghcnd.csv.gz"; done
+          aws s3 cp "s3://$BUCKET/stations/" out/ --recursive --exclude '*' "$@" --endpoint-url "$ENDPOINT" --only-show-errors
       - uses: actions/upload-artifact@v4
         with:
           name: stored-stations
           path: out
-# 2026-12-31T11:45:26Z
+          retention-days: 3
