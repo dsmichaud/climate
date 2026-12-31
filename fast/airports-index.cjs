@@ -14,11 +14,17 @@ function level(s) {
   return s.notes.some(off) ? 'short' : 'low';
 }
 const M = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-/** A finding in words for the station page, without the statistics. */
-const plain = (n) => n.replace(/, [\d.]+ times the usual scatter/, '').replace(/ \(\d+ of \d+ agree\)/, '')
-  .replace(/^(Highs|Lows) ran about ([+−-])([\d.]+)°F off/, (_, k, sign, v) => `${k} ran about ${v}°F too ${sign === '+' ? 'high' : 'low'}`)
-  .replace(/^(Highs|Lows) moved ([+−-])([\d.]+)°F against/, (_, k, sign, v) => `${k} shifted ${v}°F ${sign === '+' ? 'warmer' : 'cooler'} against`)
-  .replace(/(\d{4})-(\d\d)-(\d\d)/g, (_, y, m, d) => `${M[m - 1]} ${+d}, ${y}`);
+const day = (s) => { const [y, m, d] = s.split('-'); return `${M[m - 1]} ${+d}, ${y}`; }, mon = (s) => s.replace(/^([A-Z][a-z]{2})[a-z]*/, '$1');
+/** A finding as [when, what, finding] for the Data quality page. */
+function plain(n) {
+  const what = { Highs: 'Highs', Lows: 'Lows' }, size = (v, up) => `${(+v).toFixed(0)}°F ${up}`; let m;
+  if ((m = /^(Highs|Lows) ran about ([+−-])([\d.]+)°F off from (\S+) to ([\d-]+)/.exec(n))) return [`${m[4].slice(0, 4) === m[5].slice(0, 4) ? day(m[4]).slice(0, -6) : day(m[4])} to ${day(m[5])}`, what[m[1]], size(m[3], m[2] === '+' ? 'too high' : 'too low')];
+  if ((m = /^(Highs|Lows) moved ([+−-])([\d.]+)°F against nearby airports around (\w+ \d+)/.exec(n))) return [`From ${mon(m[4])}`, what[m[1]], `${size(m[3], m[2] === '+' ? 'warmer' : 'cooler')} than before`];
+  if ((m = /^(Highs|Lows) are often .*?record: (.*)\.$/.exec(n))) return [m[2].replace(/ \([^)]*\)/g, ''), what[m[1]], 'Often 5°F or more from NOAA’s daily record'];
+  if ((m = /^The gauge caught far too (little|much) from (\w+ \d+) to (\w+ \d+): ([\d.]+) in, .*?about ([\d.]+?)\.?$/.exec(n))) return [`${mon(m[2])} to ${mon(m[3])}`, 'Rain', `${m[4]} in, nearby about ${m[5]}`];
+  if ((m = /^Very wet days .*?: (.*)\.$/.exec(n))) return [m[1].replace(/, /g, '; ').replace(/\d{4}-\d\d-\d\d/g, day), 'Rain', 'Dry at every airport nearby'];
+  return ['', '', n];
+}
 /* NOAA daily values that the station pages skip, checked month by month against the airport's own summary. Both airports' highs
    match it best moved back a day, while lows match on the day: the mark of a reading taken in the morning. */
 const SKIP = {

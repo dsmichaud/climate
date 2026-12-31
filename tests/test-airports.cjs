@@ -9,8 +9,8 @@ assert.equal(level(s('Settle first', 'Lows ran about −14.9°F off from 2010-06
 assert.equal(level(s('Settle first', 'Lows ran about −6.1°F off from 2010-06-03 to 2010-06-26, 7 times the usual scatter.')), 'short');
 assert.equal(level(s('Settle first', 'Highs moved +4.4°F against nearby airports around December 1986 (3 of 3 agree).')), 'shift');
 assert.equal(level(s('Settle first', 'The gauge caught far too little from May 2000 to June 2000: 1 in, where nearby airports suggest about 9.')), 'low');
-assert.equal(plain('Lows ran about −14.9°F off from 2010-06-03 to 2010-06-26, 18.8 times the usual scatter.'), 'Lows ran about 14.9°F too low from Jun 3, 2010 to Jun 26, 2010.');
-assert.equal(plain('Highs moved +4.4°F against nearby airports around December 1986 (3 of 3 agree).'), 'Highs shifted 4.4°F warmer against nearby airports around December 1986.');
+assert.deepEqual(plain('Lows ran about −14.9°F off from 2010-06-03 to 2010-06-26, 18.8 times the usual scatter.'), ['Jun 3 to Jun 26, 2010', 'Lows', '15°F too low']);
+assert.deepEqual(plain('Highs moved +4.4°F against nearby airports around December 1986 (3 of 3 agree).'), ['From Dec 1986', 'Highs', '4°F warmer than before']);
 const list = JSON.parse(fs.readFileSync(path.join(root, 'airports', 'index.json'), 'utf8')).stations;
 const nightly = new Set(fs.readFileSync(path.join(root, 'stations.txt'), 'utf8').split('\n').map((l) => l.split('#')[0].trim().split(/\s+/)[0]).filter(Boolean));
 for (const [id, a] of Object.entries(list)) {
@@ -18,6 +18,7 @@ for (const [id, a] of Object.entries(list)) {
   assert(a.meta.tz && a.iemId && a.years.length && /^(ok|part|low|short|shift|bad)$/.test(a.level) && /^\d+$/.test(a.v), id);
   assert(!a.compact || a.files.includes('history.bin.gz'), id);
   if (a.level !== 'ok') assert(a.notes.length, id);
+  if (!/ok|part/.test(a.level)) assert(a.notes.every((x) => x.length === 3 && (x[0] || /could not be compared/.test(x[2]))), `${id}: a finding has no dates`);
 }
 assert(Object.keys(build([{ id: 'KAAA', result: 'Ready', notes: [], files: {}, updated: '2026-12-31T00:00Z', years: [] }]).stations).length === 1);
 // Rain nobody nearby saw
@@ -40,5 +41,7 @@ const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), sw = fs.rea
 const v = /airports\/index\.json\?v=(\d+)/.exec(page)[1];
 assert(sw.includes(`./airports/index.json?v=${v}'`));
 const hash = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'airports', 'index.json'))).digest('hex').slice(0, 12);
-assert.equal(`${v} ${hash}`, '2 8a45fe08aa3b');
+assert.equal(`${v} ${hash}`, '3 6d78656ef685');
+// Findings stay on the Data quality page and in the data confidence pop-up: no banner, and no list on the home page.
+assert(!/check-note|airList|airportSection/.test(page));
 console.log('PASS: stored airports.');
