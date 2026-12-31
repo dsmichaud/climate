@@ -45,7 +45,7 @@ def specials(sdir, st):
     for i in range(0, len(years), 10):
         b = years[i:i + 10]
         url = refresh.iem_url(st['iemId'], b[0], b[-1], st['tz']).replace('report_type=3', 'report_type=4')
-        by = refresh.split_years(refresh.text(url, timeout=600))
+        by = refresh.split_years(refresh.text(url, timeout=refresh.IEM_TIMEOUT))
         for y in b:
             if refresh.rows_in(by.get(y, '')):
                 t = by[y]
@@ -59,7 +59,7 @@ def one(sid):
     (WORK / f'{sid}.json').unlink(missing_ok=True)
     page = ROOT / 'checkup' / 'entries' / f'{sid}.md'
     r = subprocess.run(['node', ROOT / 'tools' / 'entry-check.cjs', WORK, sid], timeout=3600, capture_output=True, text=True)
-    print(r.stdout[-1500:], r.stderr[-800:], flush=True)
+    print(r.stdout[-6000:], r.stderr[-800:], flush=True)
     sdir = data / sid
     st = json.loads((sdir / 'station.json').read_text())     # no file: the download itself failed
     result, notes = 'Not checked', []

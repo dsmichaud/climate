@@ -27,7 +27,8 @@ jobs:
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
       ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
       BUCKET: station-climate
-      IEM_GAP: '4'
+      IEM_GAP: '2'
+      IEM_TIMEOUT: '90'   # about one request in 100 hangs. The usual ones take under 30 seconds.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
