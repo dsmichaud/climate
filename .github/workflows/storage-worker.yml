@@ -30,6 +30,8 @@ jobs:
           name=$(api "$at" | jq -r '.result.subdomain // empty')
           case "$name" in station-climate*) ;; *)     # Cloudflare names a new account after its email address, so give it another name
             [ -z "$name" ] || echo "::add-mask::$name"
+            api "${at%/subdomain}/scripts" | jq -c '{workers: [.result[].id | select(. != "airports")] | length}'
+            api -X DELETE "$at" | jq -c '{deleted: .success, errors}' || true
             for try in station-climate station-climate-us station-climate-site; do
               api -X PUT "$at" -d "{\"subdomain\":\"$try\"}" | jq -c '{success, errors}'
               name=$(api "$at" | jq -r '.result.subdomain // empty'); [ "$name" = "$try" ] && break
