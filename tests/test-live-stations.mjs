@@ -16,4 +16,20 @@ assert.ok(Number.isNaN(rows[0].direction));
 assert.equal(Math.round(rows[0].gust),23);
 assert.equal(s.latest(rows,now).temp,42);
 assert.equal(s.latest(rows,now+4*H),null);
+// The hour's amount comes from the P group, and a special report after the routine one starts the next hour.
+const day=Date.parse('2026-12-31T08:00:00Z'),near=(x,y)=>assert.ok(Math.abs(x-y)<1e-9,`${x} is not ${y}`);
+const metar=(time,rest,iem)=>({at:Date.parse(`2026-12-31T${time}:00Z`),raw:`KTVL 31${time.replace(':','')}Z AUTO 17006KT 1/2SM SN FZFG VV008 M02/M02 A2971 RMK AO2 ${rest}`,...(iem===undefined?{}:{precip:iem})});
+const tahoe=[metar('08:16','P0002'),metar('08:53','SLP060 P0004 60007'),metar('09:51','SLP059 P0004'),metar('09:56','P0000'),metar('10:53','SLP052 P0001')];
+near(s.daily(tahoe,day,day+3*H).precip,.09);
+assert.equal(s.daily(tahoe,day,day+3*H).precipComplete,true);
+const running=[...tahoe,metar('11:20','P0003')];
+near(s.daily(running,day,day+3.4*H).precip,.12);
+assert.equal(s.daily(running,day,day+3.4*H).precipComplete,true);
+assert.deepEqual(s.daily(running,day,day+3.4*H).hours.map(h=>[h.hour,h.amount]),[[0,.04],[1,.04],[2,.01],[3,.03]]);
+assert.equal(s.daily([metar('08:53','SLP060 PNO',0)],day,day+H).precipComplete,false);
+near(s.daily([metar('08:55','P0003'),metar('08:57','P0003'),metar('09:55','P0000')],day,day+2*H).precip,.03);
+// Truckee: observers took over and reported snow with no amount, which IEM lists as 0.00.
+const truckee=[metar('08:55','P0005'),metar('09:35','P0003'),{at:Date.parse('2026-12-31T09:50:00Z'),precip:0,raw:'KTRK 310950Z 20003KT 1/4SM SN VV002 M01/M01 A2968 RMK ALL RWYS CLOSED'}];
+near(s.daily(truckee,day,day+2*H).precip,.08);
+assert.equal(s.daily(truckee,day,day+2*H).precipComplete,false);
 console.log('PASS: current METAR/units, station gust, timestamp cutoff, today totals, nonoverlap and missing hourly precipitation.');
