@@ -22,4 +22,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm i --no-save playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null 2>&1 && node cilive.cjs
+      - name: Deploy and check
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::No CLOUDFLARE_API_TOKEN secret yet. Nothing was set up."; exit 0; fi
+          api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
+          at="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/subdomain"
+          name=$(api "$at" | jq -r '.result.subdomain // empty')
+          if [ -z "$name" ]; then        # a new account has no workers.dev name yet
+            api -X PUT "$at" -d '{"subdomain":"station-climate"}' | jq -c '{success, errors}'
+            name=$(api "$at" | jq -r '.result.subdomain // empty')
+          fi
+          [ "$name" = station-climate ] || { echo '::error::The workers.dev name is not the one in index.html'; exit 1; }
+          cd worker && npx --yes wrangler@4 deploy
+          base="https://airports.$name.workers.dev"; echo "ADDRESS $base"
+          for i in $(seq 6); do        # a new name takes a minute or two to work everywhere
+            code=$(curl -s -m 20 -o a.bin -w '%{http_code}' "$base/stations/KBGR/history.bin.gz?v=1" || true); [ "$code" = 200 ] && break; sleep 10
+          done
+          echo "KBGR history: $code, $(stat -c %s a.bin) bytes"; [ "$code" = 200 ]; gzip -t a.bin
+          curl -sI "$base/stations/KBGR/history.bin.gz?v=1" | tr -d '\r'
+          for p in stations/KBGR/status.json probe.bin ''; do c=$(curl -s -o /dev/null -w '%{http_code}' "$base/$p"); echo "/$p: $c"; [ "$c" = 404 ]; done
