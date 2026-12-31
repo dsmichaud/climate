@@ -1,2 +1,3 @@
 # States whose airports are downloaded, checked and stored by storage-region.yml. A push that changes this file starts it, or picks up where it stopped.
 ME NH VT MA RI CT NY
+NJ PA DE MD
