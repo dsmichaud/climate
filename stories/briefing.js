@@ -2,7 +2,7 @@
 'use strict';
 const panel=document.getElementById('nwsPanel');
 if(!panel)return;
-const api='https://mesonet.agron.iastate.edu/api/1/', hour=3600000;
+const api='https://iem.weather.im/api/1/', hour=3600000;
 const eastern=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 const wallHour=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',hourCycle:'h23'});
 // The station grid uses wall hours. Use the first occurrence in fall and 03:00 for a skipped spring hour.

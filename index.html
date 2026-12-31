@@ -815,12 +815,12 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <link rel="stylesheet" href="./site.css?v=1">
 <link rel="stylesheet" href="./replay-lanes.css?v=1">
 <link rel="stylesheet" href="./nws-search.css?v=1">
-<script src="./event-replay.js?v=14"></script>
-<script src="./nws-search.js?v=13"></script>
+<script src="./event-replay.js?v=15"></script>
+<script src="./nws-search.js?v=14"></script>
 <link rel="stylesheet" href="./record-finder.css?v=1">
 <script src="./record-finder.js?v=5"></script>
 <script src="./station-weather.js?v=2"></script>
-<script src="./live-stations.js?v=17"></script>
+<script src="./live-stations.js?v=18"></script>
 <script src="./observation-snapshots.js?v=1"></script>
 <script src="./regional-extremes.js?v=9"></script>
 <script src="./city-names.js?v=2"></script>
@@ -833,7 +833,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./history-ranks.js?v=6"></script>
 <script src="./unusual.js?v=4"></script>
 <script src="./now-products.js?v=1"></script>
-<script src="./report-audit.js?v=2"></script>
+<script src="./report-audit.js?v=3"></script>
 <script src="./climate-check.js?v=12"></script>
 <script src="./staged-load.js?v=2"></script>
 <script src="./filled-reports.js?v=1"></script>
@@ -2071,7 +2071,7 @@ const Data = (() => {
     if (!state) return [];
     const key = `net|${state}`; let text = await cacheGet(key);
     if (!text) {
-      for (const u of [`https://mesonet.agron.iastate.edu/geojson/network/${state}_ASOS.geojson`, `https://mesonet.agron.iastate.edu/api/1/network/${state}_ASOS.geojson`]) {
+      for (const u of [`https://iem.weather.im/geojson/network/${state}_ASOS.geojson`, `https://iem.weather.im/api/1/network/${state}_ASOS.geojson`]) {
         try { text = await getText(u, { signal, timeout: 30000, retries: 1 }); if (text && text.includes('Feature')) break; } catch (e) { if (e.name === 'AbortError') throw e; text = null; }
       }
       if (!text) return [];
@@ -2472,7 +2472,7 @@ const Data = (() => {
     const id = network || (state && `${state}_ASOS`); if (!id) return [];
     const key = `net|${id}`; let text = await cacheGet(key);
     if (!text) {
-      for (const u of [`https://mesonet.agron.iastate.edu/geojson/network/${id}.geojson`, `https://mesonet.agron.iastate.edu/api/1/network/${id}.geojson`]) {
+      for (const u of [`https://iem.weather.im/geojson/network/${id}.geojson`, `https://iem.weather.im/api/1/network/${id}.geojson`]) {
         try { text = await getText(u, { signal, timeout: 30000, retries: 1 }); if (text && text.includes('Feature')) break; } catch (e) { if (e.name === 'AbortError') throw e; text = null; }
       }
       if (!text) return []; await cachePut(key, text);
@@ -2516,22 +2516,23 @@ const Data = (() => {
   /** dates: ['2024-01-10', ...]. Returns each station with gust (mph, highest), precip and snow (totals), hi (highest), lo (lowest), wind (mean mph). */
   async function fetchRegionDays(stations, dates, onProgress, signal) {
     const nets = [...new Set(stations.map((x) => x.net))], jobs = []; nets.forEach((net) => dates.forEach((dt) => jobs.push([net, dt])));
-    const rows = new Map(), fresh = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10); let done = 0, idx = 0;
+    const rows = new Map(), fresh = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10); let done = 0, idx = 0, failed = 0, error = null;
     const worker = async () => {
       while (idx < jobs.length) {
         const [net, dt] = jobs[idx++], key = `rday|${net}|${dt}`; let data = await cacheGet(key);
         if (!data) {
           try {
-            const j = JSON.parse(await getText(`https://mesonet.agron.iastate.edu/api/1/daily.json?date=${dt}&network=${encodeURIComponent(net)}`, { signal, timeout: 40000, retries: 2 }));
+            const j = JSON.parse(await getText(`https://iem.weather.im/api/1/daily.json?date=${dt}&network=${encodeURIComponent(net)}`, { signal, timeout: 40000, retries: 2 }));
             data = (j.data || []).map((r) => [r.station, r.max_tmpf, r.min_tmpf, r.precip, r.max_gust, r.snow, r.snowd, r.avg_sknt, r.max_gust_localts || null]);
             if (dt < fresh) await cachePut(key, data);
-          } catch (e) { if (e.name === 'AbortError') throw e; data = []; }
+          } catch (e) { if (e.name === 'AbortError') throw e; failed++; error = e; data = []; }
         }
         rows.set(`${net}|${dt}`, data); done++;
         onProgress && onProgress(`Loading daily summaries (${done} of ${jobs.length})`, done / jobs.length);
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
+    if (failed && failed === jobs.length) throw error; // an outage is not an empty day
     const nn = (v) => (v == null || !isFinite(v) ? NaN : +v);
     return stations.map((x) => {
       const o = Object.assign({}, x, { gust: NaN, precip: NaN, snow: NaN, depth: NaN, hi: NaN, lo: NaN, wind: NaN, gustAt: null, nDays: 0 }); let ws = 0, wn = 0;
@@ -2607,11 +2608,11 @@ const Data = (() => {
   /* ---------- NWS local storm reports in a box, and warnings in effect at a point (IEM archives) ---------- */
   async function fetchLsr(box, t0, t1, signal) {
     const f = (t) => new Date(t).toISOString().replace(/[-:T]/g, '').slice(0, 12);
-    const j = JSON.parse(await getText(`https://mesonet.agron.iastate.edu/geojson/lsr.geojson?sts=${f(t0)}&ets=${f(t1)}&west=${box.w.toFixed(2)}&east=${box.e.toFixed(2)}&south=${box.s.toFixed(2)}&north=${box.n.toFixed(2)}`, { signal, timeout: 40000, retries: 1 }));
+    const j = JSON.parse(await getText(`https://iem.weather.im/geojson/lsr.geojson?sts=${f(t0)}&ets=${f(t1)}&west=${box.w.toFixed(2)}&east=${box.e.toFixed(2)}&south=${box.s.toFixed(2)}&north=${box.n.toFixed(2)}`, { signal, timeout: 40000, retries: 1 }));
     return (j.features || []).map((x) => x.properties).filter((p) => p && isFinite(p.lat) && isFinite(p.lon));
   }
   async function fetchVtec(lat, lon, d0, d1, signal) {
-    const j = JSON.parse(await getText(`https://mesonet.agron.iastate.edu/json/vtec_events_bypoint.py?lat=${(+lat).toFixed(3)}&lon=${(+lon).toFixed(3)}&sdate=${d0}&edate=${d1}`, { signal, timeout: 30000, retries: 1 }));
+    const j = JSON.parse(await getText(`https://iem.weather.im/json/vtec_events_bypoint.py?lat=${(+lat).toFixed(3)}&lon=${(+lon).toFixed(3)}&sdate=${d0}&edate=${d1}`, { signal, timeout: 30000, retries: 1 }));
     return j.events || [];
   }
   return { classifyId, loadMetar, keptGet, keptPut, savedYears, airports, airport, archiveOf, fetchNws, fetchPointPeriods, fetchRecent, fetchToday, metarSky:sky, repoIndex, repoReset, repoText, fetchGhcnd, parseGhcnd, fetchOni, parseOni, fetchUsdm, normalizeUsdm, fetchPfds, parsePfds, fetchSpc, fetchEra5, fetchRegionClimate, fetchRegionDays, fetchNeighborRecords, fetchRegionHourly, fetchLsr, fetchVtec, Stations, netOf, dayNum, ymdOf, tzOffsetMs, localMidnightUTC, fetchNetworkRaw, STATE_FIPS, ingestYear, placeYear, createGrid, ingestIEM, ingestDaily, finalize, wxClass, cacheClear, detectProxy, dayIndex, getText,

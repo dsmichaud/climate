@@ -28,7 +28,7 @@ import webbrowser
 
 PORT = next((int(a) for a in sys.argv[1:] if a.isdigit()), 8765)
 LAN = "--lan" in sys.argv
-ALLOWED_HOSTS = {"mesonet.agron.iastate.edu", "api.weather.gov", "www.ncei.noaa.gov", "www.cpc.ncep.noaa.gov", "usdmdataservices.unl.edu", "hdsc.nws.noaa.gov"}
+ALLOWED_HOSTS = {"mesonet.agron.iastate.edu", "iem.weather.im", "api.weather.gov", "www.ncei.noaa.gov", "www.cpc.ncep.noaa.gov", "usdmdataservices.unl.edu", "hdsc.nws.noaa.gov"}
 SERVED_FILES = {"/index.html": "text/html; charset=utf-8", "/README.md": "text/markdown; charset=utf-8", "/manifest.webmanifest": "application/manifest+json",
                 "/sw.js": "application/javascript", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png"}
 # Match the explicit Pages asset list without exposing other local files.

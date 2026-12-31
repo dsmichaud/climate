@@ -1,7 +1,7 @@
 /* Station Climate: on-demand historical replay of NWS products and station observations. */
 const EventReplay = (() => {
   'use strict';
-  const DAY=864e5, M='https://mesonet.agron.iastate.edu', cache=new Map();
+  const DAY=864e5, M='https://mesonet.agron.iastate.edu', J='https://iem.weather.im', cache=new Map();
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const iso=t=>new Date(t).toISOString(), ymd=t=>iso(t).slice(0,10), mins=t=>iso(t).slice(0,16)+'Z';
   const day=n=>ymd(n*DAY);
@@ -12,7 +12,7 @@ const EventReplay = (() => {
   const idOk=x=>/^[0-9]{12}-[A-Z0-9]{4}-[A-Z0-9]{6}-[A-Z0-9]{3,6}(?:-[A-Z0-9]{3})?$/.test(x||'');
   const local=(t,tz,short=false)=>Number.isFinite(t)?new Intl.DateTimeFormat('en-US',{timeZone:tz,month:'short',day:'numeric',hour:'numeric',minute:'2-digit',...(short?{}:{timeZoneName:'short'})}).format(t):'Not available';
   const nval=x=>x!=null&&x!==''&&x!=='M'&&Number.isFinite(+x)?+x:null;
-  const endpoint=(path,params)=>url(M+path,params);
+  const endpoint=(path,params)=>url((/^\/json\//.test(path)?J:M)+path,params);
 
   function read(u,json=false) {
     const key=(json?'J':'T')+u, old=cache.get(key);
