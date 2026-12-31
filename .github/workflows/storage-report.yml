@@ -1,0 +1,30 @@
+name: Report on stored stations
+# Prints what the bucket holds for each airport: the check's result, its notes and the time it was stored.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/storage-report.yml']
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
+      BUCKET: station-climate
+    steps:
+      - run: |
+          aws s3 cp "s3://$BUCKET/stations/" out/ --recursive --exclude '*' --include '*/status.json' --include '*/check.md' --endpoint-url "$ENDPOINT" --only-show-errors
+          for f in out/*/status.json; do echo "STATUS $(cat "$f")"; done
+          aws s3 ls "s3://$BUCKET/" --recursive --summarize --endpoint-url "$ENDPOINT" | tail -2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stored-stations
+          path: out
+# 2026-12-31T11:45:26Z

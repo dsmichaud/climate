@@ -41,6 +41,7 @@ APP_FILES = [
     'events/shell.css',
     'events/tools.css',
     'site.css',
+    'airports/index.json',
     'events/data.js',
     'comfort/index.html',
     'comfort/engine.js',
@@ -164,7 +165,8 @@ def feature_files(root):
 
 _here = os.path.dirname(os.path.abspath(__file__))
 APP_FILES += feature_files(_here if os.path.exists(os.path.join(_here, 'index.html')) else os.path.dirname(_here))
-IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
+IEM_GAP = float(os.environ.get('IEM_GAP') or 1.6)   # seconds between the end of one IEM download request and the start of the next
+IEM_TIMEOUT = float(os.environ.get('IEM_TIMEOUT') or 600)   # seconds of silence before an IEM download is tried again
 DAILY_RULE = 5         # raise when screen_daily or report_extremes.py changes, so daily summaries are checked again
 BLOCK_YEARS = 10       # hourly years per request
 _last_iem = [0.0]
@@ -726,7 +728,7 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
             total -= len(b); continue
         say(done, total, f'Downloading {ya} to {yb}' if ya != yb else f'Downloading {ya}')
         try:
-            t = text(iem_url(iem_id, ya, yb, tz), timeout=600, stop=stop)
+            t = text(iem_url(iem_id, ya, yb, tz), timeout=IEM_TIMEOUT, stop=stop)
         except Stopped:
             raise
         except Exception as e:
@@ -792,7 +794,7 @@ def do_station(line, out_dir, cache, idx, known=None, progress=None, gz=False, s
         def raw(a, b):
             say(done, total, f'Reading highs and lows from the {a.year} reports')
             return text(f'{IEM}/cgi-bin/request/asos.py?station={urllib.parse.quote(iem_id)}&data=metar&year1={a.year}&month1={a.month}&day1={a.day}'
-                        f'&year2={b.year}&month2={b.month}&day2={b.day}&tz=Etc%2FUTC&format=onlycomma&missing=M&trace=T&direct=no&report_type=3', timeout=600, stop=stop)
+                        f'&year2={b.year}&month2={b.month}&day2={b.day}&tz=Etc%2FUTC&format=onlycomma&missing=M&trace=T&direct=no&report_type=3', timeout=IEM_TIMEOUT, stop=stop)
         try:
             rows = report_extremes.update(groups, years[0], raw)
         except Stopped:

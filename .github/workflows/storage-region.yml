@@ -1,0 +1,45 @@
+name: Store a region
+# Downloads and checks the airports of the states in fast/region.txt and keeps them in the storage bucket.
+# Airports already stored are skipped, so it is safe to run again. One job at a time, because IEM takes one request at a time.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['fast/region.txt']
+permissions:
+  contents: read
+concurrency:
+  group: storage-region
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        part: [0, 1, 2, 3, 4]
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
+      BUCKET: station-climate
+      IEM_GAP: '2'
+      IEM_TIMEOUT: '90'   # about one request in 100 hangs. The usual ones take under 30 seconds.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/work/cache
+          key: region-cache-${{ github.run_id }}-${{ matrix.part }}
+          restore-keys: region-cache-
+      - run: python3 fast/region.py "$RUNNER_TEMP/work" ${{ matrix.part }} 5

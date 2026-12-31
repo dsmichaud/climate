@@ -1,0 +1,108 @@
+"""Download, check and store the airports of the states in fast/region.txt, one at a time.
+
+    python3 fast/region.py WORK [PART PARTS]
+
+For each airport: the station's files as the nightly build makes them, the entry check over its whole history, special and
+20-minute reports of finished years, and one compact history. They go to the storage bucket under stations/ID/.
+status.json goes last, so an airport that has one is complete and is skipped next time. Nothing on the site changes.
+IEM gets one request at a time, IEM_GAP seconds apart.
+"""
+import datetime as dt, json, os, shutil, subprocess, sys, time
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import refresh
+
+WORK = Path(sys.argv[1]).resolve()
+PART, PARTS = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (0, 1)
+BUCKET, ENDPOINT = os.environ['BUCKET'], os.environ['ENDPOINT']
+LIMIT = 5.2 * 3600          # leave before the job is stopped
+KEEP = ['station.json', 'daily.csv.gz', 'ghcnd.csv.gz', 'extrema24.json', 'history.bin.gz', 'specials.bin.gz', 'check.md']
+
+
+def aws(*a, **kw):
+    return subprocess.run(['aws', 's3', *map(str, a), '--endpoint-url', ENDPOINT], capture_output=True, text=True, **kw)
+
+
+def stored():
+    r = aws('ls', f's3://{BUCKET}/stations/', '--recursive')
+    if r.returncode and r.stderr.strip():
+        raise RuntimeError(r.stderr.strip())
+    return {l.split('/')[-2] for l in r.stdout.split('\n') if l.endswith('/status.json')}
+
+
+def put(path, key):
+    kind = 'application/json' if key.endswith('.json') else 'text/markdown' if key.endswith('.md') else 'application/octet-stream'
+    r = aws('cp', path, f's3://{BUCKET}/{key}', '--content-type', kind, '--cache-control', 'public, max-age=3600', '--only-show-errors')
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip())
+
+
+def specials(sdir, st):
+    """Special reports, which hold the 20-minute ones too, for finished years."""
+    out = sdir / 'specials'; out.mkdir()
+    years = [y for y in st['years'] if y < dt.datetime.now(dt.timezone.utc).year]
+    for i in range(0, len(years), 10):
+        b = years[i:i + 10]
+        url = refresh.iem_url(st['iemId'], b[0], b[-1], st['tz']).replace('report_type=3', 'report_type=4')
+        by = refresh.split_years(refresh.text(url, timeout=refresh.IEM_TIMEOUT))
+        for y in b:
+            if refresh.rows_in(by.get(y, '')):
+                t = by[y]
+                (out / f'{y}.csv').write_text(t if t.endswith('\n') else t + '\n')
+    subprocess.run(['node', ROOT / 'fast' / 'specials.cjs', sdir], check=True)
+
+
+def one(sid):
+    data = WORK / 'data'
+    shutil.rmtree(data, ignore_errors=True)
+    (WORK / f'{sid}.json').unlink(missing_ok=True)
+    page = ROOT / 'checkup' / 'entries' / f'{sid}.md'
+    r = subprocess.run(['node', ROOT / 'tools' / 'entry-check.cjs', WORK, sid], timeout=3600, capture_output=True, text=True)
+    print(r.stdout[-6000:], r.stderr[-800:], flush=True)
+    sdir = data / sid
+    st = json.loads((sdir / 'station.json').read_text())     # no file: the download itself failed
+    result, notes = 'Not checked', []
+    if page.exists():
+        t = page.read_text()
+        result = t.split('**')[1].rstrip('.')
+        notes = [l[2:] for l in t.split('## To settle')[1].split('##')[0].split('\n') if l.startswith('- ') and l != '- Nothing found.']
+        shutil.move(page, sdir / 'check.md')
+    specials(sdir, st)
+    subprocess.run(['node', ROOT / 'fast' / 'nightly-history.cjs', data, '1'], check=True)
+    entry = json.loads((data / 'index.json').read_text())['stations'][sid]
+    for name in KEEP:
+        if (sdir / name).exists():
+            put(sdir / name, f'stations/{sid}/{name}')
+    status = {'id': sid, 'result': result, 'notes': notes, 'years': st['years'], 'emptyYears': st['emptyYears'], 'compact': entry.get('compact'),
+              'meta': entry['meta'], 'iemId': st['iemId'], 'files': {n: (sdir / n).stat().st_size for n in KEEP if (sdir / n).exists()},
+              'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')}
+    (WORK / 'status.json').write_text(json.dumps(status))
+    put(WORK / 'status.json', f'stations/{sid}/status.json')
+    print(f'STORED {sid} {result} {len(st["years"])} years {sum(status["files"].values())} bytes', flush=True)
+
+
+def main():
+    start = time.time()
+    WORK.mkdir(parents=True, exist_ok=True)
+    states = {w for l in (ROOT / 'fast' / 'region.txt').read_text().split('\n') if not l.startswith('#') for w in l.split()}
+    on_site = {l.split()[0] for l in (ROOT / 'stations.txt').read_text().split('\n') if l.strip() and not l.startswith('#')}
+    known = refresh.station_list(str(ROOT))
+    ids = sorted(i for i, k in known.items() if k['us'] and k['region'] in states and i not in on_site)[PART::PARTS]
+    done = stored()
+    todo = [i for i in ids if i not in done]
+    print(f'{len(ids)} airports in this part, {len(ids) - len(todo)} already stored', flush=True)
+    failed = []
+    for i in todo:
+        if time.time() - start > LIMIT:
+            print('Out of time. Run it again for the rest.'); failed.append('time'); break
+        try:
+            one(i)
+        except Exception as e:
+            failed.append(i); print(f'FAILED {i}: {type(e).__name__}: {str(e)[:300]}', flush=True)
+    print('Not stored:', failed or 'none')
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
