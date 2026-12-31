@@ -164,7 +164,7 @@ def feature_files(root):
 
 _here = os.path.dirname(os.path.abspath(__file__))
 APP_FILES += feature_files(_here if os.path.exists(os.path.join(_here, 'index.html')) else os.path.dirname(_here))
-IEM_GAP = 1.6          # seconds between the end of one IEM download request and the start of the next
+IEM_GAP = float(os.environ.get('IEM_GAP') or 1.6)   # seconds between the end of one IEM download request and the start of the next
 DAILY_RULE = 5         # raise when screen_daily or report_extremes.py changes, so daily summaries are checked again
 BLOCK_YEARS = 10       # hourly years per request
 _last_iem = [0.0]

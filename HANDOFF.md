@@ -24,7 +24,9 @@ Built 2026-12-30 at the user's request: a trial of separate file storage (Cloudf
 - **Station pages** (2026-12-30). `fast/nightly-history.cjs` writes `data/ID/history.bin.gz`, every finished year, and notes it in `index.json` as `compact: {from, to, v}`. It is remade only when a source year changes. `compactYear` in `index.html` uses it when eight or more finished years are not yet saved in the browser, and falls back to the yearly files if anything is wrong. `Quality.ingestPacked` reads it without rebuilding the text.
 - The files are published with the site, about 52 MB, not read from R2. The `r2.dev` address is rate limited, and 20 stations fit on GitHub Pages. R2 needs a permanent address only when more stations are added than Pages can hold.
 - **Evidence.** All 1,240 finished years give the same grid bit for bit as the text reader. Whole-record loads of Boston and Plymouth in a browser gave the same 21 arrays with compact files, with yearly files and with a damaged compact file. Boston's load took 1.0 s of work against 2.0 s with no network delay.
-- **Next action:** check live after the merge. Then the user decides whether to add New England and New York.
+- Live and checked 2026-12-30: all 20 files on the site match their yearly files at the first, middle and last year.
+- **New England and New York** (the user approved the download and checks on 2026-12-31). `fast/region.py`, run by `storage-region.yml`, downloads each airport in the seven states that is not on the site, runs the entry check, and stores the results in the bucket under `stations/ID/`. It keeps special and 20-minute reports in their own file. It resumes where it stopped. Change `fast/region.txt` to start it.
+- **Next action:** when the job ends, read every `status.json`, then build the label and the page loading for these stations. 2026 is not in the stored histories until the job learns to add a finished year.
 
 ## Today's page, day pages and live wind
 
