@@ -114,6 +114,14 @@ Added 2026-12-29 at the user's request, the first station to join through the en
 - **For the next station:** `stations.txt`; `climate-check.js`; `RECORD-PERIODS.md`; `tools/station-changes.py`, then run it; `tools/city-names.py`; `tools/checkup-neighbors.cjs`; and the New England lists in `index.html` (`REPLAY_SITES`), `stories/app.js`, `coast/app.js`, `events/search.js` and `events/analogs.js`. Raise the `?v=` numbers and the version in `sw.js`.
 - Next action: after the merge, check that the build lists KORH and that its pages open on the live site.
 
+## Snowfall for every airport
+
+Built 2026-12-31 at the user's request: observers for every U.S. airport's missing snowfall, chosen and checked by rule, with no choices left to the user. Rules, evidence and results: [snow/README.md](snow/README.md), "How observers are chosen".
+
+- `snow.yml` makes the files each day and stores them under `snow/` in the bucket (about 45 MB). `worker/` serves them, so a change there must be deployed before the pages can read them. If they cannot be read, station pages show the airport's own snowfall only.
+- Station pages now use the observers' days everywhere snowfall appears, also at the six airports picked by hand. Before, records and climate pages left them out.
+- **Open:** airports without a good observer in recent winters; the user was asked what to do. Canada is not included, though the store has its observers. Snow depth can use `pick.cjs` with a store made with `SNWD`; the thresholds in inches of snowfall need a look first.
+
 ## Snow for Portsmouth and five more airports
 
 Extended 2026-12-29 to Rochester, Sanford, Plymouth, Beverly and Lebanon ("Snow for five more stations" on the roadmap, approved by the user). Same rules, plus a station picker, an average for each observer, ranks only with ten or more full winters, and winters left out when a third or more could be missing. Which observers, why, and what was rejected: [snow/README.md](snow/README.md). Next: after the merge, check that `data/nightly.json` lists `snow` with `ok: true` and that all six pages load.

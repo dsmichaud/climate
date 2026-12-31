@@ -1,6 +1,33 @@
 # Snow by winter
 
-Snowfall for airports whose own record has gaps, from the observers around them: Portsmouth (KPSM), Rochester (KDAW), Sanford (KSFM), Plymouth (K1P1), Beverly (KBVY) and Lebanon (KLEB). The user approved Portsmouth on 2026-12-28 and the other five on 2026-12-29.
+Snowfall for every U.S. airport where it snows, from the airport itself and, where it did not measure, from the observers around it. `pick.cjs` chooses the observers (the user asked on 2026-12-31 not to have to). Six airports keep the observers picked by hand: Portsmouth (KPSM), Rochester (KDAW), Sanford (KSFM), Plymouth (K1P1), Beverly (KBVY) and Lebanon (KLEB). The user approved Portsmouth on 2026-12-28 and the other five on 2026-12-29.
+
+## How observers are chosen
+
+`.github/workflows/snow.yml` runs this each day and stores the results in the bucket under `snow/`; `worker/` hands them out.
+
+1. `fetch.py` reads the daily snowfall of about 80,000 U.S. and Canadian observers since July 1930 from NOAA's GHCN-Daily on Amazon, without values that failed NOAA's checks. `python3 snow/fetch.py STORE SNWD` reads snow depth.
+2. `airports.cjs` lists the airports and finds NOAA's ID for each one's own record.
+3. `build.cjs` runs `pick.cjs` for each airport and writes `ID.json.gz`, `index.json` and `report.json`.
+
+**Checking a winter against its neighbors** (`Store.check`). Up to 20 observers within 40 miles and 1,500 ft of height who share at least five winters. Each observer gets a usual level and each winter a regional one, fitted by medians, so places that always get more or less snow are not faulted for it. A winter is refused when
+
+- its total is more than 1.5 times too high or too low (and by over 6 in) for that observer (`total`),
+- it shows nothing in storms that brought its neighbors 3 in or more, adding up to over 15% of the winter (`storms`),
+- it belongs to five winters in a row that average more than 25% off (`drift`), or
+- it is all zeros from an observer once caught sending zeros through snow, with nobody to check it (`zeros`).
+
+With fewer than two neighbors a winter cannot be checked. It is used only if nothing checked is about as good.
+
+**Choosing.** A mile costs 1, 50 ft of height costs 1, and a usual difference from the airport's own snowfall of 10% costs about 5. Nobody over 35 is used. An observer who usually differs from the main one costs more, by the same scale. The set of up to six that costs least over all winters wins; recent winters count double. An observer already in use stays unless another is clearly better (`stay`).
+
+**The airport's own winters** stay, even when they differ from the neighbors, unless they show less than half of what the neighbors imply. Those are filled, or left out if nobody can fill them.
+
+**On the site.** `SnowHistory.fill` loads the file with the station, and `DailyEvidence.combine` puts the days in with `snowKind` 3. Records, climate, history and storms then use them, and ranks compare with the same mix of winters (`series`), not the airport's few alone. An area's long record, as at Denver, is still preferred for ranks. The place is named beside the amount, one line on the page lists the observers, and those days are left out of snow-to-liquid ratios. Blank days stay blank.
+
+**Against the six picked by hand** (2026-12-31): the median winter is the same at all six. It found Greenland for Portsmouth, refused Durham's 2014-15 and most of the 1990s, and Hanover's 2004-05, as the hand check had. It differs most at Plymouth in the 1950s (West Rumney, which the hand check distrusted) and at Rochester in 2014-19 (Durham in place of Sanford).
+
+**Results** (2026-12-31, 2,938 airports): 1,817 filled, 109 complete on their own, 794 where the average winter is under an inch, 165 with nobody in most of the last ten winters, 53 with nobody at all. Of the last two groups 123 are in Alaska and most of the rest are passes, ranges and remote valleys in the West. `report.json` lists them.
 
 ## Files
 
@@ -58,8 +85,8 @@ Miles are from the airport. "Lead" gives the averages.
 
 - Averages are for winters that began in 1991 to 2020, where that observer measured them. The page gives the number when it is under 25.
 - When the averaging years hold no measured snowfall at all, the climate pages use the gauge estimate. Before, Pease's showed "undefined" as the snowiest month.
-- Tests: `tests/test-snow.cjs`.
+- Tests: `tests/test-snow.cjs`, `tests/test-snow-pick.cjs`.
 
 ## To add a station
 
-Add it to `STATIONS`, with notes in `NOTES` if a reader needs them, and update the count in `app.js` and the menu line in `index.html`. The page has six colors, so no more than six observers. Compare its winters with other observers first.
+Nothing to do for a U.S. airport on the site's list. To pick by hand instead, add it to `STATIONS`, with notes in `NOTES` if a reader needs them, and update the count in `app.js` and the menu line in `index.html`. The page has six colors, so no more than six observers. Compare its winters with other observers first.

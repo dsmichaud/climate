@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Snow by winter · Station Climate</title>
-<meta name="description" content="Snowfall winter by winter at Portsmouth, Rochester, Plymouth, Lebanon, Sanford and Beverly, with the observer who measured each one.">
+<meta name="description" content="Snowfall winter by winter at U.S. airports, with the observer who measured each one.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../events/shell.css?v=2">
 <style>
@@ -12,7 +12,7 @@ h2{font-size:22px;line-height:1.3;margin:0;text-wrap:balance}.lead{color:var(--i
 svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px var(--ui);fill:var(--muted)}svg text.v{fill:var(--ink);font-weight:700}svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 #pick{margin:6px 0 0;font-size:14px;color:var(--ink);min-height:42px}
 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}.bar label{display:flex;align-items:center;gap:8px;font-size:14px}
-select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);min-height:42px}
+select,#station{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);min-height:42px}
 .wide{overflow-x:auto;margin:10px -20px 0;padding:0 20px}table{width:100%;border-collapse:collapse;font-size:14.5px}
 th{font-weight:400;color:var(--muted);font-size:13px}th,td{padding:7px 6px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}tbody td{border-top:1px solid var(--soft)}td.t{font-weight:700}td.at,th.at{text-align:left}td.m{color:var(--muted)}td.m,th.m{padding-inline:4px}
 #more{margin:12px 0 0;border:1px solid var(--rule);background:var(--surface);border-radius:8px;padding:9px 13px;min-height:42px;cursor:pointer;font-size:14px}
@@ -21,14 +21,14 @@ td.at,th.at{padding-left:14px}@media(max-width:760px){.m{display:none}}@media(ma
 @media(max-width:680px){main{padding:12px 12px 40px}section{padding:14px}h2{font-size:19px}.wide{margin:8px -14px 0;padding:0 14px}th,td{padding-block:8px}}
 </style><link rel="stylesheet" href="../site.css?v=1"></head>
 <body><main>
-<div class="head"><h1>Snow by winter</h1><label>Station <select id="station"></select></label></div>
+<div class="head"><h1>Snow by winter</h1><label>Airport <input id="station" list="stations" autocomplete="off" placeholder="Name or code"></label><datalist id="stations"></datalist></div>
 <p id="wait" role="status">Loading…</p>
 <section id="top" hidden><h2 id="said"></h2><p class="lead" id="last"></p><div class="key" id="key"></div><div id="chart"></div><p id="pick" aria-live="polite"></p></section>
 <section id="list" hidden><div class="bar"><h2>Every winter</h2><label>Order <select id="order"><option value="new">Newest first</option><option value="most">Snowiest first</option><option value="least">Least snowy first</option></select></label></div><div class="wide"><table id="table"></table></div><button type="button" id="more"></button></section>
 <section id="who" hidden><h2>Who measured the snow</h2><div id="people"></div></section>
-<details id="how" hidden><summary>How this is counted</summary><p>A winter runs from July through June. It comes from the first observer in the list above who measured all of it, and amounts are never mixed or adjusted. Each rank is within that observer’s own winters.</p><p>Some reports leave snowfall blank. A blank counts as no snow when the observer measured no precipitation that day, or when neither <span class="near"></span> had a tenth of an inch. A winter is ranked if the blanks that remain could hide no more than a tenth of its total, judged by the average at those two, and if that observer has at least ten full winters.</p><p>These are the observers’ daily reports, from <a href="https://www.rcc-acis.org/">NOAA’s regional climate centers</a>. They are updated each night.</p></details>
+<details id="how" hidden><summary>How this is counted</summary><p>A winter runs from July through June. It comes from the first observer in the list above who measured all of it, and amounts are never mixed or adjusted. Each rank is within that observer’s own winters.</p><p>Some reports leave snowfall blank. A blank counts as no snow when the observer measured no precipitation that day, or when <span class="near"></span> had less than a tenth of an inch. A winter is ranked if the blanks that remain could hide no more than a tenth of its total, judged by the average at those observers, and if that observer has at least ten full winters.</p><p>These are the observers’ daily reports, from <a href="https://www.rcc-acis.org/">NOAA’s regional climate centers</a> and <a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA’s daily climate archive</a>. They are updated each day.</p></details>
 </main>
 <script>if(!new URLSearchParams(location.search).get('station'))history.replaceState(null,'','?station=KPSM')</script>
 <script src="../city-names.js?v=2"></script><script src="../events/shell.js?v=2"></script>
-<script src="snow.js?v=2"></script><script src="app.js?v=2"></script>
+<script src="snow.js?v=3"></script><script src="app.js?v=3"></script>
 </body></html>

@@ -830,11 +830,11 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./national-extremes.js?v=10"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=15"></script>
-<script src="./history-ranks.js?v=6"></script>
+<script src="./history-ranks.js?v=7"></script>
 <script src="./unusual.js?v=4"></script>
 <script src="./now-products.js?v=1"></script>
 <script src="./report-audit.js?v=3"></script>
-<script src="./climate-check.js?v=12"></script>
+<script src="./climate-check.js?v=13"></script>
 <script src="./staged-load.js?v=2"></script>
 <script src="./filled-reports.js?v=1"></script>
 <script src="./fast/pack.js?v=2"></script>
@@ -843,7 +843,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
 <script src="./station-time-compare.js?v=1"></script>
-<script src="./snow/snow.js?v=2"></script>
+<script src="./snow/snow.js?v=3"></script>
 <script src="./city/search.js?v=1"></script>
 <script src="./checkup/notes.js?v=1"></script>
 </head>
@@ -1837,6 +1837,7 @@ const Data = (() => {
     if (known) { meta.net = known.net; meta.country=known.country; if (!meta.name || meta.name === icao) meta.name = known.name; if (!meta.state && known.country === 'US') meta.state = known.region; if (!isFinite(meta.lat)) { meta.lat = known.lat; meta.lon = known.lon; } }
     meta.full = meta.full || meta.name; meta.name = Stations.cityName(icao, meta.name);
     const directReq=rst?.level||rst?.files?.extrema24?(rst.level?airportText:repoText)(icao,'extrema24.json').then(t=>JSON.parse(t||'{}')).catch(()=>({})):null; // highs and lows from the reports (report_extremes.py)
+    const snowReq = known&&known.country!=='US'?null:SnowHistory.fill(icao).catch(() => null); // observers nearby for the airport's missing winters
     const officialReq = known&&known.country!=='US'?null:OfficialCalendar.load(meta); // start the independent daily record while the hourly years load
     // which years exist: IEM's station metadata gives the archive start; the site's own files list theirs
     const req = [y0, y1];
@@ -1939,6 +1940,7 @@ const Data = (() => {
     try { cli = await loadDaily(g, meta, signal); } catch (e) { if (e.name === 'AbortError') throw e; cli = { ok: false, reason: 'The daily climate-report request failed.' }; }
     g.iemDaily = cli.rows ? cli : null;
     g.officialDaily = await officialReq;
+    g.snowFill = await snowReq;
     if(directReq)g.directDaily=await directReq;
     if (rst?.falseRain) g.falseRain = rst.falseRain;
     if (rst?.noaaSkip) g.noaaSkip = rst.noaaSkip;
@@ -2725,6 +2727,7 @@ const DailyEvidence = (() => {
   const snowYear = (g,d) => g.dayY[d] - (g.dayM[d] < 6 ? 1 : 0);
   function combine(g, D, meta, asOf = OfficialCalendar.today(meta.tz)) {
     const a = () => new Float64Array(g.nDays).fill(NaN), iem = g.iemDaily, raw = g.officialDaily;
+    const fill=g.snowFill&&globalThis.SnowHistory?.filler(g.snowFill);   // observers nearby, for winters this station did not measure
     const precip = a(), low = a(), snow = a(), depth = a(), source = new Uint8Array(g.nDays),
       snowKind = new Uint8Array(g.nDays), dry = new Uint8Array(g.nDays), win = new Map();
     let nSnow = 0, nDepth = 0, latest = -1;
@@ -2743,7 +2746,9 @@ const DailyEvidence = (() => {
       }
       if (finite(o?.tmin)) low[d]=o.tmin;
       else if (finite(D.Tmin[d])) low[d]=D.Tmin[d];
-      if (finite(o?.snow) || finite(iem?.snow?.[d])) {
+      const near=fill?.(key);
+      if (near!==undefined) {if(finite(near)){snow[d]=near;nSnow++;}snowKind[d]=3;}
+      else if (finite(o?.snow) || finite(iem?.snow?.[d])) {
         snow[d]=finite(o?.snow)?o.snow:iem.snow[d];snowKind[d]=1;nSnow++;
         const sy=snowYear(g,d);
         if (snow[d]>0.001 || g.dayM[d]>=10 || g.dayM[d]<=3) win.set(sy,(win.get(sy)||0)+1);
@@ -3134,7 +3139,7 @@ const Analysis = (() => {
     const s2 = Object.assign({}, g, { t0: g.t0 + d0, nDays: d1 - d0, nH: h1 - h0, y0: c0, y1: c1, wxs: g.wxs.slice(h0, h1 + 24) });
     HOURLY_KEYS.forEach((k) => { if (g[k]) s2[k] = g[k].subarray(h0, Math.min(g[k].length, h1 + 24)); });
     DAILY_KEYS.forEach((k) => { s2[k] = g[k].subarray(d0, d1); });
-    if (g.cli) { s2.cli = Object.assign({}, g.cli); ['snow', 'depth', 'precip', 'tmax', 'tmin'].forEach((k) => { if (g.cli[k]) s2.cli[k] = g.cli[k].subarray(d0, d1); }); }
+    if (g.cli) { s2.cli = Object.assign({}, g.cli); ['snow', 'snowKind', 'depth', 'precip', 'tmax', 'tmin'].forEach((k) => { if (g.cli[k]) s2.cli[k] = g.cli[k].subarray(d0, d1); }); }
     if (g.climateDaily) { s2.climateDaily = {...g.climateDaily}; ['precip','source'].forEach(k => {s2.climateDaily[k]=g.climateDaily[k].subarray(d0,d1);}); }
     const D = {}; Object.entries(g._daily).forEach(([k, v]) => { D[k] = v && v.subarray ? v.subarray(d0, d1) : v; });
     s2._daily = D; delete s2.FC; delete s2.RHO;
@@ -3572,9 +3577,9 @@ const Analysis = (() => {
           if (g.ptype[h] === 2 || g.ptype[h] === 3) { if (!isNaN(g.T[h])) { tS += g.T[h]; nS++; } snowH++; }
           if (g.ptype[h] === 1 || g.ptype[h] === 3) rainH++;
         }
-        const ok = liq >= 0.01;
+        const ok = liq >= 0.01 && cli.snowKind?.[d] !== 3; // snow from another place says nothing about this gauge
         events.push({ d, m: g.dayM[d], snow: sn, liq, slr: ok ? sn / liq : NaN, tSnow: nS ? tS / nS : NaN, mixed: rainH > 0, snowH, rainH,
-          reliable: ok && sn >= 1 && liq >= 0.05 && rainH === 0 });
+          reliable: ok && cli.snowKind?.[d] !== 3 && sn >= 1 && liq >= 0.05 && rainH === 0 });
       }
       const slrM = Array.from({ length: 12 }, (_, m) => {
         const ev = events.filter((e) => e.m === m && e.reliable);
@@ -4247,7 +4252,7 @@ const Analysis3 = (() => {
       let depth = NaN; if (cli) for (let d = b; d <= Math.min(g.nDays - 1, b + 2); d++) if (!(cli.depth[d] <= depth)) depth = cli.depth[d];
       // blizzard check: 3+ consecutive hours with gusts of 35 mph or more and visibility at or below 1/4 mile
       let run = 0, best = 0; for (let h = a * 24; h < (b + 1) * 24; h++) { if (gustAt(g, h) >= 35 && g.V[h] <= 0.25) { run++; best = Math.max(best, run); } else run = 0; }
-      push('snow', a * 24, b * 24 + 23, tot, { snowTotal: tot, snowMax: mx, liquid: liq, slr: liq >= 0.01 ? tot / liq : NaN, depthAfter: depth, blizzardH: best, estimated: !cli });
+      push('snow', a * 24, b * 24 + 23, tot, { snowTotal: tot, snowMax: mx, liquid: liq, slr: liq >= 0.01 && cli?.snowKind?.[a] !== 3 ? tot / liq : NaN, depthAfter: depth, blizzardH: best, estimated: !cli });
     });
     // heavy rain: consecutive wet days (0.25 in or more) totalling at least the threshold
     const P = A2.records(R).precipArr;
@@ -5071,7 +5076,7 @@ const Detail = (() => {
     Object.assign(s, { pn, ptot: pn >= 18 ? ptot : NaN, rain: pn >= 18 ? rain : NaN, snowLE: pn >= 18 ? snow : NaN, ph, pmax: pn ? pmax : NaN,
       type: D.type[d] >= 0 ? ['dry', 'rain', 'snow', 'mixed'][D.type[d]] : '', wx: [...toks].join(' ') });
     s.gdd = D.gdd[d]; s.se = D.Se[d]; s.clearDay = R.sun.solarTable.clearDay[s.doy];
-    if (g.cli) Object.assign(s, { cliSnow: g.cli.snow[d], cliDepth: g.cli.depth[d], cliP: g.cli.precip[d] });
+    if (g.cli) Object.assign(s, { cliSnow: g.cli.snow[d], cliDepth: g.cli.depth[d], cliP: g.cli.precip[d], cliAway: g.cli.snowKind?.[d] === 3 });
     memo.set(d, s);
     return s;
   }
@@ -5153,7 +5158,7 @@ const Detail = (() => {
       [`31-day snow, liquid eq. (${pu()})`, (s, d) => P2(slide31(R, R.daily.snow, d))], [`Snow this day, liquid eq. (${pu()})`, (s) => P2(s.snowLE)],
       [`Approx. snow at 10:1 (${pu()})`, (s) => P2(s.snowLE * 10)], [`Low (${t()})`, (s) => T1(s.tmin)], ['Weather codes reported', (s) => s.wx]])
   });
-  const slrOf = (s) => (s.cliSnow >= 0.1 && s.cliP >= 0.01 ? s.cliSnow / s.cliP : NaN);
+  const slrOf = (s) => (!s.cliAway && s.cliSnow >= 0.1 && s.cliP >= 0.01 ? s.cliSnow / s.cliP : NaN);
   const tSnowOf = (R, d) => { const g = R.grid; let a = 0, n = 0; for (let k = 1; k <= 24; k++) { const h = d * 24 + k; if (h < g.nH && (g.ptype[h] === 2 || g.ptype[h] === 3) && !isNaN(g.T[h])) { a += g.T[h]; n++; } } return n ? a / n : NaN; };
   B.snowfall = (R, sel) => ({
     title: 'Snowfall', ...byDays(R, sel, [
@@ -5309,7 +5314,7 @@ const Detail = (() => {
       let t0 = 0, w = 0, p = 0, c = 0, td = 0;
       for (let k = 0; k < 24; k++) { const h = d * 24 + k; if (!isNaN(g.T[h])) t0++; if (!isNaN(g.Td[h])) td++; if (!isNaN(g.W[h])) w++; if (!isNaN(g.P[h])) p++; if (!isNaN(g.C[h])) c++; }
       const row = [ymd(g, d), t0, td, w, p, c];
-      if (g.cli) row.push(isNaN(g.cli.snow[d]) ? 'missing' : g.cli.snowKind?.[d] === 2 ? 'inferred zero' : 'yes', isNaN(g.cli.depth[d]) ? 'missing' : 'yes');
+      if (g.cli) row.push(isNaN(g.cli.snow[d]) ? 'missing' : g.cli.snowKind?.[d] === 2 ? 'inferred zero' : g.cli.snowKind?.[d] === 3 ? 'observer nearby' : 'yes', isNaN(g.cli.depth[d]) ? 'missing' : 'yes');
       rows.push(row);
     }
     return { title: `Reports in ${C.MONTHS[sel.month]} ${sel.year}`, cols: ['Date', 'Temperature (h)', 'Dew point (h)', 'Wind (h)', 'Precip. (h)', 'Sky cover (h)', ...(g.cli ? ['Snowfall reported', 'Snow depth reported'] : [])], rows, fixedWindow: true };
@@ -6264,8 +6269,8 @@ const Charts2 = (() => {
     const option = base({ xAxis: yearAxis(g, days), yAxis: valAxis({ min: 0, axisLabel: { color: MUTED, fontSize: 11, formatter: `{value} ${C.pU()}` } }),
       series: [line('Snow depth', days.map((d) => r1(C.cP(cli.depth[d]), 0)), '#7c9cc0', { areaStyle: { color: alpha('#a9c9e6', 0.5) }, lineStyle: { width: 1, color: '#7c9cc0' }, connectNulls: false }),
         { name: 'Snowfall', type: 'bar', data: days.map((d) => r1(C.cP(cli.snow[d]), 1)), itemStyle: { color: '#2e4a9e' }, barWidth: '80%', z: 5 }],
-      tooltip: Object.assign(tipBase(), { formatter: (ps) => { const d = days[dataIdx(ps)]; return tip.head(dateLong(g, d)) + tip.row('#2e4a9e', 'Snowfall', C.fP(cli.snow[d], 1)) + tip.row('#7c9cc0', 'Depth', C.fP(cli.depth[d], 0)) + (cli.snow[d] >= 0.1 && cli.precip[d] >= 0.01 ? tip.note(`Ratio ${(cli.snow[d] / cli.precip[d]).toFixed(1)} to 1`) : '') + tip.note('Click the chart or tap here to open this day'); } }) });
-    return { option, table: { cols: ['Date', `Snowfall (${C.pU()})`, `Depth (${C.pU()})`, `Liquid (${C.pU()})`, 'Ratio'], rows: days.map((d) => [ymd(g, d), r1(C.cP(cli.snow[d]), 1), r1(C.cP(cli.depth[d]), 0), r1(C.cP(cli.precip[d]), 2), cli.snow[d] >= 0.1 && cli.precip[d] >= 0.01 ? r1(cli.snow[d] / cli.precip[d], 1) : '']) }, dayList: days };
+      tooltip: Object.assign(tipBase(), { formatter: (ps) => { const d = days[dataIdx(ps)]; return tip.head(dateLong(g, d)) + tip.row('#2e4a9e', 'Snowfall', C.fP(cli.snow[d], 1)) + tip.row('#7c9cc0', 'Depth', C.fP(cli.depth[d], 0)) + (cli.snowKind?.[d] !== 3 && cli.snow[d] >= 0.1 && cli.precip[d] >= 0.01 ? tip.note(`Ratio ${(cli.snow[d] / cli.precip[d]).toFixed(1)} to 1`) : '') + tip.note('Click the chart or tap here to open this day'); } }) });
+    return { option, table: { cols: ['Date', `Snowfall (${C.pU()})`, `Depth (${C.pU()})`, `Liquid (${C.pU()})`, 'Ratio'], rows: days.map((d) => [ymd(g, d), r1(C.cP(cli.snow[d]), 1), r1(C.cP(cli.depth[d]), 0), r1(C.cP(cli.precip[d]), 2), cli.snowKind?.[d] !== 3 && cli.snow[d] >= 0.1 && cli.precip[d] >= 0.01 ? r1(cli.snow[d] / cli.precip[d], 1) : '']) }, dayList: days };
   }
   function histYearWind(R, y) {
     const g = R.grid, D = R.daily, X2 = A2.dailyX(R), w = R.wind, days = yearDays(g, y), at = (a, d) => r1(C.cS(a[g.dayDoy[d]]), C.sU() === 'mph' ? 0 : 2);
@@ -7409,7 +7414,7 @@ const Charts4 = (() => {
     const g = R.grid, cli = g.cli, sh = g.precipShift || 0, blocks = [0, 6, 12, 18], typeName = { 1: 'Rain', 2: 'Snow', 3: 'Mixed' }, typeCol = { 1: '#3c78c3', 2: '#9fc3e0', 3: '#6e5fb0' };
     const blk = blocks.map((h0) => { const o = { 1: 0, 2: 0, 3: 0, n: 0 }; for (let k = h0; k < h0 + 6; k++) { const h = d * 24 + k, p = g.P[h + sh], t = g.ptype[h + sh]; if (!isNaN(p)) { o.n++; if (p > 0) o[t || 1] += p; } } return o; });
     const cum = []; let c = 0; for (let k = 0; k < 24; k++) { const h = d * 24 + k, p = g.P[h + sh], t = g.ptype[h + sh]; if (p > 0 && (t === 2 || t === 3)) c += p; cum.push(r1(C.cP(c), 2)); }
-    const sn = cli ? cli.snow[d] : NaN, liq = c, ratio = sn >= 0.1 && liq >= 0.01 ? sn / liq : NaN;
+    const sn = cli ? cli.snow[d] : NaN, liq = c, ratio = sn >= 0.1 && liq >= 0.01 && cli.snowKind?.[d] !== 3 ? sn / liq : NaN;
     const labels = ['Midnight to 6 AM', '6 AM to noon', 'Noon to 6 PM', '6 PM to midnight'];
     const se = [1, 2, 3].map((t) => ({ name: typeName[t], type: 'bar', stack: 'p', itemStyle: { color: typeCol[t] }, data: blk.map((o) => (o[t] > 0 ? r1(C.cP(o[t]), 2) : null)), barWidth: '45%', xAxisIndex: 0, yAxisIndex: 0 }));
     const option = base({ grid: { left: 6, right: 6, top: 52, bottom: 6, containLabel: true },
@@ -7433,7 +7438,7 @@ const Charts4 = (() => {
         { name: 'Liquid in snow hours', type: 'bar', yAxisIndex: 1, data: liq.map((v) => (v > 0 ? r1(C.cP(v), 2) : null)), itemStyle: { color: '#9fc3e0' }, barWidth: '30%' },
         ...marks.series,
         line('Snow depth', days.map((d) => (cli && !isNaN(cli.depth[d]) ? r1(C.cP(cli.depth[d]), 0) : null)), '#93a0aa', { areaStyle: { color: alpha('#a9c9e6', 0.35) }, lineStyle: { width: 1, color: '#93a0aa' }, connectNulls: false })],
-      tooltip: Object.assign(tipBase(), { axisPointer: { type: 'shadow' }, formatter: (ps) => { const k = dataIdx(ps), d = days[k], sn = cli ? cli.snow[d] : NaN, r = sn >= 0.1 && liq[k] >= 0.01 ? sn / liq[k] : NaN;
+      tooltip: Object.assign(tipBase(), { axisPointer: { type: 'shadow' }, formatter: (ps) => { const k = dataIdx(ps), d = days[k], sn = cli ? cli.snow[d] : NaN, r = sn >= 0.1 && liq[k] >= 0.01 && cli.snowKind?.[d] !== 3 ? sn / liq[k] : NaN;
         return tip.head(`${C.MONTHS[m]} ${g.dayD[d]}, ${y}`) + marks.notes(k) + tip.row('#2e4a9e', 'Snowfall', C.fP(sn, 1)) + tip.row('#9fc3e0', 'Liquid in snow hours', C.fP(liq[k], 2)) + (isNaN(r) ? '' : tip.note(`Snow-to-liquid ratio ${r.toFixed(0)}:1`)) + tip.row('#93a0aa', 'Snow depth', cli ? C.fP(cli.depth[d], 0) : '–') + tip.note('Click the chart or tap here to open this day'); } }) });
     return { option, table: { cols: ['Day', `Snowfall (${C.pU()})`, `Liquid in snow hours (${C.pU()})`, `Snow depth (${C.pU()})`], rows: days.map((d, k) => [A2.ymd(g, d), cli ? r1(C.cP(cli.snow[d]), 1) : null, r1(C.cP(liq[k]), 2), cli ? r1(C.cP(cli.depth[d]), 0) : null]) }, dayList: days, height: 280 };
   }
@@ -7814,7 +7819,7 @@ const Pages = (() => {
     const stats = (v) => tiles([
         ['High',C.fT(v.hi),score('hi')],['Low',C.fT(v.lo),score('lo')],
         ['Precipitation',v.precip,score('p')],
-        g.cli&&Number.isFinite(g.cli.snow[d])?['Snowfall',C.fP(g.cli.snow[d],1),score('snow')]:isPast&&SnowHistory.has(meta.id)&&['Snowfall',`<span data-snowfall="${dayKey}">–</span>`,''],
+        g.cli&&Number.isFinite(g.cli.snow[d])?['Snowfall'+UI.snowAt(g,[d]),C.fP(g.cli.snow[d],1),score('snow')]:isPast&&SnowHistory.has(meta.id)&&['Snowfall',`<span data-snowfall="${dayKey}">–</span>`,''],
         ['Average wind', C.fS(v.wind), `peak gust ${C.fS(v.gust, 0)}`], ['Dew point', C.fT(v.dew), isNaN(v.dew) ? '' : C.DEW_CATS[C.dewCat(v.dew)].key],
         Number.isFinite(v.hiMax) ? ['Max heat index', C.fT(v.hiMax), ''] : Number.isFinite(v.wcMin) ? ['Min wind chill', C.fT(v.wcMin), ''] : null,
         sr && ['Sun', `${C.fClock(sr.rise)} to ${C.fClock(sr.set)}`, `${C.fHM(sr.day)} of daylight`]]);
@@ -8199,7 +8204,7 @@ const Pages = (() => {
       if (!res) return null;
       if (!res.rows.length) return prose(esc(res.title));
       return `<h3>${esc(res.title)}</h3>` + table(['Rank', 'When', 'Value'], res.rows.map((r) => [String(r.rank), `<a href="${r.d != null ? UI.dayHash(r.d) : UI.link(r.route)}">${esc(r.label)}</a>`, r.value]))
-        + `<p class="pnote">From ${res.total.toLocaleString()} with at least 85% of days reported, ${R.period[0]} to ${R.period[1]}.${SnowHistory.has(meta.id) && /snow/i.test(res.title) ? ` ${SnowHistory.own(meta.id) ? `The station itself measured snowfall only through ${SnowHistory.own(meta.id)}.` : 'The station itself does not measure snowfall.'} <a href="snow/?station=${encodeURIComponent(meta.id)}">Snow by winter</a> has the observers nearby.` : ''}</p>`;
+        + `<p class="pnote">From ${res.total.toLocaleString()} with at least 85% of days reported, ${R.period[0]} to ${R.period[1]}.${/snow/i.test(res.title) ? UI.snowLine(res.title).replace(/^<p[^>]*>/, ' ').replace(/<\/p>$/, '') : ''}</p>`;
     });
   }
   function find() {
@@ -8668,7 +8673,7 @@ const Pages = (() => {
     const rows=[
       temp('Average high','hi',hi,nhi),temp('Mean temperature','mean',(hi+lo)/2,(nhi+nlo)/2),temp('Average low','lo',lo,nlo),
       ['Precipitation',days.some(d=>Number.isFinite(rec.precipArr[d]))?C.fP(pTot,2):'–',C.fP(pNor,2)+(pNor>0?' ('+Math.round(100*pTot/pNor)+'%)':''),'p'],
-      Number.isFinite(sTot)&&['Snowfall',C.fP(sTot,1),C.fP(sNor,1),'snow']
+      Number.isFinite(sTot)&&['Snowfall'+UI.snowAt(g,days),C.fP(sTot,1),C.fP(sNor,1),'snow']
     ].filter(Boolean);
     const extremes=[
       peak('Highest temperature',D.Tmax,x=>C.fT(x)),peak('Lowest temperature',D.Tmin,x=>C.fT(x),false),
@@ -10958,7 +10963,7 @@ const UI = (() => {
       ${grp('Region', active === 'region', `<a href="${link('region')}"${active === 'region' && !ev && !archiveActive ? ' class="on" aria-current="page"' : ''}>Climate averages</a><a href="${contextLink('region',state.contextDate || OfficialCalendar.date(g.dayY[ld],g.dayM[ld],g.dayD[ld]))}"${active === 'region' && ev ? ' class="on" aria-current="page"' : ''} >A day or event</a><a href="${contextLink('archive')}"${archiveActive ? ' class="on" aria-current="page"' : ''}>NWS archive</a>`)}
       ${grp('Events', isEvents(active), `${EVENT_TABS.map(([k, t]) => L(k, t)).join('')}<a href="events/library.html">Famous storms</a>`)}
       ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
-      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Decades compared</a>` : '') + (label === 'Records' && SnowHistory.has(m.id) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : '') + (label === 'Records' && m.loadStats?.repo ? `<a href="checkup/?station=${encodeURIComponent(m.id)}">Station check-up</a>` : ''))).join('')}
+      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Decades compared</a>` : '') + (label === 'Records' && (SnowHistory.has(m.id) || state.R?.grid?.snowFill) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : '') + (label === 'Records' && m.loadStats?.repo ? `<a href="checkup/?station=${encodeURIComponent(m.id)}">Station check-up</a>` : ''))).join('')}
       <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a><a href="#/national">Weather leaderboard</a><a data-hourly="${C.esc(m.id)}" href="?hourly=${encodeURIComponent(m.id)}">Hourly climate</a></div>
       <div class="nvg"><a href="visitors/">Visitor map by country</a></div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
@@ -11068,7 +11073,7 @@ const UI = (() => {
       ['Storm replays','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
       ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
       ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
-      ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'Six New England airports'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
+      ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'U.S. airports and the observers near them'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
       ['analogs', 'Similar days'], ['find', 'Find days'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
@@ -11136,7 +11141,7 @@ const UI = (() => {
     for (const el of spots) {
       if (!el.isConnected) continue;
       const ask = el.dataset.snowfall, tile = el.closest('.hl-i'), hide = () => { (tile || el).style.display = 'none'; }, note = (t) => { $('.hl-x', tile).innerHTML = t; };
-      if (!data) { hide(); continue; }
+      if (!data || !N && /^(?:average|snowiest|month:)/.test(ask)) { hide(); continue; }
       if (ask === 'average') {
         el.innerHTML = facts(`A winter in ${C.esc(at.at)}, ${Math.max(1, Math.round(at.miles))} miles away, averages ${em(F(N.total))} (${N.winters < 25 ? `${N.winters} winters from ` : ''}${N.from}–${N.to}). ${all} goes back to ${data.winters[0].end - 1}.`)
           + monthTable([[`Snowfall in ${C.esc(at.at)}`, months, F]], { corner: '', order: [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5] });
@@ -11153,6 +11158,18 @@ const UI = (() => {
         el.innerHTML = `<th scope="row">Snowfall, ${where}</th><td>${value}</td><td>${normal === null ? '–' : F(normal)}</td><td>${w?.whole && w.of >= SnowHistory.FEWEST ? `No. ${w.rank} for snow of ${w.of} winters there. ` : ''}${all}</td>`; el.hidden = false;
       } else { el.textContent = value; note(`measured at ${where}. ${all}`); }
     }
+  }
+  /** Where snowfall was measured on these days when it was not at the station: ", Greenland". */
+  function snowAt(g, days) {
+    if (!g.snowFill || !g.cli?.snowKind) return '';
+    const names = SnowHistory.places(g.snowFill, days.filter((d) => g.cli.snowKind[d] === 3).map((d) => OfficialCalendar.date(g.dayY[d], g.dayM[d], g.dayD[d])));
+    return names.length ? `, ${C.esc(names.join(' and '))}` : '';
+  }
+  /** One line on pages with snowfall when some of it comes from observers nearby. */
+  function snowLine(html) {
+    const f = state.R?.grid?.cli && state.R.grid.snowFill; if (!f || !/snow/i.test(html)) return '';
+    const from = SnowHistory.fillers(f, state.meta.periodLoaded?.[0]); if (!from.length) return '';
+    return `<p class="pnote" data-snow-from>Where this airport did not measure snowfall, it comes from ${C.listJoin(from.map((s) => `${C.esc(s.at)} (${C.pU() === 'mm' ? `${Math.max(1, Math.round(s.miles * 1.609))} km` : `${Math.max(1, Math.round(s.miles))} mi`})`))}. <a href="${snowPage(state.meta.id)}">Snow by winter</a> shows who measured each winter.</p>`;
   }
   /** A caution from the nightly check-up beside highs and lows from the time it covers. */
   async function fillStationNotes(root) {
@@ -11251,7 +11268,7 @@ const UI = (() => {
          <div class="sections">${secs.map((x, i) => (x.fold && !secs[i - 1]?.fold ? foldBar(secs) : '') + `<section class="sec${x.fold ? ' fold' : ''}" id="${x.id}">${x.fold ? foldHtml(x) : x.html}</section>`).join('')}</div></div>`
       : `<div class="pagebody">${body}</div>`;
     rep.innerHTML = nav != null
-      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${wmoNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
+      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${wmoNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${snowLine(inner)}${exploreNext}</div></div>${tabBar(nav)}
          <div id="navSheet" class="sheet" hidden><div class="sheet-box" role="dialog" aria-label="All pages"><div class="sheet-h"><b>All pages</b><button type="button" class="tbtn" data-sheet-close>Close</button></div>${navTree(nav,true)}</div></div>`
       : head + inner;
     show(null); rep.hidden = false; document.body.classList.add('has-report');
@@ -11328,7 +11345,7 @@ const UI = (() => {
     return entry;
   }
   /* ---------- stations already saved or in the archive: shown at once, refreshed out of sight ---------- */
-  const KEPT_KEY = 'sc-kept', KEPT_MAX = 4, KEPT_V = 1, FRESH_MS = 30 * 60e3, SLOW_MS = 12e3;
+  const KEPT_KEY = 'sc-kept', KEPT_MAX = 4, KEPT_V = 2, FRESH_MS = 30 * 60e3, SLOW_MS = 12e3;
   const keptNotes = () => listOf(KEPT_KEY).filter((k) => k && k.id && k.v === KEPT_V);
   const sameCopy = (k, id, qc) => k.id === id && k.qc === qc;
   const realKey = (key) => (state.aliases && state.aliases.get(key)) || key;
@@ -12217,7 +12234,7 @@ const UI = (() => {
     route();
   }
 
-  return { EVENT_TABS, isEvents, compareCatalog: () => ({ near: nearPlace, favs: favs(), recents: recents() }), init, state, contextLink, contextView, openDetail, renderReport, rerender, page, reg, link, historyLink, compareLink, go, dayHash, toast, download, place, route, ensureStation, stationNav, redrawFigure, mount, openPalette, openLink, FULL_FROM, isHistory, historyNow, historyOptions, getState, setState, climOpt, saveSettings, unitTable, alignTable,
+  return { EVENT_TABS, isEvents, compareCatalog: () => ({ near: nearPlace, favs: favs(), recents: recents() }), init, state, contextLink, contextView, openDetail, renderReport, rerender, page, snowAt, snowLine, reg, link, historyLink, compareLink, go, dayHash, toast, download, place, route, ensureStation, stationNav, redrawFigure, mount, openPalette, openLink, FULL_FROM, isHistory, historyNow, historyOptions, getState, setState, climOpt, saveSettings, unitTable, alignTable,
     h: { figure, monthTable, spanCard, em, strip, scaleLegend, M, pbar } };
 })();
 

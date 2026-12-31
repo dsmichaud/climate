@@ -1,0 +1,56 @@
+name: Choose snowfall observers
+# Reads every U.S. observer's snowfall from NOAA, chooses the ones who fill each airport's gaps (snow/pick.cjs), and
+# keeps the results in the storage bucket under snow/. The station pages and Snow by winter read them through worker/.
+on:
+  schedule:
+    - cron: '40 10 * * *'   # daily, after NOAA has made its files again
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['snow/*.cjs', 'snow/snow.js', 'snow/fetch.py', '.github/workflows/snow.yml']
+permissions:
+  contents: read
+concurrency:
+  group: snow
+jobs:
+  choose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
+      BUCKET: station-climate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pyarrow numpy
+      - name: Read every observer's snowfall
+        run: python3 snow/fetch.py "$RUNNER_TEMP/store" && rm -rf "$RUNNER_TEMP/store/years"
+      - name: Choose and build
+        run: |
+          node snow/airports.cjs "$RUNNER_TEMP/airports.json"
+          aws s3 cp "s3://$BUCKET/snow/report.json" "$RUNNER_TEMP/last.json" --endpoint-url "$ENDPOINT" --only-show-errors || echo 'No earlier list'
+          node snow/build.cjs "$RUNNER_TEMP/store" "$RUNNER_TEMP/airports.json" "$RUNNER_TEMP/out" $([ -s "$RUNNER_TEMP/last.json" ] && echo "$RUNNER_TEMP/last.json")
+          n=$(ls "$RUNNER_TEMP/out" | wc -l); [ "$n" -gt 1500 ] || { echo "::error::Only $n files, so nothing was replaced"; exit 1; }
+          du -sh "$RUNNER_TEMP/out"
+      - name: Store
+        run: |
+          cd "$RUNNER_TEMP/out"
+          aws s3 cp . "s3://$BUCKET/snow/" --recursive --exclude index.json --endpoint-url "$ENDPOINT" --only-show-errors
+          aws s3 cp index.json "s3://$BUCKET/snow/index.json" --endpoint-url "$ENDPOINT" --only-show-errors      # last, so it never names a file that is not there
+      - name: Read them back as a page does
+        run: |
+          base=https://airports.station-climate.workers.dev/snow v=$(jq -r .v "$RUNNER_TEMP/out/index.json")
+          for i in $(seq 12); do code=$(curl -s -m 20 -o a.bin -w '%{http_code}' "$base/KASE.json.gz?v=$v" || true); [ "$code" = 200 ] && break; sleep 15; done
+          echo "KASE: $code"; [ "$code" = 200 ]; gzip -dc a.bin | jq -c '{station, status, through, now: .now.total, winters: (.winters | length)}'
+          curl -sI "$base/index.json" | tr -d '\r' | grep -i 'access-control\|cache-control\|^HTTP'
+          c=$(curl -s -o /dev/null -w '%{http_code}' "$base/report.json"); echo "report.json: $c"; [ "$c" = 404 ]
