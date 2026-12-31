@@ -1,7 +1,17 @@
 # Station Climate visitor counter
 
-The public endpoint is https://station-climate-counts.politenightingale1.chatgpt.site/counts and the map is https://dsmichaud.github.io/climate/visitors/. The Sites project is appgprj_6b30fc033f708191910453aa8ed119eb. Its Worker imports worker/counter.mjs. Keep this directory's counter.mjs in sync with that module. schema.sql is the SQLite test equivalent of its Drizzle migration. Deploy database changes through the Sites project. GitHub Pages publishes only the client files listed in refresh.py.
+- Address: https://visits.station-climate.workers.dev/counts. Map: https://dsmichaud.github.io/climate/visitors/.
+- It is a small Worker on the user's own Cloudflare account, with one SQLite Durable Object. `visitor-counter.yml` deploys this folder when it changes on `main`, using the secret `CLOUDFLARE_API_TOKEN`.
+- `GET /counts` gives totals by country and U.S. state. `POST /counts` adds a visit. `GET /here` gives the caller's own place and counts nothing.
 
-The main application counts initial loads and distinct hash routes, ignoring query-only changes. The visitors page counts its own loads. Standalone tools without this script are excluded. Counts begin at activation, including production QA. No retroactive data. The POST body is a random site-specific browser UUID. The database stores a hash with the first country and UTC day, plus aggregate views by country. No IP or route is saved in D1. GET exposes only grouped totals. Country uses the edge country when available and ZZ otherwise. Unique browsers are attributed to first country only. Browsers with DNT or GPC send no ID. Clearing storage can create a new ID. The endpoint checks the browser origin but bots can spoof it. Use for approximate audience trends only.
+**What is counted.** The main app counts its first load and each new hash route, ignoring query-only changes. The visitors page counts its own loads. Standalone tools without `traffic.js` are not counted.
 
-Map geometry is derived from public domain Natural Earth 1:110m admin-0 countries, https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson . Small islands may only appear in the table. Run node --test tests/test-visitors.mjs for local checks without submitting traffic.
+**What is stored.** Views, unique browsers and first day (UTC) per place, and a SHA-256 hash of each browser's random ID so that it is counted once, where it was first seen. No IP address, city, page or time is stored, and the hash is not tied to a place. The user chose countries and U.S. states on 2026-12-31. Browsers with DNT or GPC, or counting turned off, send no ID and are not counted. Clearing storage makes a new ID.
+
+**The first counter** ran on ChatGPT Sites from 2026-12-27 and recorded every visit as ZZ (Unknown), because no country reached its code there. Its last totals are `EARLIER` in `counter.mjs`. A browser it had counted sends "earlier" with its ID, and moves from Unknown to its place when it returns.
+
+**Limits.** Places come from the network connection, so VPNs and mobile networks can be wrong. Bots can fake the site's origin. Use it for rough audience trends only.
+
+**Maps.** `visitors/world.svg` is from public domain Natural Earth 1:110m admin-0 countries. `visitors/states.svg` is from the us-atlas package (U.S. Census Bureau boundaries, Albers projection). Small places may only show in the tables.
+
+Run `node tests/test-visitors.mjs` for local checks without adding visits.

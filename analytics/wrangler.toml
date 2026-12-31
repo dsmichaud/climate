@@ -1,0 +1,14 @@
+name = "visits"
+main = "counter.mjs"
+compatibility_date = "2026-12-01"
+account_id = "d88a09594745fa172b01d241d32700c9"
+workers_dev = true
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "VISITS"
+class_name = "Visits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Visits"]
