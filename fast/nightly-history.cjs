@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { pack, unpack, csv } = require('./pack.js');
 const data = process.argv[2], file = path.join(data, 'index.json'), index = JSON.parse(fs.readFileSync(file, 'utf8'));
-const thisYear = new Date().getUTCFullYear(), FORMAT = 1;
+const thisYear = +process.env.THIS_YEAR || new Date().getUTCFullYear(), FORMAT = 1;   // years before it are finished
 let failed = 0, made = 0;
 for (const [id, st] of Object.entries(index.stations)) {
   const dir = path.join(data, id), dest = path.join(dir, 'history.bin.gz'), note = path.join(dir, 'history.json');
