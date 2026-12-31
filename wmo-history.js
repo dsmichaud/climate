@@ -84,10 +84,10 @@
   }
   const decodeFeed=obs=>(obs||[]).map(([sec,t,td,p,w,cm])=>({at:sec*1000,first:0,temp:t??NaN,dew:td??NaN,slp:p??NaN,alt:NaN,dir:NaN,kt:w==null?NaN:w/KT,gust:NaN,vis:NaN,rain:NaN,depth:Number.isFinite(cm)?cm/2.54:NaN,sky:'',wx:'',raw:''}));
   /** Snow on the ground by local day, in inches: {'2023-01-21': 24.4}. The middle one of a day's reports, because single
-      reports go wrong (Sapporo sent 4, 26, 0 and 25 in on 2023-01-21). Days without a depth are left out, never zero. */
+      reports go wrong (Paganella in the Alps sends 321 in all day, and Sapporo sent 4, 26, 0 and 25 in on 2023-01-21). Days without a depth are left out, never zero. */
   function depths(rows,tz,offsetMs){
     const local=localTime(tz,offsetMs),days={};
-    for(const r of rows)if(r.depth>=0)(days[local(r.at).slice(0,10)]??=[]).push(r.depth);
+    for(const r of rows)if(r.depth>=0&&r.depth<200)(days[local(r.at).slice(0,10)]??=[]).push(r.depth);
     return Object.fromEntries(Object.entries(days).map(([d,a])=>[d,Math.round(a.sort((x,y)=>x-y)[a.length>>1]*10)/10]));
   }
 
