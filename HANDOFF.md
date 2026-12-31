@@ -12,6 +12,14 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Today's precipitation from METARs
+
+Found 2026-12-31 from the user's report about Lake Tahoe. Now and today's page took the last report of each clock hour, so a special report minutes after the routine one, when the gauge has just started over, replaced the hour's amount with a trace. Truckee's hours of snow reported by an observer with no amount counted as zero, and the total looked complete.
+
+- `hourlyPrecip` in `live-stations.js` now builds the hours, for the total and for today's hourly table. The current hour counts too. P groups are read from the report text when IEM has not listed the amount yet.
+- Evidence, 90 wet California and Nevada airports on 2026-12-31: 19 totals rose (South Lake Tahoe 1.10 to 1.19 in, Santa Maria 0.10 to 0.34). 6 differ from IEM's daily total by more than 0.025 in, against 21 before. Of those, Marysville and Los Angeles were added up by hand and the new totals are right.
+- Past days are not affected. They use IEM's daily totals and routine reports only. Checked for December at five airports.
+
 ## IEM's new address (iem.weather.im)
 
 Found 2026-12-31. IEM now answers `/json/`, `/geojson/`, `/api/1/` and `/cache/` at `https://iem.weather.im`. The old host sends a 301 without a CORS header, so browsers block it. Command-line requests follow it and look healthy. The regional day page said no summaries were found, and storm reports and alert lookups failed.
