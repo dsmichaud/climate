@@ -843,7 +843,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./staged-load.js?v=2"></script>
 <script src="./filled-reports.js?v=1"></script>
 <script src="./fast/pack.js?v=2"></script>
-<script src="./quality.js?v=6"></script>
+<script src="./quality.js?v=7"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
@@ -1540,7 +1540,7 @@ const Data = (() => {
      index, so rankings and record lists leave them out. Their finished years are stored; newer reports come from IEM. */
   let airportList = null, airportPending = null;
   function airports() {
-    if (!airportPending) airportPending = fetchWithTimeout(new URL('airports/index.json?v=1', repoRoot).href, 15000, undefined, (r) => (r.ok ? r.json() : null))
+    if (!airportPending) airportPending = fetchWithTimeout(new URL('airports/index.json?v=2', repoRoot).href, 15000, undefined, (r) => (r.ok ? r.json() : null))
       .then((j) => (airportList = j?.stations || null)).catch(() => null).then((x) => { if (!x) airportPending = null; return x; });
     return airportPending;
   }
@@ -1945,6 +1945,8 @@ const Data = (() => {
     g.iemDaily = cli.rows ? cli : null;
     g.officialDaily = await officialReq;
     if(directReq)g.directDaily=await directReq;
+    if (rst?.falseRain) g.falseRain = rst.falseRain;
+    if (rst?.noaaSkip) g.noaaSkip = rst.noaaSkip;
     onProgress && onProgress({ msg: 'Daily temperature, precipitation, snowfall and snow depth checked',
       done: years.length + 1, total: years.length + 1, year: 0 });
     meta.kind = 'metar';
@@ -11220,7 +11222,7 @@ const UI = (() => {
   const foldBar = (secs) => { const f = secs.filter((x) => x.fold), all = f.every((x) => openFolds().has(x.id)); return `<div class="fold-bar"><h2>More detail</h2><button type="button" class="tbtn" data-fold-all>${all ? 'Close all' : 'Open all'}</button></div>`; };
   /** What the automatic checks found at an airport nobody has reviewed. */
   const CHECK_TEXT = {
-    ok: 'This record passed the automatic checks. No one has reviewed it.',
+    ok: 'Daily highs, lows and rain passed the automatic checks. Hourly readings, dew point, wind and pressure have not been reviewed.',
     part: 'This record is only partly checked, because too few airports nearby could be compared with it.',
     low: 'Rain totals here are too low in some periods.',
     short: 'Temperatures here may be wrong for some weeks.',
@@ -11229,7 +11231,8 @@ const UI = (() => {
   function checkNote(id, named) {
     const a = Data.airport(id); if (!a) return '';
     const n = a.level === 'ok' || a.level === 'part' ? 0 : a.notes.length;
-    return `<div class="check-note${n ? ' warn' : ''}"><strong>${named ? `${C.esc(id)}: not` : 'Not'} reviewed.</strong> ${CHECK_TEXT[a.level]} ${n ? `<details><summary>${n === 1 ? 'See what was found' : `See the ${n} things found`}</summary><ul>${a.notes.map((x) => `<li>${C.esc(x)}</li>`).join('')}</ul><p>Found by comparing daily highs, lows and rain with nearby airports. Dates are approximate, and some may be real weather.</p></details>` : ''}</div>`;
+    const hid = a.falseRain ? `False rain is hidden for ${a.falseRain.length === 1 ? 'one period' : `${a.falseRain.length} periods`}. The <a href="${named ? openLink(id, 'quality') : link('quality')}">Data quality page</a> lists it.` : '';
+    return `<div class="check-note${n ? ' warn' : ''}"><strong>${named ? `${C.esc(id)}: not` : 'Not'} reviewed.</strong> ${CHECK_TEXT[a.level]} ${n ? `<details><summary>${n === 1 ? 'See what was found' : `See the ${n} things found`}</summary><ul>${a.notes.map((x) => `<li>${C.esc(x)}</li>`).join('')}</ul><p>Found by comparing daily highs, lows and rain with nearby airports. Dates are approximate, and some may be real weather. Rain amounts there come partly from daily summaries that this page does not use.</p></details>` : ''}${hid ? ` ${hid}` : ''}</div>`;
   }
   /** Fills the notes once the airport list is read. Pages opened from a saved copy can be drawn before it is. */
   function fillChecks(root) { const box = $$('[data-check]', root); if (box.length) Data.airports().then(() => box.forEach((x) => { if (x.isConnected) x.innerHTML = checkNote(x.dataset.check, 'named' in x.dataset); })); }

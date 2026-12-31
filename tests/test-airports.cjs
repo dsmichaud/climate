@@ -20,10 +20,25 @@ for (const [id, a] of Object.entries(list)) {
   if (a.level !== 'ok') assert(a.notes.length, id);
 }
 assert(Object.keys(build([{ id: 'KAAA', result: 'Ready', notes: [], files: {}, updated: '2026-12-31T00:00Z', years: [] }]).stations).length === 1);
+// Rain nobody nearby saw
+const { judge, spans } = require('../fast/false-rain.cjs'), dry = [0, 0, .1, 0], wet = [2, 1, 3, 2];
+assert.equal(judge(9, dry), 2); assert.equal(judge(9, wet), 0); assert.equal(judge(9, dry.slice(1)), 0, 'too few neighbors');
+assert.equal(judge(29, [0]), 2); assert.equal(judge(2.3, dry), 1, 'lake-effect snow on one airport is only doubtful');
+assert.deepEqual(spans([[10, 1], [400, 2], [800, 1], [830, 1], [860, 2]]), [[400, 400, 1], [800, 860, 3]]);
+{ // hidden from the hourly record and from NOAA's daily totals, and nothing beside it
+  const Q = require('../quality.js'), g = Q.createGrid(2021, 2021, 0, 'KZZZ'), at = (m, d) => Q.dayIndex(g, 2021, m, d) * 24 + 5;
+  g.P[at(3, 1)] = 5; g.P[at(3, 2)] = .5; for (const h of [at(3, 1), at(3, 2)]) { g.T[h] = 50; g.dist[h] = 7; }
+  g.falseRain = [['2021-04-01', '2021-04-01']]; g.noaaSkip = [['2021-04-02', '2021-04-02', ['tmax']]];
+  g.officialDaily = new Map([['2021-04-01', { prcp: 29, tmax: 50 }], ['2021-04-02', { prcp: .5, tmax: 51 }]]);
+  Q.finalize(g); const f = Q.qcGrid(g);
+  assert(Number.isNaN(g.P[at(3, 1)])); assert.equal(g.P[at(3, 2)], .5); assert(f.some((x) => /more rain/.test(x.reason)));
+  assert(Number.isNaN(g.officialDaily.get('2021-04-01').prcp)); assert.equal(g.officialDaily.get('2021-04-01').tmax, 50);
+  assert.equal(g.officialDaily.get('2021-04-02').prcp, .5); assert(Number.isNaN(g.officialDaily.get('2021-04-02').tmax));
+}
 // The list's address must change with its contents: raise ?v= in index.html and sw.js, then this hash.
 const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const v = /airports\/index\.json\?v=(\d+)/.exec(page)[1];
 assert(sw.includes(`./airports/index.json?v=${v}'`));
 const hash = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'airports', 'index.json'))).digest('hex').slice(0, 12);
-assert.equal(`${v} ${hash}`, '1 e5a852d80ac9');
+assert.equal(`${v} ${hash}`, '2 8a45fe08aa3b');
 console.log('PASS: stored airports.');
