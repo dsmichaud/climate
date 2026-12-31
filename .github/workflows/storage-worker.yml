@@ -28,20 +28,15 @@ jobs:
           api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
           at="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/subdomain"
           name=$(api "$at" | jq -r '.result.subdomain // empty')
-          case "$name" in station-climate*) ;; *)     # Cloudflare names a new account after its email address, so give it another name
-            [ -z "$name" ] || echo "::add-mask::$name"
-            api "${at%/subdomain}/scripts" | jq -c '{workers: [.result[].id | select(. != "airports")] | length}'
-            api -X DELETE "$at" | jq -c '{deleted: .success, errors}' || true
-            for try in station-climate station-climate-us station-climate-site; do
-              api -X PUT "$at" -d "{\"subdomain\":\"$try\"}" | jq -c '{success, errors}'
-              name=$(api "$at" | jq -r '.result.subdomain // empty'); [ "$name" = "$try" ] && break
-            done ;;
-          esac
-          case "$name" in station-climate*) ;; *) echo '::error::The name could not be changed'; exit 1 ;; esac
+          if [ -z "$name" ]; then        # a new account has no workers.dev name yet
+            api -X PUT "$at" -d '{"subdomain":"station-climate"}' | jq -c '{success, errors}'
+            name=$(api "$at" | jq -r '.result.subdomain // empty')
+          fi
+          [ "$name" = station-climate ] || { echo '::error::The workers.dev name is not the one in index.html'; exit 1; }
           cd worker && npx --yes wrangler@4 deploy
           base="https://airports.$name.workers.dev"; echo "ADDRESS $base"
-          for i in $(seq 12); do        # a new name takes a minute or two to work everywhere
-            code=$(curl -s -o a.bin -w '%{http_code}' "$base/stations/KBGR/history.bin.gz?v=1" || true); [ "$code" = 200 ] && break; sleep 10
+          for i in $(seq 6); do        # a new name takes a minute or two to work everywhere
+            code=$(curl -s -m 20 -o a.bin -w '%{http_code}' "$base/stations/KBGR/history.bin.gz?v=1" || true); [ "$code" = 200 ] && break; sleep 10
           done
           echo "KBGR history: $code, $(stat -c %s a.bin) bytes"; [ "$code" = 200 ]; gzip -t a.bin
           curl -sI "$base/stations/KBGR/history.bin.gz?v=1" | tr -d '\r'
