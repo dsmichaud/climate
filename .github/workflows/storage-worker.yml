@@ -28,11 +28,14 @@ jobs:
           api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
           at="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/subdomain"
           name=$(api "$at" | jq -r '.result.subdomain // empty')
-          if [ -z "$name" ]; then        # a new account has no workers.dev name yet
-            api -X PUT "$at" -d "{\"subdomain\":\"station-climate-$(openssl rand -hex 2)\"}" | jq '{success, errors}'
-            name=$(api "$at" | jq -r '.result.subdomain // empty')
-          fi
-          [ -n "$name" ] || { echo '::error::The account has no workers.dev name'; exit 1; }
+          case "$name" in station-climate*) ;; *)     # Cloudflare names a new account after its email address, so give it another name
+            [ -z "$name" ] || echo "::add-mask::$name"
+            for try in station-climate station-climate-us station-climate-site; do
+              api -X PUT "$at" -d "{\"subdomain\":\"$try\"}" | jq -c '{success, errors}'
+              name=$(api "$at" | jq -r '.result.subdomain // empty'); [ "$name" = "$try" ] && break
+            done ;;
+          esac
+          case "$name" in station-climate*) ;; *) echo '::error::The name could not be changed'; exit 1 ;; esac
           cd worker && npx --yes wrangler@4 deploy
           base="https://airports.$name.workers.dev"; echo "ADDRESS $base"
           for i in $(seq 12); do        # a new name takes a minute or two to work everywhere

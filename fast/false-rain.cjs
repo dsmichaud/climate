@@ -6,7 +6,9 @@
    or more one dry neighbor is enough. Days of an inch or more with four times the wettest neighbor are doubtful;
    three of them within 45 days mean the gauge was broken, and everything from the first to the last is false. Lone doubtful days stay. */
 const Q = require('../quality.js'), P = require('./pack.js'), z = require('zlib'), fs = require('fs'), path = require('path');
-const MILES = 75, NEED = 4, ALONE = new Set(['KMWN']); // the summit is far wetter than any airport near it
+const MILES = 75, NEED = 4, ALONE = new Set(['KMWN', 'KACY', 'KLBE']);
+// Mount Washington's summit is far wetter than any airport near it. Atlantic City's two storms (4.2 inches on 1959-05-29, 6.4 on
+// 1966-08-23) are in NOAA's record and rain gauges by the shore caught part of them. Latrobe's doubtful days in January 2015 are small.
 /** v: a day's rain here. near: the wettest of the three days at each neighbor. */
 function judge(v, near) {
   if (near.length < (v >= 12 ? 1 : NEED) || !(v >= 1)) return 0;

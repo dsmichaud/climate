@@ -35,17 +35,6 @@ jobs:
             cache
           key: station-data-${{ github.run_id }}
           restore-keys: station-data-
-      - name: Copy the stored airports
-        continue-on-error: true   # without them, those pages load from Iowa State
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-          BUCKET: station-climate
-          ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
-        run: python fast/airports.py site
       - name: Download station data and assemble the site
         run: python refresh.py --out site --stations stations.txt --cache cache
       - uses: actions/upload-pages-artifact@v3

@@ -1,7 +1,7 @@
 /* node fast/airports-index.cjs STATUS.json > airports/index.json
    STATUS.json: the status.json files of the storage bucket in one list (storage-report.yml prints them).
    The result lists airports whose stored records the station pages use. They are not in stations.txt, so rankings, record
-   lists and the nightly steps never see them. Their data files are copied from the bucket to site/airports/ when the site is built. */
+   lists and the nightly steps never see them. The pages load their data files from Cloudflare, through worker/. */
 const fs = require('fs');
 /** How serious the entry check's findings are: ok, part, low, short, shift or bad. */
 function level(s) {
