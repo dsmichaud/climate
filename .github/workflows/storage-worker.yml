@@ -1,21 +1,43 @@
 name: Set up the airport file address
-on: workflow_dispatch
+# Puts worker/ on Cloudflare, then reads a few files through it. Needs the secret CLOUDFLARE_API_TOKEN.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/storage-worker.yml']
+permissions:
+  contents: read
+concurrency:
+  group: storage-worker
 jobs:
-  t:
+  deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ACCOUNT: d88a09594745fa172b01d241d32700c9
+      WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          python3 - <<'P'
-          import sys,os,inspect,tempfile;sys.path.insert(0,'.');os.environ.update(BULK='1',IEM_GAP='2')
-          import refresh
-          K=refresh.station_list('.')
-          class Done(Exception):pass
-          for i in 'KXIF KNEL KEPM KUUU KRYT KJVU'.split():
-              def cap(*a,**k):
-                  f=inspect.currentframe().f_back;print('TZ',i,f.f_locals['meta'].get('tz'),f.f_locals['meta'].get('tzApprox'));raise Done
-              refresh.iem_url=refresh.with_raw=cap
-              d=tempfile.mkdtemp()
-              try: refresh.do_station(i,d,d+'/c',{'stations':{}},K,gz=True)
-              except Done: pass
-          P
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy and check
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::No CLOUDFLARE_API_TOKEN secret yet. Nothing was set up."; exit 0; fi
+          api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
+          at="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/subdomain"
+          name=$(api "$at" | jq -r '.result.subdomain // empty')
+          if [ -z "$name" ]; then        # a new account has no workers.dev name yet
+            api -X PUT "$at" -d '{"subdomain":"station-climate"}' | jq -c '{success, errors}'
+            name=$(api "$at" | jq -r '.result.subdomain // empty')
+          fi
+          [ "$name" = station-climate ] || { echo '::error::The workers.dev name is not the one in index.html'; exit 1; }
+          cd worker && npx --yes wrangler@4 deploy
+          base="https://airports.$name.workers.dev"; echo "ADDRESS $base"
+          for i in $(seq 6); do        # a new name takes a minute or two to work everywhere
+            code=$(curl -s -m 20 -o a.bin -w '%{http_code}' "$base/stations/KBGR/history.bin.gz?v=1" || true); [ "$code" = 200 ] && break; sleep 10
+          done
+          echo "KBGR history: $code, $(stat -c %s a.bin) bytes"; [ "$code" = 200 ]; gzip -t a.bin
+          curl -sI "$base/stations/KBGR/history.bin.gz?v=1" | tr -d '\r'
+          for p in stations/KBGR/status.json probe.bin ''; do c=$(curl -s -o /dev/null -w '%{http_code}' "$base/$p"); echo "/$p: $c"; [ "$c" = 404 ]; done
