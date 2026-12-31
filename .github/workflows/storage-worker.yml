@@ -29,14 +29,14 @@ jobs:
           at="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/subdomain"
           name=$(api "$at" | jq -r '.result.subdomain // empty')
           if [ -z "$name" ]; then        # a new account has no workers.dev name yet
-            api -X PUT "$at" -d "{\"subdomain\":\"station-climate-$(openssl rand -hex 2)\"}" | jq '{success, errors}'
+            api -X PUT "$at" -d '{"subdomain":"station-climate"}' | jq -c '{success, errors}'
             name=$(api "$at" | jq -r '.result.subdomain // empty')
           fi
-          [ -n "$name" ] || { echo '::error::The account has no workers.dev name'; exit 1; }
+          [ "$name" = station-climate ] || { echo '::error::The workers.dev name is not the one in index.html'; exit 1; }
           cd worker && npx --yes wrangler@4 deploy
           base="https://airports.$name.workers.dev"; echo "ADDRESS $base"
-          for i in $(seq 12); do        # a new name takes a minute or two to work everywhere
-            code=$(curl -s -o a.bin -w '%{http_code}' "$base/stations/KBGR/history.bin.gz?v=1" || true); [ "$code" = 200 ] && break; sleep 10
+          for i in $(seq 6); do        # a new name takes a minute or two to work everywhere
+            code=$(curl -s -m 20 -o a.bin -w '%{http_code}' "$base/stations/KBGR/history.bin.gz?v=1" || true); [ "$code" = 200 ] && break; sleep 10
           done
           echo "KBGR history: $code, $(stat -c %s a.bin) bytes"; [ "$code" = 200 ]; gzip -t a.bin
           curl -sI "$base/stations/KBGR/history.bin.gz?v=1" | tr -d '\r'

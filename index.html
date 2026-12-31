@@ -1533,9 +1533,10 @@ const Data = (() => {
   const repoReset = () => { repoChecked = 0; };
   /* Airports stored whole but not reviewed (airports/index.json, made by fast/airports-index.cjs). They are not in the nightly
      index, so rankings and record lists leave them out. Their finished years are stored; newer reports come from IEM. */
+  const AIRPORT_FILES = 'https://airports.station-climate.workers.dev/stations/';   // worker/ hands them out from Cloudflare
   let airportList = null, airportPending = null;
   function airports() {
-    if (!airportPending) airportPending = fetchWithTimeout(new URL('airports/index.json?v=3', repoRoot).href, 15000, undefined, (r) => (r.ok ? r.json() : null))
+    if (!airportPending) airportPending = fetchWithTimeout(new URL('airports/index.json?v=4', repoRoot).href, 15000, undefined, (r) => (r.ok ? r.json() : null))
       .then((j) => (airportList = j?.stations || null)).catch(() => null).then((x) => { if (!x) airportPending = null; return x; });
     return airportPending;
   }
@@ -1551,7 +1552,7 @@ const Data = (() => {
     const st = airport(id), gz = name.endsWith('.csv') ? name + '.gz' : name;
     if (!st || !st.files.includes(gz)) return null;
     try {
-      return await fetchWithTimeout(new URL(`airports/${id}/${gz}?v=${st.v}`, repoRoot).href, 20000, undefined, async (r) => {
+      return await fetchWithTimeout(`${AIRPORT_FILES}${id}/${gz}?v=${st.v}`, 20000, undefined, async (r) => {
         if (!r.ok) return null;
         const buf = new Uint8Array(await r.arrayBuffer());
         return buf[0] === 31 && buf[1] === 139 ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(buf);
@@ -1588,7 +1589,7 @@ const Data = (() => {
     const key = icao + c.v;
     if (compact?.key !== key) {
       clearTimeout(compact?.timer);
-      compact = { key, file: fetchWithTimeout(new URL(`${st.level ? 'airports' : 'data'}/${icao}/history.bin.gz?v=${c.v}`, repoRoot).href, 60000, undefined, async (r) => {
+      compact = { key, file: fetchWithTimeout(`${st.level ? AIRPORT_FILES : new URL('data/', repoRoot).href}${icao}/history.bin.gz?v=${c.v}`, 60000, undefined, async (r) => {
         if (!r.ok) return null;
         let buf = new Uint8Array(await r.arrayBuffer());
         if (buf[0] === 31 && buf[1] === 139) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
