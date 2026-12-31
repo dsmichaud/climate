@@ -1,0 +1,10 @@
+name = "airports"
+main = "index.js"
+compatibility_date = "2026-12-01"
+account_id = "d88a09594745fa172b01d241d32700c9"
+workers_dev = true
+preview_urls = false
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "station-climate"
