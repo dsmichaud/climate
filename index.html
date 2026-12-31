@@ -514,11 +514,6 @@ body.has-report main { max-width: 1500px; }
 .starbtn { border: 1px solid var(--rule); background: var(--surface); border-radius: 12px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
 .starbtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); background: #fbf1f7; font-weight: 700; }
 .tabbar { display: none; }
-.check-note { margin: 10px 0 0; padding: 7px 12px; font-size: 13.5px; line-height: 1.45; background: var(--soft); border-left: 3px solid var(--rule); }
-.check-note.warn { border-left-color: #b45309; }
-.check-note summary { cursor: pointer; } .check-note ul { margin: 6px 0; padding-left: 20px; } .check-note p { margin: 6px 0 0; }
-.air-list summary { cursor: pointer; margin-top: 24px; } .air-list summary h2 { display: inline; }
-.air-list h3 { margin: 14px 0 4px; font-size: 15px; } .air-list ul { margin: 0; padding: 0; list-style: none; columns: 250px; } .air-list li { padding: 5px 0; break-inside: avoid; }
 .stage-note { position: sticky; top: 108px; z-index: 11; margin: 10px 0 0; padding: 7px 12px; font-size: 13.5px; line-height: 1.45; background: var(--soft); border-left: 3px solid var(--accent); border-radius: 0 5px 5px 0; }
 .quiet-now { margin: 18px 0 0; font-size: 17px; }
 .quiet-wait { display: grid; gap: 14px; margin-top: 18px; } .quiet-wait i { height: 150px; border-radius: 10px; background: var(--soft); opacity: .7; } .quiet-wait i:first-child { height: 34px; width: 60%; }
@@ -1540,11 +1535,10 @@ const Data = (() => {
      index, so rankings and record lists leave them out. Their finished years are stored; newer reports come from IEM. */
   let airportList = null, airportPending = null;
   function airports() {
-    if (!airportPending) airportPending = fetchWithTimeout(new URL('airports/index.json?v=2', repoRoot).href, 15000, undefined, (r) => (r.ok ? r.json() : null))
+    if (!airportPending) airportPending = fetchWithTimeout(new URL('airports/index.json?v=3', repoRoot).href, 15000, undefined, (r) => (r.ok ? r.json() : null))
       .then((j) => (airportList = j?.stations || null)).catch(() => null).then((x) => { if (!x) airportPending = null; return x; });
     return airportPending;
   }
-  airports.list = () => airportList;
   /** The stored airport, if the list has been read. */
   const airport = (id) => (airportList && Object.hasOwn(airportList, id) ? airportList[id] : null);
   /** A station's entry in the nightly archive, or in the stored airports. */
@@ -8089,6 +8083,7 @@ const Pages = (() => {
         + fig('snhtAnnual', () => C2.snhtChart(R, 'annual'), 'SNHT statistic, annual mean wind', 'Peaks above the dashed line mark a likely break after that year.', { height: 240 })
         + fig('snhtMonthly', () => C2.snhtChart(R, 'monthly'), 'SNHT statistic, monthly wind anomalies', '', { height: 240 })),
       sec('q-neighbors', 'Neighbors', 'Comparison with neighboring stations', `<div id="nbBox">${prose('Looking up nearby ASOS stations.')}</div>`),
+      ...(Data.airport(meta.id) ? [sec('q-check', 'Nearby airports check', 'Check against nearby airports', '<div data-check="table"></div>')] : []),
       sec('q-history', 'Station history', 'Station history', `<div id="homrBox">${prose('Loading the station’s history from NOAA’s Historical Observing Metadata Repository.')}</div>`),
       sec('q-flags', 'Flagged values', 'Flagged values', (q.flags.length ? prose(`${q.flags.length}${q.flagsCapped ? '+' : ''} hourly values tripped a simple check. They are kept in the analysis; open the day to judge them against the raw METARs.`) + table(['Date and hour', 'Check', 'Detail'], q.flags.map((f) => [dayLink(f.d, `${A2.ymd(g, f.d)} ${String(f.h % 24).padStart(2, '0')}:00`), esc(f.kind), esc(f.text)])) : prose('No values tripped the simple checks (spikes, flat lines, gusts below the sustained wind, pressure jumps, precipitation under a clear sky).'))),
       sec('q-export', 'Export', 'Export the hourly record', prose(`Download the quality-controlled hourly record used throughout this report (${g.nObs.toLocaleString()} reports), one row per local hour, ready for Windographer or Python. Wind is the 2-minute METAR wind at about 10 m.`) + '<p><button type="button" class="primary" id="exportBtn">Download hourly CSV</button></p>')];
@@ -9685,6 +9680,7 @@ const Pages4 = (() => {
     return `<details class="conf conf-${cls}"><summary title="How far to trust this page">Data confidence: <b>${c.label}</b>${c.rest.length ? `, ${c.rest.join(', ')}` : ''}</summary><div class="conf-p">
       <p>Climatology period <b>${c.window[0]} to ${c.window[1]}</b>; records, trends and history use all of ${R.period[0]} to ${R.period[1]}. Change it in Settings.</p>
       ${c.items.length ? `<ul>${c.items.map((x) => `<li class="lv${x.lvl}">${esc(x.t)}</li>`).join('')}</ul>` : '<p>No coverage gaps, observing-era changes or wind breaks affect this page.</p>'}
+      <p data-check="line" hidden></p>
       <p><a href="${UI.link('quality')}">Data quality details</a></p></div></details>`;
   }
   const GROUPS = { records: [['records', 'Records and extremes'], ['tables', 'Monthly tables'], ['longrec', 'Long record']], tables: null, longrec: null,
@@ -11220,22 +11216,22 @@ const UI = (() => {
     return `<details data-fold="${x.id}"${openFolds().has(x.id) ? ' open' : ''}><summary><h2>${m ? m[1] : x.nav}</h2><span>${x.fold}</span></summary><div class="fold-b">${m ? x.html.slice(m[0].length) : x.html}</div></details>`;
   }
   const foldBar = (secs) => { const f = secs.filter((x) => x.fold), all = f.every((x) => openFolds().has(x.id)); return `<div class="fold-bar"><h2>More detail</h2><button type="button" class="tbtn" data-fold-all>${all ? 'Close all' : 'Open all'}</button></div>`; };
-  /** What the automatic checks found at an airport nobody has reviewed. */
-  const CHECK_TEXT = {
-    ok: 'Daily highs, lows and rain passed the automatic checks. Hourly readings, dew point, wind and pressure have not been reviewed.',
-    part: 'This record is only partly checked, because too few airports nearby could be compared with it.',
-    low: 'Rain totals here are too low in some periods.',
-    short: 'Temperatures here may be wrong for some weeks.',
-    shift: 'Temperatures here may not be comparable from one period to another.',
-    bad: 'Some readings here look badly wrong, so records and averages can be too.' };
-  function checkNote(id, named) {
-    const a = Data.airport(id); if (!a) return '';
-    const n = a.level === 'ok' || a.level === 'part' ? 0 : a.notes.length;
-    const hid = a.falseRain ? `False rain is hidden for ${a.falseRain.length === 1 ? 'one period' : `${a.falseRain.length} periods`}. The <a href="${named ? openLink(id, 'quality') : link('quality')}">Data quality page</a> lists it.` : '';
-    return `<div class="check-note${n ? ' warn' : ''}"><strong>${named ? `${C.esc(id)}: not` : 'Not'} reviewed.</strong> ${CHECK_TEXT[a.level]} ${n ? `<details><summary>${n === 1 ? 'See what was found' : `See the ${n} things found`}</summary><ul>${a.notes.map((x) => `<li>${C.esc(x)}</li>`).join('')}</ul><p>Found by comparing daily highs, lows and rain with nearby airports. Dates are approximate, and some may be real weather. Rain amounts there come partly from daily summaries that this page does not use.</p></details>` : ''}${hid ? ` ${hid}` : ''}</div>`;
+  /** What the automatic checks found at a stored airport: one line in the data confidence pop-up, the whole list on the Data quality page. */
+  function checkLine(a) {
+    if (a.level === 'ok') return 'Daily highs, lows and rain passed a check against nearby airports.';
+    if (a.level === 'part') return 'Too few airports nearby to check this one fully.';
+    return `A check against nearby airports questions ${a.notes.length === 1 ? 'one period' : `${a.notes.length} periods`}. The Data quality page lists ${a.notes.length === 1 ? 'it' : 'them'}.`;
   }
-  /** Fills the notes once the airport list is read. Pages opened from a saved copy can be drawn before it is. */
-  function fillChecks(root) { const box = $$('[data-check]', root); if (box.length) Data.airports().then(() => box.forEach((x) => { if (x.isConnected) x.innerHTML = checkNote(x.dataset.check, 'named' in x.dataset); })); }
+  function checkTable(a) {
+    if (a.level === 'ok' || a.level === 'part') return `<p>${checkLine(a)}</p>`;
+    return `<details class="method"><summary>${a.notes.length === 1 ? 'One period looks' : `${a.notes.length} periods look`} different from nearby airports</summary><div><ul>${a.notes.map(([when, what, x]) => `<li>${when ? `<b>${C.esc(when)}:</b> ` : ''}${C.esc(what ? `${what.toLowerCase()} ${x.replace(/^Often/, 'often').replace(/^Dry/, 'dry')}` : x)}</li>`).join('')}</ul>
+      <p>Dates are approximate, and some may be real weather. Rain is partly from daily summaries that this site does not use.${a.falseRain ? ' Clearly false rain is hidden.' : ''}</p></div></details>`;
+  }
+  /** Both are filled once the airport list is read. A station opened from a saved copy can be drawn before it is. */
+  function fillChecks(root) {
+    const box = $$('[data-check]', root), id = state.meta?.id; if (!box.length || !id) return;
+    Data.airports().then(() => { const a = Data.airport(id); for (const x of box) if (a && x.isConnected) { x.innerHTML = x.dataset.check === 'line' ? C.esc(checkLine(a)) : checkTable(a); x.hidden = false; } });
+  }
   function page({ nav = null, head = '', secs = null, body = '', title = '' }) {
     disposeCharts();
     const rep = $('#report');
@@ -11253,7 +11249,7 @@ const UI = (() => {
          <div class="sections">${secs.map((x, i) => (x.fold && !secs[i - 1]?.fold ? foldBar(secs) : '') + `<section class="sec${x.fold ? ' fold' : ''}" id="${x.id}">${x.fold ? foldHtml(x) : x.html}</section>`).join('')}</div></div>`
       : `<div class="pagebody">${body}</div>`;
     rep.innerHTML = nav != null
-      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${(nav === 'compare' ? state.route?.ids || [] : [state.meta?.id]).filter(Boolean).map((id) => `<div data-check="${C.esc(id)}"${nav === 'compare' ? ' data-named' : ''}>${checkNote(id, nav === 'compare')}</div>`).join('')}${qcNote}${wmoNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
+      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${wmoNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${exploreNext}</div></div>${tabBar(nav)}
          <div id="navSheet" class="sheet" hidden><div class="sheet-box" role="dialog" aria-label="All pages"><div class="sheet-h"><b>All pages</b><button type="button" class="tbtn" data-sheet-close>Close</button></div>${navTree(nav,true)}</div></div>`
       : head + inner;
     show(null); rep.hidden = false; document.body.classList.add('has-report');
@@ -11473,6 +11469,7 @@ const UI = (() => {
     if (y1 - y0 > 160) throw new Error('Choose a period of 160 years or less.');
     const qc = state.settings.qc !== false && !state.qcStationRaw.has(cls.id);
     const key = stationKey(cls.id, y0, y1, qc), ready = cachedStation(key);
+    await Data.archiveOf(cls.id); // so the Data quality page knows whether this is a stored airport
     if (ready) return ready;
     if (state.fill && state.fill.key === key && state.fill.res) return finishFill(state.fill); // read in the background: only the statistics remain
     if (state.abort) state.abort.abort();
@@ -11884,16 +11881,6 @@ const UI = (() => {
     if (!$('#welcome').hidden) renderHome();
   }
   const agoText = (iso) => { const t = Date.parse(iso); if (!t) return ''; const h = (Date.now() - t) / 3600e3; return h < 1 ? 'within the hour' : h < 24 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} d ago`; };
-  const REGION_NAMES = { ME: 'Maine', NH: 'New Hampshire', VT: 'Vermont', MA: 'Massachusetts', RI: 'Rhode Island', CT: 'Connecticut', NY: 'New York' };
-  /** Stored airports by state, closed until asked for. */
-  function airportSection() {
-    const all = Data.airports.list?.() || {}, ids = Object.keys(all); if (!ids.length) return '';
-    const by = {}; for (const id of ids) (by[all[id].meta.state] ||= []).push(id);
-    const label = (id) => Data.Stations.cityName(id, all[id].meta.name);
-    return `<details class="air-list" id="airList"${airportSection.open ? ' open' : ''}><summary><h2>More airports in New England and New York (${ids.length})</h2></summary>
-      <p class="pnote">Whole records with automatic checks only, so rankings and record lists leave them out. ⚠ marks airports with readings that look badly wrong.</p>
-      ${Object.keys(by).sort((a, b) => (REGION_NAMES[a] || a).localeCompare(REGION_NAMES[b] || b)).map((s) => `<h3>${C.esc(REGION_NAMES[s] || s)}</h3><ul>${by[s].sort((a, b) => label(a).localeCompare(label(b))).map((id) => `<li><a href="${openLink(id)}">${C.esc(label(id))}</a> <small>${C.esc(id)}, from ${all[id].years[0]}</small>${all[id].level === 'bad' ? ' <span role="img" aria-label="Has readings that look badly wrong">⚠</span>' : ''}</li>`).join('')}</ul>`).join('')}</details>`;
-  }
   function drawHome(repo) {
     const sv = Svc.present && Svc.status ? Svc.status.stations || {} : null, rs = repo && repo.stations ? repo.stations : {};
     const note = (id) => {
@@ -11918,14 +11905,12 @@ const UI = (() => {
     if(mine.length)h+=`<h2>My stations</h2>${cards(mine,true)}`;
     if(rec.length)h+=`<h2>Recently opened</h2>${cards(rec)}`;
     if(rest.length)h+=`<h2 class="h2-row">Around the archive <span class="h2-all"><a href="country/">U.S. cities</a></span></h2>${cards(rest)}`;
-    h+=airportSection();
     if (Svc.present) h += `<p class="pnote">The Station Climate service is running on this PC. It downloads the whole record of every station in My stations, keeps it on disk and refreshes it each day, so those stations open at once.</p>`;
     $('#homeSearchHint').textContent=f.length?'Try Durham, NH or KPSM.':'Try Durham, NH or KPSM. Save a station and it leads this page.';
     $('#homeArchive').innerHTML='Observations prepared by the <a href="https://github.com/dsmichaud/climate" target="_blank" rel="noopener">Station Climate archive build</a>' +
       (repo?.updated ? '; archive published <time datetime="' + C.esc(repo.updated) + '">' + C.esc(repo.updated.replace('T', ' ').replace(/Z$/, ' UTC')) + '</time>' : '; archive status currently unavailable') +
       '. Other stations load from the original data providers as needed.';
     const container=$('#homeLists');container.innerHTML=h;
-    $('#airList')?.addEventListener('toggle',(e)=>{airportSection.open=e.target.open;});
     fillWeather([...$('#welcome').querySelectorAll('[data-home-wx]')],rs);
   }
   /** Current reports for the lead and the cards. One request per state network, four at a time in page order, so a slow state holds up only its own cards. */
@@ -11980,7 +11965,7 @@ const UI = (() => {
     $('#homeCompare').href=compareLink([],null,[1991,new Date().getFullYear()]);
     drawHome(repoSeen);
     await Svc.detect(); if (Svc.present) { Data.repoReset(); await Svc.refresh(); await syncFavs(); }
-    [repoSeen] = await Promise.all([Data.repoIndex(), Data.airports()]);
+    repoSeen = await Data.repoIndex();
     if ($('#welcome').hidden) return; drawHome(repoSeen);
     await loadFinds(repoSeen?.stations); if ($('#welcome').hidden) return; drawHome(repoSeen);
     clearInterval(state.homePoll);
