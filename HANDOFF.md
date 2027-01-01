@@ -18,6 +18,7 @@ Built 2027-01-01 at the user's request. Every merge used to download new data fo
 
 - A push now publishes with the saved data. `build_plan.py` hashes the files behind each part (station downloads, station files, each nightly step, feed, compact history) and makes again only the parts whose code changed. `python3 build_plan.py` lists them. A new line in `APP_FILES` does not count as a change.
 - The nightly run and the "Run workflow" button still download everything. So does a push when `stations.txt` or the download code in `refresh.py` changed, or when the saved data is over 30 hours old.
+- A push that changes only notes, tests or `worker/` starts no build.
 - The plan is the first line of the build step's log ("Build plan: ...").
 
 ## Today's precipitation from METARs
