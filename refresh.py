@@ -122,6 +122,7 @@ APP_FILES = [
     'national-extremes.js',
     'wmo-history.js',
     'snow-depth.js', 'region-depth.js',
+    'canada.js',
     'wmo/stations.json',
     'wmo/parquet.js',
     'wmo/LICENSE',

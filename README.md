@@ -25,6 +25,7 @@ The same `index.html` runs three ways:
 - **Whole record by default.** A station opens on every year it has. The period button on each station page narrows it to a range of years, or returns to the whole record. On Now, Climate, month, Last 30 days and Region pages the recent years behind the normals appear first, and the older years load in the background.
 - **Faster, steadier downloads.** IEM accepts one request at a time from an address, so hourly data are now requested in ten-year blocks, one after another, and the app waits when IEM is busy instead of failing. A 79-year record loads in about 75 seconds the first time. A progress bar shows the percentage, the years done and the time left.
 - **ERA5 check works for long records.** Each decade is kept as it arrives and the app waits out Open-Meteo's per-minute allowance, so a load never starts over.
+- **Canadian rain and snow.** Hourly precipitation from the nearest Environment Canada gauge, daily records, and snowfall filled from observers nearby. See `canada/README.md`.
 - **Region by distance.** The Region page finds every station within 50 to 400 km from a built-in station list. No state needs to be typed, and neighboring states and Canada are included.
 - **A day or event across the region.** Any day, or an event of up to seven days, at every nearby station:
   - a map and ranking by peak gust, precipitation, snowfall, high or low;

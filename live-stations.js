@@ -222,6 +222,7 @@
   }
   /** A report's rain and melted snow since the gauge last started over, in inches. NaN when the report cannot say. */
   function gauge(r){
+    if(r.noGauge)return {amount:NaN,trace:false}; // canada.js: a gauge row carries the hour
     const raw=String(r.raw||r.metar||''),none={amount:NaN,trace:false},given=Number.isFinite(r.precip)&&r.precip>=0?{amount:r.precip,trace:!!r.trace}:none;
     if(!/\b\d{6}Z\b/.test(raw))return given;
     const [main,remarks='']=raw.split(/\bRMK\b/),group=remarks.match(/(?:^|\s)P(\d{4})(?=\s|$)/);
@@ -262,7 +263,7 @@
     const covered=hours.filter(h=>h.whole&&h.hour<elapsed).length;
     return {hi:temps.length?Math.max(...temps):NaN,lo:temps.length?Math.min(...temps):NaN,
       gust:gusts.length?Math.max(...gusts):NaN,precip:known.length?known.reduce((n,h)=>n+h.amount,0):NaN,trace:known.some(h=>h.trace),hours:known,
-      precipComplete:midnight%H===0&&elapsed>0&&covered===elapsed&&!hours.some(h=>h.lost&&h.hour<elapsed),covered,elapsed,at:inDay.at(-1)?.at};
+      precipComplete:midnight%H===0&&elapsed>0&&covered===elapsed&&!hours.some(h=>h.lost&&h.hour<elapsed),covered,elapsed,at:inDay.filter(r=>!r.gauge).at(-1)?.at};
   }
   root.StationLive={rawF,decode,decodeCurrent,reports,history,currents,latest,merge,daily,atFrame,radarFloor,radarUrl,frameInterval};
 })(globalThis);

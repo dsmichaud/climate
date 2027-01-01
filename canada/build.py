@@ -285,12 +285,18 @@ def low(mm, other):
         key = str(start + np.timedelta64(int(d), 'D'))
         if key in other:
             years.setdefault(key[:4], []).append((int(total[d]), max(0, other[key])))
+    years = {y: x for y, x in years.items() if len(x) >= 60}
+    short = []
     for y, x in years.items():
         a, b = map(sum, zip(*x))
-        if len(x) >= 60 and b - a > 300 and a < .6 * b:
+        short.append(b - a > 300 and a < .6 * b)
+        if short[-1]:
             out.append([y, a / 10, b / 10, 'year'])
             i, j = (int((np.datetime64(f'{int(y) + k}-01-01') - start).astype(int)) for k in (0, 1))
             mm[max(0, i * 24 + 7):j * 24 + 7] = NONE
+    if short[-2:] == [True, True]:                      # still short when the other record ended, so not to be trusted since
+        mm[max(0, i * 24 + 7):] = NONE
+        out.append([y, None, None, 'since'])
     return out
 
 
