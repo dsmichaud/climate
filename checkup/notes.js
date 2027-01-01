@@ -10,6 +10,14 @@
   const when=since=>{const [y,m]=since.split('-').map(Number);return MONTHS[m-1]+' '+y};
   const amount=(size,metric)=>`${Math.abs(metric?size/1.8:size).toFixed(1)}${metric?'°C':'°F'}`;
   const tone=size=>size>0?'warmer':'cooler',NAME={hi:'highs',lo:'lows'};
+  // Moves of the weather station that explain a drift, from NOAA's station history (see README.md). A move is named only
+  // beside a drift that starts within three months of it.
+  const MOVES={KMHT:{on:'2022-08-04',far:['half a mile','0.9 km'],way:'southeast'}};
+  const count=s=>+s.slice(0,4)*12+ +s.slice(5,7);
+  function move(id,drift,metric){
+    const m=MOVES[id];if(!m||!drift.some(([,d])=>Math.abs(count(d.since)-count(m.on))<=3))return '';
+    return `The weather station was moved about ${m.far[metric?1:0]} ${m.way} on ${MONTHS[+m.on.slice(5,7)-1]} ${+m.on.slice(8)}, ${m.on.slice(0,4)}.`;
+  }
   /** The parts of a caution that touch the days from `from` to `to`. */
   function touching(note,{from,to}={}){
     const out={drift:[],recent:[]};
@@ -20,18 +28,19 @@
     }
     return out;
   }
-  /** One or two plain sentences, or ''. */
-  function text(note,{from,to,metric}={}){
+  /** One to three plain sentences, or ''. With `id`, a known move of the station is named. */
+  function text(note,{from,to,metric,id}={}){
     const {drift,recent}=touching(note,{from,to}),say=[];
     if(drift.length){
       const [[k,a],b]=drift;
       say.push(`Since ${when(a.since)}, ${NAME[k]} here have run about ${amount(a.size,metric)} ${tone(a.size)} against nearby airports than in the five years before.`);
       if(b)say.push(`Lows have run about ${amount(b[1].size,metric)} ${tone(b[1].size)} since ${when(b[1].since)}.`);
+      const m=move(id,drift,metric);if(m)say.push(m);
     }
     if(recent.length)say.push(`In the last two weeks ${list(recent.map(([k,r])=>`${NAME[k]} ran ${amount(r.size,metric)} ${tone(r.size)}`))} than usual against nearby airports.`);
     return say.join(' ');
   }
-  const html=(book,id,{base='',...rest}={})=>{const t=text(book[id],rest);return t&&`${t} <a href="${base}checkup/?station=${encodeURIComponent(id)}">Station check-up</a>`};
+  const html=(book,id,{base='',...rest}={})=>{const t=text(book[id],{...rest,id});return t&&`${t} <a href="${base}checkup/?station=${encodeURIComponent(id)}">Station check-up</a>`};
   const kept={};
   const load=(data='data/')=>kept[data]??=fetch(data+'checkup/notes.json',{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>x.version===1?x.notes:{}).catch(()=>{delete kept[data];return {}});
   const api={load,text,html,amount,tone,when,list,touching};

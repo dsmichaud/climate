@@ -45,6 +45,12 @@ const five=(...extra)=>[1,-2,3,0,-1].map((o,i)=>station(o,extra[i]));
   assert.equal(N.html({KPSM:note},'KBOS'),'');assert.match(N.html({KPSM:note},'KPSM',{base:'../'}),/<a href="\.\.\/checkup\/\?station=KPSM">/);
   const r={recent:{lo:{from:'2026-12-14',to:'2026-12-27',size:-6}}};assert.match(N.text(r,{from:'2026-12-20',to:'2026-12-20'}),/lows ran 6\.0°F cooler than usual/);assert.equal(N.text(r,{to:'2026-11-30'}),'');
 }
+{ // a known move of the station is named beside the drift it explains, and nowhere else
+  const book={KMHT:{lo:{since:'2022-09',size:-1.65}},KPSM:{lo:{since:'2022-09',size:-1.65}}},said=/The weather station was moved about half a mile southeast on August 4, 2022\./;
+  assert.match(N.html(book,'KMHT'),said);assert.match(N.html(book,'KMHT',{metric:true}),/about 0\.9 km southeast/);
+  assert.doesNotMatch(N.html(book,'KPSM'),said);assert.equal(N.html(book,'KMHT',{to:'2022-07-31'}),'');
+  assert.doesNotMatch(N.html({KMHT:{lo:{since:'2025-05',size:-1.5}}},'KMHT'),said);
+}
 (async()=>{
   const book=step.fromCsv('station,day,max_temp_f,min_temp_f\nX,2026-01-01,40,20\nX,2026-01-02,None,10\nX,2026-01-03,10,30\nX,2005-01-01,1,0\n','2010');
   assert.deepEqual([[...book.hi],[...book.lo]],[[['2026-01-01',40]],[['2026-01-01',20],['2026-01-02',10]]]);
@@ -65,7 +71,7 @@ const five=(...extra)=>[1,-2,3,0,-1].map((o,i)=>station(o,extra[i]));
     const near=plan[id]||plan['K'+id];assert.ok(near?.length>=4,id);assert.ok(near.every(n=>n.id!==id&&n.miles>0&&n.name));
   }
   const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  assert.ok(page.includes('src="./checkup/notes.js?v=1"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./checkup/notes.js?v=1'"));
+  assert.ok(page.includes('src="./checkup/notes.js?v=2"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./checkup/notes.js?v=2'"));
   assert.equal(page.split('data-station-note="').length-1,2);
   console.log('PASS: station check-up.');
 })().catch(e=>{console.error(e);process.exit(1)});

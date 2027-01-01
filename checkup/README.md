@@ -20,12 +20,19 @@ A sudden fault is a difference 5°F or more from the same weeks of the last five
 
 ## Evidence, 2026-12-28
 
-- **Flagged now:** Portsmouth highs +0.9 since June 2024 and lows +0.8 since November 2023; Manchester lows −1.6 since September 2022; Phoenix highs +1.0 and lows +1.1 since early 2023; Portland highs −1.0 since March 2022; Concord highs +1.2 since July 2025; Denver highs −1.4 since June 2025. At Manchester, Phoenix, Concord and Denver, NOAA's own daily record gives the same result, so these are not faults in the site's files. Causes have not been looked into.
+- **Flagged now:** Portsmouth highs +0.9 since June 2024 and lows +0.8 since November 2023; Manchester lows −1.6 since September 2022; Phoenix highs +1.0 and lows +1.1 since early 2023; Portland highs −1.0 since March 2022; Concord highs +1.2 since July 2025; Denver highs −1.4 since June 2025. At Manchester, Phoenix, Concord and Denver, NOAA's own daily record gives the same result, so these are not faults in the site's files. Causes have not been looked into, except Manchester's.
 - The roadmap example gave Portsmouth's highs as +1.4 against four airports and 2019–2023. Eight airports and the five years before June 2024 give the smaller figure.
 - **Against NOAA.** NOAA finds shifts in monthly averages by its own method (`then/stations.json`). Run month by month since 2010, this check flagged 11 of NOAA's 23 shifts since 2010 with a start within three months. NOAA has none for Manchester in 2022. It has no adjusted record for Portsmouth.
 - **Made-up stations with no drift:** 0 to 11 false flags in 1,500 checks, depending on how noisy they were. A 1.5°F shift was caught within seven months in 18 to 50 of 60 trials, and within about two years in 48 to 60. A 1°F shift can take longer or be missed. These trials used an earlier version of the same test, without the lower limits for ending a flag.
 - **Sudden faults since 2015:** 11 at 19 stations, checked every fifth day, including Albany in 2020–21 and Rochester in December 2024. Some, such as Lebanon and Sanford in January 2018, came in a cold snap and may be weather.
 - Test: `tests/test-checkup.cjs`.
+
+## Manchester, looked into 2027-01-01
+
+- NOAA's station history ([HOMR](https://www.ncei.noaa.gov/access/homr/services/station/search?qid=ICAO:KMHT&date=all), remarks) says the weather station was moved 2,838 feet southeast on 2022-08-04. `MOVES` in `notes.js` adds this to the caution.
+- Against 15 airports, lows were about 1.3°F cooler from September 2022 to April 2025. Hourly reports show about 2°F on clear, calm nights and none on cloudy, windy ones, so it is the place and not the sensor.
+- From May 2025 lows are about 2.6°F cooler than before the move. The extra drop is in all weather, and the reports carried the maintenance flag on May 4 to 8, 2025. A sensor fault or change is likely and not proven. The caution does not mention it.
+- Readings are left alone. For another flagged station, read its HOMR remarks first.
 
 ## Next
 
