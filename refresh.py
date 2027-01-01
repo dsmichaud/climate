@@ -963,37 +963,50 @@ def main():
         with open(legacy, 'w', encoding='utf-8') as f:
             f.write(updated)
     open(os.path.join(a.out, '.nojekyll'), 'w').write('')
-    idx = {'stations': {}}
-    known = station_list(root)
-    lines = [l.split('#')[0].strip() for l in open(os.path.join(root, a.stations) if not os.path.isabs(a.stations) else a.stations)]
-    for line in [l for l in lines if l]:
+    # A code change publishes with the saved data and makes again only what its code makes. See build_plan.py.
+    import subprocess, build_plan
+    data = os.path.join(a.out, 'data'); make, why = build_plan.plan(root, data, os.environ.get('GITHUB_EVENT_NAME', '')); failed = []
+    log('Build plan:', why, '| making', ', '.join(make) or 'pages only')
+    if 'download' in make:
+        idx = {'stations': {}}
+        known = station_list(root)
+        lines = [l.split('#')[0].strip() for l in open(os.path.join(root, a.stations) if not os.path.isabs(a.stations) else a.stations)]
+        for line in [l for l in lines if l]:
+            try:
+                do_station(line, a.out, a.cache, idx, known=known)
+            except Exception as e:
+                log(f'  station {line}: {e}')
         try:
-            do_station(line, a.out, a.cache, idx, known=known)
+            json.dump(oni(), open(os.path.join(data, 'oni.json'), 'w'))
         except Exception as e:
-            log(f'  station {line}: {e}')
-    try:
-        json.dump(oni(), open(os.path.join(a.out, 'data', 'oni.json'), 'w'))
-    except Exception as e:
-        log(f'ONI: {e}')
-    write_index(a.out, idx)
-    # Hourly climatology and event files, checked by the same rules as the station pages (quality.js).
-    import subprocess
-    subprocess.run(['node', os.path.join(root, 'false-days.cjs'), os.path.join(a.out, 'data')], check=True)
-    subprocess.run(['node', os.path.join(root, 'hourly.cjs'), os.path.join(a.out, 'data')], check=True)
-    import sys
-    subprocess.run([sys.executable, os.path.join(root, 'seasons', 'build.py'), os.path.join(a.out, 'data')], check=True)
-    subprocess.run(['node', os.path.join(root, 'record-index.cjs'), os.path.join(a.out, 'data'),
-                    os.path.join(a.cache, 'record-series'), os.path.join(a.cache, 'daily-records')], check=True)
+            log(f'ONI: {e}')
+        write_index(a.out, idx)
+    if 'core' in make:
+        # Hourly climatology and event files, checked by the same rules as the station pages (quality.js).
+        subprocess.run(['node', os.path.join(root, 'false-days.cjs'), data], check=True)
+        subprocess.run(['node', os.path.join(root, 'hourly.cjs'), data], check=True)
+        subprocess.run([sys.executable, os.path.join(root, 'seasons', 'build.py'), data], check=True)
+        subprocess.run(['node', os.path.join(root, 'record-index.cjs'), data,
+                        os.path.join(a.cache, 'record-series'), os.path.join(a.cache, 'daily-records')], check=True)
     # Features with their own folder. One that fails keeps its last good files and never stops the build.
-    if subprocess.run(['node', os.path.join(root, 'nightly', 'run.cjs'), os.path.join(a.out, 'data'), a.cache]).returncode:
-        log('::warning::Nightly feature steps did not finish')
-    subprocess.run(['node', os.path.join(root, 'digest', 'feed.cjs'), os.path.join(a.out, 'data')])
+    steps = [p.split(':')[1] for p in make if p.startswith('nightly:')]
+    if steps:
+        if subprocess.run(['node', os.path.join(root, 'nightly', 'run.cjs'), data, a.cache, *steps]).returncode:
+            log('::warning::Nightly feature steps did not finish'); failed += ['nightly:' + s for s in steps]
+        else:
+            with open(os.path.join(data, 'nightly.json')) as f:
+                done = json.load(f)['steps']
+            failed += ['nightly:' + s for s in steps if not done.get(s, {}).get('ok')]
+    if 'feed' in make and subprocess.run(['node', os.path.join(root, 'digest', 'feed.cjs'), data]).returncode:
+        failed.append('feed')
     # Each station's finished years in one compact file, for the station pages. Without it they read the yearly files.
-    if subprocess.run(['node', os.path.join(root, 'fast', 'nightly-history.cjs'), os.path.join(a.out, 'data')]).returncode:
-        log('::warning::Some compact history files were not made')
+    if 'compact' in make and subprocess.run(['node', os.path.join(root, 'fast', 'nightly-history.cjs'), data]).returncode:
+        log('::warning::Some compact history files were not made'); failed.append('compact')
+    build_plan.save(root, data, make, failed)
     from storage import publish
     publish(a.out)
-    log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in idx['stations'].items()))
+    with open(os.path.join(data, 'index.json')) as f:
+        log('done:', ', '.join(f'{k} ({len(v["years"])} years)' for k, v in json.load(f)['stations'].items()))
 
 
 if __name__ == '__main__':

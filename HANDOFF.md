@@ -12,6 +12,14 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Faster builds for code changes
+
+Built 2027-01-01 at the user's request. Every merge used to download new data for all nightly stations and make everything again, 13 to 25 minutes, with merges waiting in line.
+
+- A push now publishes with the saved data. `build_plan.py` hashes the files behind each part (station downloads, station files, each nightly step, feed, compact history) and makes again only the parts whose code changed. `python3 build_plan.py` lists them. A new line in `APP_FILES` does not count as a change.
+- The nightly run and the "Run workflow" button still download everything. So does a push when `stations.txt` or the download code in `refresh.py` changed, or when the saved data is over 30 hours old.
+- The plan is the first line of the build step's log ("Build plan: ...").
+
 ## Today's precipitation from METARs
 
 Found 2026-12-31 from the user's report about Lake Tahoe. Now and today's page took the last report of each clock hour, so a special report minutes after the routine one, when the gauge has just started over, replaced the hour's amount with a trace. Truckee's hours of snow reported by an observer with no amount counted as zero, and the total looked complete.
