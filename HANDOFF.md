@@ -1,6 +1,6 @@
 # Station Climate development handoff
 
-Updated 2026-12-28 · [Development instructions](AGENTS.md) · [Application guide](README.md)
+Updated 2027-01-01 · [Development instructions](AGENTS.md) · [Application guide](README.md)
 
 ## Resume here
 
@@ -131,7 +131,19 @@ Built 2026-12-31 at the user's request: observers for every U.S. airport's missi
 - `snow.yml` makes the files each day and stores them under `snow/` in the bucket (about 45 MB). `worker/` serves them, so a change there must be deployed before the pages can read them. If they cannot be read, station pages show the airport's own snowfall only.
 - Station pages now use the observers' days everywhere snowfall appears, also at the six airports picked by hand. Before, records and climate pages left them out.
 - **Decided** (the user, 2027-01-01): the 218 airports without a good observer in recent winters keep those winters blank. No farther observers and no estimates.
-- **Open:** Canada is not included, though the store has its observers.
+- Canada was added on 2027-01-01. See the next section.
+
+## Canadian rain and snow
+
+Built 2027-01-01 at the user's request: hourly precipitation, daily records and snowfall for the Canadian airports, which IEM does not have. Rules and evidence: [canada/README.md](canada/README.md).
+
+- `canada/build.py` reads Environment Canada and NOAA each day (`canada.yml`) and stores one file an airport under `canada/` in the bucket. `canada.js` puts it on the station page. It replaces IEM's false zeros. **The page part follows in its own pull request**, once the first files are stored and checked.
+- Each month's hours come from the nearest automatic gauge within 25 km that worked. A gauge away from the airport is named on the page and beside today's total. False hours are screened out against the official daily totals.
+- Missing snowfall is filled by `snow/` with the U.S. rules. Airports with no good observer keep those winters blank.
+- The first run reads every gauge's history and takes over an hour. Until it has finished, and whenever the files cannot be read, hourly precipitation is blank and a warning says why.
+- Tests: `tests/test-canada.cjs`, `tests/test_canada_build.py`, `tests/test-worker.cjs`.
+- **Open:** day, month and year ranks at Canadian airports use the loaded years only, though the files hold the whole daily record. `HistoryRanks.load` could read it from `canada.js`. The stored hourly reports for Canada are not downloaded.
+- **Next action:** after the merge, check the storage-worker, canada and snow jobs, then the live pages. Run `canada/stations.py` again each summer.
 
 ## Snow for Portsmouth and five more airports
 

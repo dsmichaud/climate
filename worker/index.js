@@ -1,6 +1,6 @@
 /* Hands out the stored airports' files from the storage bucket, to anyone who asks. It can only read.
-   GET /stations/ID/FILE?v=..., /snow/index.json and /snow/ID.json.gz?v=... : the files listed below, nothing else in the bucket. The pages add v, so a file never changes at its address. */
-const FILE = /^\/(stations\/[A-Z0-9]{3,5}\/(?:daily\.csv\.gz|ghcnd\.csv\.gz|extrema24\.json|history\.bin\.gz|specials\.bin\.gz)|snow\/(?:index\.json|[A-Z0-9]{3,5}\.json\.gz))$/;
+   GET /stations/ID/FILE?v=..., /snow/index.json and /snow/ID.json.gz?v=..., the same under /canada/ : the files listed below, nothing else in the bucket. The pages add v, so a file never changes at its address. */
+const FILE = /^\/(stations\/[A-Z0-9]{3,5}\/(?:daily\.csv\.gz|ghcnd\.csv\.gz|extrema24\.json|history\.bin\.gz|specials\.bin\.gz)|(?:snow|canada)\/(?:index\.json|[A-Z0-9]{3,5}\.json\.gz))$/;
 const OPEN = { 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff' };
 export default {
   async fetch(req, env) {
