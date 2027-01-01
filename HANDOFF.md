@@ -130,7 +130,8 @@ Built 2026-12-31 at the user's request: observers for every U.S. airport's missi
 
 - `snow.yml` makes the files each day and stores them under `snow/` in the bucket (about 45 MB). `worker/` serves them, so a change there must be deployed before the pages can read them. If they cannot be read, station pages show the airport's own snowfall only.
 - Station pages now use the observers' days everywhere snowfall appears, also at the six airports picked by hand. Before, records and climate pages left them out.
-- **Open:** airports without a good observer in recent winters; the user was asked what to do. Canada is not included, though the store has its observers.
+- **Decided** (the user, 2027-01-01): the 218 airports without a good observer in recent winters keep those winters blank. No farther observers and no estimates.
+- **Open:** Canada is not included, though the store has its observers.
 
 ## Snow for Portsmouth and five more airports
 
