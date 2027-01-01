@@ -75,9 +75,9 @@
   }
   /* ---------- who measured it ---------- */
   // depth/plan-XX.json, made by tools/snow-depth-sources.py, holds for each station `s`, the observers for the winters it
-  // did not measure itself, [NOAA ID, place, miles, [[first winter, last winter], ...]], and `x`, its own winters that the
-  // stations around it contradict. A winter is named for its spring, or in the south for its calendar year.
-  const V=1,NCEI='https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&dataTypes=SNWD&format=csv&includeAttributes=true&stations=';
+  // did not measure itself, [NOAA ID, place, miles, [[first winter, last winter], ...]], `x`, its own winters that the
+  // stations around it contradict, and in the U.S. and Canada `o`, NOAA's IDs for its own record. A winter is named for its spring, or in the south for its calendar year.
+  const V=2,NCEI='https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&dataTypes=SNWD&format=csv&includeAttributes=true&stations=';
   const winterOf=(date,south)=>+date.slice(0,4)+(!south&&+date.slice(5,7)>6?1:0);
   const within=(spans,y)=>spans.some(([a,b])=>y>=a&&y<=b);
   const files=new Map();
@@ -99,7 +99,7 @@
   /** The observers and their depths for one station, or null when it measured everything itself. An observer who fails to
       load is left out and named in `missed`. */
   async function load(id,{south=false,getText,cacheGet,cachePut,signal}={}){
-    const p=await plan(id);if(!p)return null;
+    const p=await plan(id);if(!p?.s&&!p?.x)return null;
     const today=new Date().toISOString().slice(0,10),missed=[];
     const sources=await Promise.all((p.s||[]).map(async([sid,name,miles,spans])=>{
       const from=`${spans[0][0]-(south?0:1)}-${south?'01':'07'}-01`,end=spans.at(-1)[1],open=end===9999,to=open?today:`${end}-${south?'12-31':'06-30'}`,key=`snwd1|${sid}|${from}|${open?'':to}`;

@@ -26,12 +26,14 @@ details>summary{cursor:pointer;color:var(--blue);padding:10px 0}details p{font-s
 <section id="year" hidden><h2>The past twelve months</h2><p class="lead" id="broke"></p><div class="key" id="key"></div><div id="chart"></div>
 <div id="on"><div class="head"><h3 id="day" aria-live="polite"></h3><div class="dates"><select id="m" aria-label="Month"></select><select id="d" aria-label="Day"></select></div></div><p class="lead" id="seen"></p><table id="date"></table></div></section>
 <section id="normals" hidden><h2>Normals by month</h2><table class="num" id="months"></table><p class="foot" id="basis"></p></section>
+<section id="ground" hidden><h2>Snow on the ground</h2><p class="lead" id="deep"></p><table class="num" id="depths"></table><p class="foot" id="winters"></p></section>
 <section id="records" hidden><div class="head"><h2>Records</h2><select id="when" aria-label="Records for"></select></div><table id="best"></table></section>
 <details id="how" hidden><summary>How this is counted</summary><p>The records are the official ones for each city, from <a href="https://www.rcc-acis.org/">NOAA’s regional climate centers</a>. They join the sites where the city’s weather has been measured, so part of a long-term change can come from a move. The newest reports are preliminary. The page is updated each night.</p>
 <p>Normals are NOAA’s official averages for 1991–2020. Where it stands uses the plain average of the same dates in those years, so the two can differ by a few tenths.</p>
 <p>When a record was reached more than once, the latest date or year comes first. A month counts if no more than 3 days are missing, and a year if no more than 10 are. The driest months need every day, and the driest years all but 3. Winters run from July through June.</p>
-<p>A high or low is marked as doubtful when it beats the next record by 6°F or more and none of the nearest cities came close that day. It is still NOAA’s official record. Rain and snow are not checked this way.</p></details>
+<p>A high or low is marked as doubtful when it beats the next record by 6°F or more and none of the nearest cities came close that day. It is still NOAA’s official record. Rain and snow are not checked this way.</p>
+<p>Snow on the ground is the depth measured once a day, usually in the morning. Averages use the latest 30 winters with a depth on at least 90% of days from November through April, and need ten. Winters that show bare ground after most snowfalls of 4 inches or more are left out, because some automatic stations send zeros.</p></details>
 </main>
 <script src="../city-names.js?v=2"></script><script src="../events/shell.js?v=2"></script>
-<script src="../history-ranks.js?v=7"></script><script src="../unusual.js?v=4"></script><script src="../digest.js?v=5"></script><script src="app.js?v=1"></script>
+<script src="../history-ranks.js?v=7"></script><script src="../unusual.js?v=4"></script><script src="../digest.js?v=5"></script><script src="app.js?v=2"></script>
 </body></html>

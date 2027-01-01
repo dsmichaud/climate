@@ -23,7 +23,7 @@ A winter runs July to June and is named for its spring (calendar years in the so
     node snow/airports.cjs AIRPORTS.json
     python3 tools/snow-depth-sources.py STORE AIRPORTS.json
 
-This takes about 5 minutes once 700 MB of NOAA's GHCN-Daily is downloaded. Run it each summer and when stations are added, then raise `V` in `snow-depth.js`.
+This takes about 5 minutes once 700 MB of NOAA's GHCN-Daily is downloaded. Run it each summer and when stations are added, then raise `V` in `snow-depth.js` and `region-depth.js`.
 
 **Distance.** Up to 25 miles. A mile costs 1, 50 ft of height costs 1, and a usual difference in depth from the station's own winters costs more. Nobody over 35 is used. At most five observers fill a station, and each has to add enough winters to be worth it. Recent winters count more.
 
@@ -42,7 +42,18 @@ The current winter is open-ended (9999). It is given only to observers who still
 
     "KPSM": {"s": [["USC00273626", "Greenland", 3.9, [[1975, 2011], [2013, 2014]]], ...], "x": [[2012, 2019]]}
 
-`s` is NOAA's ID, the place, miles away and the winters it fills. `x` is the station's own refused winters. A station with no entry has only its own depth, or none.
+`s` is NOAA's ID, the place, miles away and the winters it fills. `x` is the station's own refused winters. `o`, in the U.S. and Canada, is NOAA's ID for the station's own depth. A station with no entry has only its own depth, or none.
+
+`winters.json` holds the last 35 whole winters at U.S. and Canadian airports: for each station, days with 1 in or more, and ten times the average depth from December to February. Other countries' data may not be copied here, so those are added up in the browser.
+
+## Region pages and city pages
+
+`region-depth.js` serves the Region pages.
+
+- **A day or event** asks NOAA for all the observers of that winter at once, with four days on each side for the checks. It shows the deepest day of the period, and the days before and after. Other measures do not wait for it.
+- **Climate averages** need 60% of the winters. Outside the U.S. and Canada the nearest 40 stations are read one by one.
+
+**City pages** (`ground` in `city/nightly.cjs`) use only the city's own official series, like the rest of the page. Averages use the latest 30 complete winters, and at least ten. Boston's end in 2004. A depth over all the snow that fell since summer is an error and is left out (Spencer, Iowa, had 195 in). So is a winter that shows bare ground after most of its big snowfalls.
 
 ## What the pages show
 

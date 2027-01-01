@@ -122,7 +122,8 @@ Built 2026-12-31 at the user's request: snow depth as a full variable on every s
 - Shown as a day value, the deepest of a month or year, a climate section with a chart, daily and monthly records, a top ten (one day per winter) and event search. Hidden where it has never reached 1 in.
 - Automated airports sent false zeros from 2012 to 2020. Those winters are now refused (about 25 stations).
 - July to June charts marked today and the snowy period by calendar position. `seasonize` now moves them, on the snowfall charts too.
-- **Open:** city pages and regional tools do not use depth yet. Today's depth in a METAR (`4/` group) is not read. Run the tool again each summer.
+- Added 2027-01-01 at the user's request: depth on A day or event and the regional climate averages (`region-depth.js`, `depth/winters.json`), and a section on city pages (`ground` in `city/nightly.cjs`).
+- **Open:** the country map and ranking do not use depth. Today's depth in a METAR (`4/` group) is not read. Run the tool again each summer.
 
 ## Snowfall for every airport
 

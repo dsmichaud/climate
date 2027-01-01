@@ -46,7 +46,7 @@ const day=s=>Date.parse(s)/864e5,N=NaN;
 }
 { // every plan file reads, and no winter has two observers
   const fs=require('node:fs'),path=require('node:path'),dir=path.join(__dirname,'..','depth');let n=0;
-  for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.json'))){
+  for(const f of fs.readdirSync(dir).filter(f=>f.startsWith('plan-'))){
     const k=f.match(/^plan-([A-Z0-9]{2})\.json$/)?.[1];assert.ok(k,f);
     for(const [id,p] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir,f))))){
       n++;assert.equal(id.slice(0,2),k);const used=new Set();
