@@ -121,7 +121,7 @@ APP_FILES = [
     'live-stations.js',
     'national-extremes.js',
     'wmo-history.js',
-    'snow-depth.js',
+    'snow-depth.js', 'region-depth.js',
     'wmo/stations.json',
     'wmo/parquet.js',
     'wmo/LICENSE',
@@ -165,7 +165,7 @@ def feature_files(root):
 
 
 _here = os.path.dirname(os.path.abspath(__file__))
-APP_FILES += sorted('depth/' + f for f in os.listdir(os.path.join(_here, 'depth')) if f.startswith('plan-')) if os.path.isdir(os.path.join(_here, 'depth')) else []
+APP_FILES += sorted('depth/' + f for f in os.listdir(os.path.join(_here, 'depth')) if f.endswith('.json')) if os.path.isdir(os.path.join(_here, 'depth')) else []
 APP_FILES += feature_files(_here if os.path.exists(os.path.join(_here, 'index.html')) else os.path.dirname(_here))
 IEM_GAP = float(os.environ.get('IEM_GAP') or 1.6)   # seconds between the end of one IEM download request and the start of the next
 IEM_TIMEOUT = float(os.environ.get('IEM_TIMEOUT') or 600)   # seconds of silence before an IEM download is tried again
