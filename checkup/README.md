@@ -34,6 +34,14 @@ A sudden fault is a difference 5°F or more from the same weeks of the last five
 - From May 2025 lows are about 2.6°F cooler than before the move. The extra drop is in all weather, and the reports carried the maintenance flag on May 4 to 8, 2025. A sensor fault or change is likely and not proven. The caution does not mention it.
 - Readings are left alone. For another flagged station, read its HOMR remarks first.
 
+## Station moves, added 2027-01-01
+
+The page lists each station's known moves and marks those inside the chart. They are typed by hand in `notes.js` (`MOVES`, `STAYED`, `UNKNOWN`) from the remarks in NOAA's station history, `https://www.ncei.noaa.gov/access/homr/services/station/search?qid=ICAO:KMHT&date=all`. Read the remarks and not only the coordinates: Manchester's mapped position never changed, and many stations' coordinates were only made more precise in 2021.
+
+- Moves found: Manchester 2022, Greenville-Spartanburg 2019 (1.5 miles), Worcester 2008 (40 feet), Lebanon 1998 (1,500 feet, when the ASOS began), Boston 1987 (0.3 miles). Moves from a city office to the airport are in `tools/station-changes.py`.
+- Pease, Sanford and Plymouth are not ASOS and have no remarks. The FAA's 28-day airport data has an AWOS file with each station's type, start date and surveyed position. Comparing old issues could show a move; this has not been tried.
+- NOAA can add a move months late. Look again each January, and when a station is newly flagged.
+
 ## Next
 
 - After the merge, check that `data/nightly.json` lists `checkup` as ok and that the page loads.

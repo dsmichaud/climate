@@ -103,7 +103,7 @@ Built 2026-12-28. The hourly grid and quality rules are in `quality.js` only, us
 
 ## Station check-up
 
-Built 2026-12-28, roadmap item 2. `checkup/` compares each archived station's highs and lows with up to eight airports every night and reports a lasting drift or a sudden fault. The user chose to flag drift and leave readings alone. It has a page (`checkup/`), a nightly step and a short caution on station day, month and year pages and on Unusual right now. `checkup/notes.js` lets any page show the same caution. Portsmouth is flagged since June 2024, and so are Manchester, Phoenix, Portland, Concord and Denver. Rules, evidence and next action are in [checkup/README.md](checkup/README.md). Since 2027-01-01 Manchester's caution also names the station's move of August 4, 2022, its cause; readings are unchanged (evidence in checkup/README.md).
+Built 2026-12-28, roadmap item 2. `checkup/` compares each archived station's highs and lows with up to eight airports every night and reports a lasting drift or a sudden fault. The user chose to flag drift and leave readings alone. It has a page (`checkup/`), a nightly step and a short caution on station day, month and year pages and on Unusual right now. `checkup/notes.js` lets any page show the same caution. Portsmouth is flagged since June 2024, and so are Manchester, Phoenix, Portland, Concord and Denver. Rules, evidence and next action are in [checkup/README.md](checkup/README.md). Since 2027-01-01 Manchester's caution also names the station's move of August 4, 2022, its cause; readings are unchanged (evidence in checkup/README.md). The page also lists every station's known moves (`MOVES` in `checkup/notes.js`, typed by hand from NOAA's station history).
 
 ## Entry check for new stations
 
