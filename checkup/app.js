@@ -28,7 +28,7 @@
  function words(s){
   const f=flagged(id),note={hi:s.hi.flag,lo:s.lo.flag,recent:{hi:s.hi.recent,lo:s.lo.recent}},say=[];
   if(f.length){
-   say.push(N.text(note,{metric}));
+   say.push(N.text(note,{metric,id}));
    const d=['hi','lo'].filter(k=>s[k].flag).map(k=>[k,s[k].flag]);
    if(d.length)say.push(`${N.list(d.map(([k,x],i)=>`${x.agree===x.of?`All ${x.of}`:`${x.agree} of ${x.of}`} airports ${i?'show it in the':'show the change in'} ${k==='hi'?'highs':'lows'}`)).replace(/ and All/,' and all')}.`);
    say.push('The readings are left as reported.');
