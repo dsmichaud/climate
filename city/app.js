@@ -89,6 +89,18 @@
   $('basis').textContent='NOAA’s official normals, 1991–2020.'+(on[3]?'':' It has none for snowfall here.');
  }
 
+ // Depth of snow on the ground. A city where it never reached an inch has no section.
+ function ground(){
+  const G=C.ground,top=G?.best[12];if(!(top?.[0]>=1)){$('ground').hidden=true;return}
+  const inch=v=>metric?`${Math.round(v*2.54)} cm`:`${v} in`,d=v=>metric?(v*2.54).toFixed(v*2.54<10?1:0):v.toFixed(1),name=C.name.split(',')[0],wy=y=>`${y-1}–${String(y).slice(2)}`;
+  const record=`The deepest on record was <b>${say('snow',top[0]).replace('.0','')}</b> on ${full(top[1])}.`;
+  if(!G.months){$('deep').innerHTML=record;$('depths').hidden=true;$('winters').textContent=`Averages need ten winters measured through. ${name} has ${G.winters||'none'} since ${G.since}.`;return}
+  const days=v=>v>=1?Math.round(v):v>0?'under 1':0,months=[9,10,11,0,1,2,3,4].filter(m=>G.months[m]>=.05||G.best[m]?.[0]>=1);
+  $('deep').innerHTML=`A winter has <b>${days(G.over[0])} ${days(G.over[0])===1?'day':'days'}</b> with ${inch(1)} or more on the ground, ${days(G.over[1])} with ${inch(6)} and ${days(G.over[2])} with ${inch(12)}. ${record}`;
+  $('depths').innerHTML=`<thead><tr><th></th><th scope="col">Average depth,${unit.snow}</th><th scope="col">Deepest,${unit.snow}</th><th scope="col">When</th></tr></thead><tbody>${months.map(m=>{const b=G.best[m];return `<tr><th scope="row">${innerWidth<420?MONTHS[m].slice(0,3):MONTHS[m]}</th><td>${d(G.months[m])}</td><td>${b?num.snow(b[0]).replace(/\.0$/,''):'–'}</td><td>${b?full(b[1]):'–'}</td></tr>`}).join('')}</tbody>`;
+  $('winters').textContent=`Averages of ${G.winters} winters, ${wy(G.from)} to ${wy(G.to)}.${G.through<C.through-400?` Depth has not been measured here since ${full(G.through)}.`:''}`;
+ }
+
  function best(){
   const m=+$('when').value,whole=m===12,noun=whole?'year':'month',rows=[];
   const add=(label,k,b,when,mark)=>{
@@ -102,12 +114,12 @@
   $('best').innerHTML=`<thead><tr><th></th><th scope="col">Record</th><th scope="col">When</th></tr></thead><tbody>${rows.join('')}</tbody>`;
  }
 
- $('wait').hidden=true;for(const id of ['ranks','year','normals','records','how'])$(id).hidden=false;
+ $('wait').hidden=true;for(const id of ['ranks','year','normals','ground','records','how'])$(id).hidden=false;
  $('m').innerHTML=MONTHS.map((x,i)=>`<option value="${i}">${innerWidth<420?x.slice(0,3):x}</option>`).join('');
  $('when').innerHTML='<option value="12">All year</option>'+MONTHS.map((x,i)=>`<option value="${i}">${x}</option>`).join('');$('when').onchange=best;
  // A date picked by name is shown within the chart when it can be.
  const named=()=>{const m=+$('m').value,d=Math.min(+$('d').value,LONG[m]),[y]=parts(C.through);const t=[y,y-1].map(y=>date(y,m,d)).find(t=>t<=C.through&&t>=R.from&&parts(t)[1]===m);choose(t??date(2000,m,d))};
  $('m').onchange=$('d').onchange=named;
- words();chart();choose(C.through);normals();best();standing(await ranks);
+ words();chart();choose(C.through);normals();ground();best();standing(await ranks);
  let wide=$('chart').clientWidth;new ResizeObserver(()=>{const w=$('chart').clientWidth;if(w!==wide){wide=w;chart()}}).observe($('chart'));
 })();

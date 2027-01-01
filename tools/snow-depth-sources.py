@@ -21,6 +21,7 @@ PART, OPEN, ANOTHER, UNPROVEN, MOST = 12, 40, 45, 6, 5
 FULL, SOME = .85, .6           # share of the cold season's days with a depth
 OFF = math.log(3)              # a winter this far from what the neighbors imply is left out, by more than 2 in
 YEAR0 = 1931
+KEEP = 35                      # winters in depth/winters.json
 
 
 def get(url):
@@ -77,7 +78,8 @@ class Places:
 
 
 def table(store, keep, places):
-    """Winters of each observer: {id: {year: (share of cold days, mean depth, deepest)}}, and the last day with a depth."""
+    """Winters of each observer: {id: {year: (share of cold days, mean depth, deepest, days with 1 in, mean from December to
+    February or June to August)}}, and the last day with a depth."""
     ids = pa.array(keep); I, D, V = [], [], []
     for f in sorted(glob.glob(str(store / 'years' / '*.parquet'))):
         t = pq.read_table(f, columns=['ID', 'DATE', 'DATA_VALUE', 'Q_FLAG'])
@@ -112,9 +114,11 @@ def table(store, keep, places):
         ok = ~np.isnan(a); w = {}; b = y - y[0]; n = b[-1] + 1
         had = np.bincount(b, ok & cold, n); tot = np.bincount(b, np.where(ok & cold, a, 0), n)
         top = np.full(n, 0.); np.maximum.at(top, b[ok], a[ok])
+        deep = ok & (np.nan_to_num(a) >= 1); on, off = np.bincount(b, deep & cold, n), np.bincount(b, deep & ~cold, n)
+        heart = ok & ((m >= 5) & (m <= 7) if south else (m == 11) | (m <= 1)); hn = np.bincount(b, heart, n); hs = np.bincount(b, np.where(heart, a, 0), n)
         for j in range(n):
-            if had[j] > 20:
-                w[int(y[0]) + j] = (had[j] / 181, tot[j] / had[j], top[j])
+            if had[j] > 20:                              # the days with an inch allow for missing days
+                w[int(y[0]) + j] = (had[j] / 181, tot[j] / had[j], top[j], on[j] / had[j] * 181 + off[j], hs[j] / hn[j] if hn[j] >= 75 else math.nan)
         out[s] = w; last[s] = hi
     return out, last
 
@@ -215,7 +219,7 @@ def main(store, airports):
         if y == cur:
             return 0 if today - last[s] <= (14 if s[:2] in ('US', 'CA') else 60) and not any(cur - k in bad for k in (1, 2, 3)) else None
         return None if x is None or y in bad or x[0] < SOME else 0 if x[0] >= FULL else PART
-    plans, tally = collections.defaultdict(dict), collections.Counter()
+    plans, tally, winters = collections.defaultdict(dict), collections.Counter(), {}
     for i, la, lo, h, own in S:
         cur = now[la < 0]; years = list(range(YEAR0, cur + 1)); own = [o for o in own if o in W]
         mine, left = {}, set()
@@ -274,12 +278,23 @@ def main(store, airports):
         tally[group, kind] += 1
         if kind == 'never an inch':
             entry.pop('s', None)
+        mine_ids = [o for o in own if o in mine.values()]
+        if mine_ids and group in ('US', 'CA'):
+            entry['o'] = mine_ids
         if entry:
             plans[i[:2]][i] = entry
+        if group in ('US', 'CA'):                        # NOAA and Canada allow copies; other countries may not
+            who = {**{y: s for s, ys in used.items() for y in ys}, **mine}; row = [[], []]
+            for y in range(cur - KEEP, cur):
+                x = W[who[y]].get(y) if who.get(y, '')[:2] in ('US', 'CA') and usable(who[y], y, cur, y in mine) == 0 else None
+                row[0].append(None if x is None else round(x[3])); row[1].append(None if x is None or math.isnan(x[4]) else round(x[4] * 10))
+            if sum(v is not None for v in row[0]) >= 3:
+                winters[i] = row
     for f in (ROOT / 'depth').glob('plan-*.json'):
         f.unlink()
     for k, v in plans.items():
         (ROOT / 'depth' / f'plan-{k}.json').write_text(json.dumps(v, separators=(',', ':'), ensure_ascii=False))
+    (ROOT / 'depth' / 'winters.json').write_text(json.dumps({'first': now[False] - KEEP, 'stations': winters}, separators=(',', ':')))
     for g in ('US', 'CA', 'other', 'WMO'):
         print(g, {k: n for (a, k), n in sorted(tally.items()) if a == g})
     json.dump({k: [sorted(v[0]), len(v[1])] for k, v in checked.items() if v[0]}, open(store / 'refused.json', 'w'))
@@ -287,5 +302,5 @@ def main(store, airports):
 
 
 if __name__ == '__main__':
-    US = {a['id'] for a in json.load(open(sys.argv[2]))}
+    US = {a['id'] for a in json.load(open(sys.argv[2])) if not (a['id'][0] == 'C' and len(a['id']) == 4)}
     main(*sys.argv[1:])

@@ -3,7 +3,8 @@
 // and the normals from normals.json.gz (tools/city-normals.py). See NOTES.md.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),z=require('node:zlib');
-const {fields,finished}=require('../country/nightly.cjs'),H=require('../history-ranks.js'),D=require('../digest.js');
+const {reading}=require('../nightly/records.cjs');
+const {fields,finished}=require('../country/nightly.cjs'),H=require('../history-ranks.js'),D=require('../digest.js'),S=require('../snow-depth.js');
 const {date,parts}=H,finite=Number.isFinite,KEYS=['hi','lo','p','snow'];
 // Place of a date in a year that has a February 29.
 const slot=(m,d)=>date(2000,m,d)-date(2000,0,1);
@@ -71,6 +72,45 @@ function city(f,end){
     dates:dates(f,end),days:extremes(f,end),spans:spans(f,end),recent:{from,...Object.fromEntries(KEYS.filter(k=>f[k]).map(k=>[k,recent(k)]))}};
 }
 /**
+ * Snow on the ground, from the city's own series. Depths come from the same days' rows as the rest. A winter that shows
+ * bare ground after most of its big snowfalls is a gauge that sends zeros, and is left out. Averages use the latest 30
+ * winters measured nearly through, and need ten. Records use every day left.
+ * Snow cannot lie deeper than all that fell since summer. A depth over that (and 15% and 6 in more, for snow the gauge
+ * missed) is an error, such as 195 in at Spencer, Iowa. Where too little snowfall is on file to tell, a depth may not
+ * beat the deepest one that could be checked.
+ */
+const AVERAGED=30,LEAST=10,COVERS=[1,6,12];
+function ground(rows,end){
+  if(!rows.length)return null;
+  const base=Date.parse(rows[0][0])/864e5,n=Math.min(rows.length,end-base+1),read=(k,max)=>Array.from({length:n},(_,i)=>{const v=reading(rows[i][k]);return finite(v)&&v>=0&&v<=max?v:NaN});
+  const snow=read(4,59.9),v=read(5,400),winter=i=>{const [y,m]=parts(base+i);return y+(m>5?1:0)},storms=new Map();
+  S.clean(v,snow);
+  snow.forEach((s,i)=>{                                                                    // 4 in fell, and how deep it lay then or the day after
+    if(!(s>=4))return;
+    const d=[v[i],v[i+1]].filter(finite);if(!d.length)return;
+    const c=storms.get(winter(i))||[0,0];c[0]++;if(Math.max(...d)<1)c[1]++;storms.set(winter(i),c);
+  });
+  let fell=0,gone=0,top=0;const unsure=[];
+  for(let i=0;i<n;i++){
+    const [,m,d]=parts(base+i),s=rows[i][4];
+    if(!i||(m===6&&d===1)){fell=0;gone=i?0:99}
+    if(/^\d/.test(s))fell+=parseFloat(s);else if(s!=='T'&&(m>=9||m<=4))gone++;                // an A after the number is a total of several days
+    if(!(v[i]>0))continue;
+    if(v[i]<=fell*1.15+6)top=Math.max(top,v[i]);else if(gone>10)unsure.push(i);else v[i]=NaN;
+  }
+  for(const i of unsure)if(v[i]>top)v[i]=NaN;
+  const lost=new Set([...storms].filter(([,[all,bare]])=>bare>=2&&bare>all/2).map(([y])=>y));
+  v.forEach((_,i)=>{if(lost.has(winter(i)))v[i]=NaN});
+  if(!v.some(finite))return null;
+  const best=Array.from({length:13},()=>new Best(1)),whole=S.winters(v,base).filter(w=>w.whole&&w.end<=winter(n-1)-(parts(end)[1]>5?1:0)).slice(-AVERAGED);
+  v.forEach((x,i)=>{if(x>0){const t=base+i,m=parts(t)[1];best[m].add(x,t);best[12].add(x,t)}});
+  const out={since:parts(base+v.findIndex(finite))[0],through:base+v.findLastIndex(finite),best:best.map(b=>b.out())};
+  if(whole.length<LEAST)return {...out,winters:whole.length};
+  const used=new Set(whole.map(w=>w.end)),sum=Array(12).fill(0),had=Array(12).fill(0),over=COVERS.map(()=>0);
+  v.forEach((x,i)=>{if(!finite(x)||!used.has(winter(i)))return;const m=parts(base+i)[1];sum[m]+=x;had[m]++;COVERS.forEach((c,j)=>{if(x>=c)over[j]++})});
+  return {...out,winters:whole.length,from:whole[0].end,to:whole.at(-1).end,months:sum.map((s,m)=>had[m]?Math.round(s/had[m]*10)/10:null),over:over.map(x=>Math.round(x/whole.length*10)/10)};
+}
+/**
  * Records that the nearest cities do not support. A day's record counts as doubtful when it beats the next one by at
  * least GAP, stands at least APART from its normal beyond every one of the nearest cities, and three or more had readings.
  * The cities may have read their thermometers a day earlier or later, so their nearest value of three days is used.
@@ -106,7 +146,7 @@ async function build({records,out,now=Date.now(),map=JSON.parse(fs.readFileSync(
     if(!f?.hi||!f.lo)continue;
     // A series that has stopped keeps its page, up to its last full day.
     const read=(k,t)=>f[k].data[t-f[k].base],end=D.lastDay(read,Math.min(last,f.hi.base+f.hi.data.length-1));
-    books[sid]={hi:small(f.hi),lo:small(f.lo),normals:normals.cities[sid]||null,page:{version:1,sid,name:name+', '+state,normals:normals.cities[sid]||null,...city(f,end)}};
+    books[sid]={hi:small(f.hi),lo:small(f.lo),normals:normals.cities[sid]||null,page:{version:1,sid,name:name+', '+state,normals:normals.cities[sid]||null,...city(f,end),ground:ground(s.rows,end)}};
   }
   const n=Object.keys(books).length;
   // A bad night at the source must not take pages away.
@@ -116,4 +156,4 @@ async function build({records,out,now=Date.now(),map=JSON.parse(fs.readFileSync(
   console.log(`City pages: ${n} of ${map.cities.length}, with ${Object.values(doubt).flat().length} doubtful records`);
 }
 module.exports=build;
-Object.assign(module.exports,{city,slot,Best,doubts});
+Object.assign(module.exports,{city,slot,Best,doubts,ground});
