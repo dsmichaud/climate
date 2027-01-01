@@ -55,19 +55,20 @@
     return lines.slice(1).flatMap(line=>{
       const f=csvLine(line),type=(f[ix.REPORT_TYPE]||'').trim(),at=Date.parse(f[ix.DATE]+'Z');
       if(!Number.isFinite(at)||/^SO[DM]/.test(type))return [];
-      const w=part(f,'WND'),vis=part(f,'VIS'),rain=part(f,'AA1'),cloud=part(f,'GF1'),ww=part(f,'MW1'),gust=part(f,'OC1'),level=part(f,'MA1');
+      const w=part(f,'WND'),vis=part(f,'VIS'),rain=part(f,'AA1'),cloud=part(f,'GF1'),ww=part(f,'MW1'),gust=part(f,'OC1'),level=part(f,'MA1'),deep=part(f,'AJ1');
       const speed=w[3]&&w[3]!=='9999'&&good(w[4])?+w[3]/10:null;
       return [{at,first:type==='FM-12'?0:1,temp:F(tenth(f,'TMP',9999)),dew:F(tenth(f,'DEW',9999)),slp:tenth(f,'SLP',99999)??NaN,alt:altimeter(level[2]&&level[2]!=='99999'&&good(level[3])?+level[2]/10:null,elevM),
         dir:speed&&w[0]&&w[0]!=='999'&&good(w[1])?+w[0]:NaN,kt:kt(speed),gust:gust[0]&&gust[0]!=='9999'&&good(gust[1])?kt(+gust[0]/10):NaN,
         vis:vis[0]&&vis[0]!=='999999'&&good(vis[1])?+vis[0]/1609.344:NaN,
         rain:+rain[0]===1&&rain[1]&&rain[1]!=='9999'&&good(rain[3])?+rain[1]/254:NaN,
         sky:cloud[0]&&cloud[0]!=='99'&&good(cloud[2])?okta(+cloud[0]):'',wx:ww[0]&&good(ww[1])?weather(+ww[0]):'',
+        depth:deep[0]&&deep[0]!=='9999'&&good(deep[2])?+deep[0]/2.54:NaN,
         raw:(f[ix.REM]||'').replace(/^SYN\d{3}/,'').trim()}];
     });
   }
   const COLUMNS=['DATE','temperature','temperature_Quality_Code','temperature_Report_Type','dew_point_temperature','dew_point_temperature_Quality_Code',
     'station_level_pressure','station_level_pressure_Quality_Code','sea_level_pressure','sea_level_pressure_Quality_Code','wind_direction','wind_direction_Quality_Code','wind_speed','wind_speed_Quality_Code','wind_gust','wind_gust_Quality_Code',
-    'visibility','visibility_Quality_Code','precipitation','precipitation_Quality_Code','pres_wx_MW1','sky_condition','REM'];
+    'visibility','visibility_Quality_Code','snow_depth','snow_depth_Quality_Code','snow_depth_Source_Code','precipitation','precipitation_Quality_Code','pres_wx_MW1','sky_condition','REM'];
   function decodeGhcnh(rows,elevM){
     return rows.flatMap(r=>{
       const at=r.DATE instanceof Date?+r.DATE:Date.parse(String(r.DATE).slice(0,19)+'Z');
@@ -76,10 +77,19 @@
       const dir=v('wind_direction'),speed=v('wind_speed'),ww=/:(\d\d)$/.exec(r.pres_wx_MW1||'')?.[1],n=/^0?(\d)(?:;|$)/.exec(r.sky_condition||'')?.[1];
       return [{at,first:/FM-?12/.test(r.temperature_Report_Type||'')?0:1,temp:F(v('temperature')),dew:F(v('dew_point_temperature')),slp:v('sea_level_pressure')??NaN,alt:altimeter(v('station_level_pressure'),elevM),
         dir:speed&&dir!=null&&dir<=360?dir:NaN,kt:kt(speed),gust:kt(v('wind_gust')),vis:v('visibility')==null?NaN:v('visibility')/1.609344,
-        rain:v('precipitation')==null?NaN:v('precipitation')/25.4,sky:n==null?'':okta(+n),wx:ww==null?'':weather(+ww),raw:String(r.REM||'').replace(/^SYN\d{3}/,'').trim()}];
+        rain:v('precipitation')==null?NaN:v('precipitation')/25.4,sky:n==null?'':okta(+n),
+        // Source 395 writes 0 on every report of the year, snow or not (Koszalin 2010 against 11 cm in the ISD).
+        depth:v('snow_depth')==null||String(r.snow_depth_Source_Code)==='395'?NaN:v('snow_depth')/25.4,wx:ww==null?'':weather(+ww),raw:String(r.REM||'').replace(/^SYN\d{3}/,'').trim()}];
     });
   }
-  const decodeFeed=obs=>(obs||[]).map(([sec,t,td,p,w])=>({at:sec*1000,first:0,temp:t??NaN,dew:td??NaN,slp:p??NaN,alt:NaN,dir:NaN,kt:w==null?NaN:w/KT,gust:NaN,vis:NaN,rain:NaN,sky:'',wx:'',raw:''}));
+  const decodeFeed=obs=>(obs||[]).map(([sec,t,td,p,w,cm])=>({at:sec*1000,first:0,temp:t??NaN,dew:td??NaN,slp:p??NaN,alt:NaN,dir:NaN,kt:w==null?NaN:w/KT,gust:NaN,vis:NaN,rain:NaN,depth:Number.isFinite(cm)?cm/2.54:NaN,sky:'',wx:'',raw:''}));
+  /** Snow on the ground by local day, in inches: {'2023-01-21': 24.4}. The middle one of a day's reports, because single
+      reports go wrong (Paganella in the Alps sends 321 in all day, and Sapporo sent 4, 26, 0 and 25 in on 2023-01-21). Days without a depth are left out, never zero. */
+  function depths(rows,tz,offsetMs){
+    const local=localTime(tz,offsetMs),days={};
+    for(const r of rows)if(r.depth>=0&&r.depth<200)(days[local(r.at).slice(0,10)]??=[]).push(r.depth);
+    return Object.fromEntries(Object.entries(days).map(([d,a])=>[d,Math.round(a.sort((x,y)=>x-y)[a.length>>1]*10)/10]));
+  }
 
   /* ---------- the IEM layout ---------- */
   const HEAD='station,valid,tmpf,dwpf,drct,sknt,gust,skyc1,skyc2,skyc3,skyc4,skyl1,skyl2,skyl3,skyl4,p01i,wxcodes,mslp,vsby,alti';
@@ -101,7 +111,7 @@
   /* ---------- requests ---------- */
   const day=t=>new Date(t).toISOString().slice(0,10);
   async function isd(st,from,to,{getText,signal,raw}={}){
-    const url=ISD+'TMP,DEW,SLP,WND,VIS,AA1,MW1,GF1,OC1,MA1'+(raw?',REM':'')+'&stations='+st.id+'099999&startDate='+day(from)+'&endDate='+day(to);
+    const url=ISD+'TMP,DEW,SLP,WND,VIS,AA1,MW1,GF1,OC1,MA1,AJ1'+(raw?',REM':'')+'&stations='+st.id+'099999&startDate='+day(from)+'&endDate='+day(to);
     return decodeIsd(await getText(url,{signal,timeout:150000,retries:2}),st.elevM);
   }
   const files=new Map();
@@ -192,6 +202,6 @@
     for(let d=g.nDays-1;d>=first-1;d--)if(has(d)){if(next>=0&&next-d>30)return {from:d+1,to:next-1};next=d}
     return null;
   }
-  const api={isCode,ready,use,get,all,loaded,weather,decodeIsd,decodeGhcnh,decodeFeed,toCsv,altimeter,reports,live,gap,enough,savedMonths};
+  const api={isCode,ready,use,get,all,loaded,weather,decodeIsd,decodeGhcnh,decodeFeed,depths,toCsv,altimeter,reports,live,gap,enough,savedMonths};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.WmoHistory=api;
 })(globalThis);

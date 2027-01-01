@@ -114,13 +114,23 @@ Added 2026-12-29 at the user's request, the first station to join through the en
 - **For the next station:** `stations.txt`; `climate-check.js`; `RECORD-PERIODS.md`; `tools/station-changes.py`, then run it; `tools/city-names.py`; `tools/checkup-neighbors.cjs`; and the New England lists in `index.html` (`REPLAY_SITES`), `stories/app.js`, `coast/app.js`, `events/search.js` and `events/analogs.js`. Raise the `?v=` numbers and the version in `sw.js`.
 - Next action: after the merge, check that the build lists KORH and that its pages open on the live site.
 
+## Snow on the ground at every station
+
+Built 2026-12-31 at the user's request: snow depth as a full variable on every station page, worldwide where anyone measures it. Rules, sources and results: [depth/README.md](depth/README.md).
+
+- `snow-depth.js` loads and checks depths. `depth/plan-*.json` names the observer for each winter at 4,858 stations, chosen by `tools/snow-depth-sources.py`. The page reads the depths from NOAA, so nothing international is stored in the repository.
+- Shown as a day value, the deepest of a month or year, a climate section with a chart, daily and monthly records, a top ten (one day per winter) and event search. Hidden where it has never reached 1 in.
+- Automated airports sent false zeros from 2012 to 2020. Those winters are now refused (about 25 stations).
+- July to June charts marked today and the snowy period by calendar position. `seasonize` now moves them, on the snowfall charts too.
+- **Open:** city pages and regional tools do not use depth yet. Today's depth in a METAR (`4/` group) is not read. Run the tool again each summer.
+
 ## Snowfall for every airport
 
 Built 2026-12-31 at the user's request: observers for every U.S. airport's missing snowfall, chosen and checked by rule, with no choices left to the user. Rules, evidence and results: [snow/README.md](snow/README.md), "How observers are chosen".
 
 - `snow.yml` makes the files each day and stores them under `snow/` in the bucket (about 45 MB). `worker/` serves them, so a change there must be deployed before the pages can read them. If they cannot be read, station pages show the airport's own snowfall only.
 - Station pages now use the observers' days everywhere snowfall appears, also at the six airports picked by hand. Before, records and climate pages left them out.
-- **Open:** airports without a good observer in recent winters; the user was asked what to do. Canada is not included, though the store has its observers. Snow depth can use `pick.cjs` with a store made with `SNWD`; the thresholds in inches of snowfall need a look first.
+- **Open:** airports without a good observer in recent winters; the user was asked what to do. Canada is not included, though the store has its observers.
 
 ## Snow for Portsmouth and five more airports
 
