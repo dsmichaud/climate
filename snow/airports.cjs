@@ -1,4 +1,4 @@
-// The list of U.S. airports for build.cjs: every station on the site's own list, with NOAA's IDs for its daily record.
+// The list of U.S. and Canadian airports for build.cjs: every station on the site's own list, with NOAA's IDs for its daily record.
 //     node snow/airports.cjs AIRPORTS.json
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
@@ -19,6 +19,10 @@ function match(air,metas){
     if(a&&m.ll&&miles(a,m.ll)<=FAR)for(const t of m.sids)if(t.endsWith(' 6')&&!a.own.includes(t.split(' ')[0]))a.own.push(t.split(' ')[0]);
   }
 }
+/** Canadian airports, with the daily records canada/stations.py found for each. */
+function canadian(stations){
+  return Object.entries(stations).map(([id,a])=>({id,name:a.name,state:a.prov,lat:a.lat,lon:a.lon,elev:Math.round(a.elev*3.28084),y0:a.y0,own:a.own.map(o=>'CAN0'+o[0])}));
+}
 async function main(out){
   const air=listed(fs.readFileSync(path.join(root,'index.html'),'utf8')),ids=[...air.keys()],metas=[];
   const groups=[];for(let i=0;i<ids.length;i+=100)groups.push(ids.slice(i,i+100));
@@ -35,7 +39,8 @@ async function main(out){
   for(const [id,s] of Object.entries(JSON.parse(fs.readFileSync(path.join(root,'airports','index.json'))).stations)){const a=air.get(id),n=s.meta.ghcn;if(a&&n&&!a.own.includes(n))a.own.push(n)}
   const list=[...air.values()],own=list.filter(a=>a.own.length).length;
   if(own<1000)throw Error('Only '+own+' airports matched a NOAA record');
-  fs.writeFileSync(out,JSON.stringify(list));console.log(list.length,'airports,',own,'with a NOAA record of their own');
+  const north=canadian(JSON.parse(fs.readFileSync(path.join(root,'canada','stations.json'))));
+  fs.writeFileSync(out,JSON.stringify(list.concat(north)));console.log(list.length,'U.S. airports,',own,'with a NOAA record of their own;',north.length,'Canadian');
 }
 if(require.main===module)main(process.argv[2]).catch(e=>{console.error(e);process.exit(1)});
-module.exports={listed,match};
+module.exports={listed,match,canadian};

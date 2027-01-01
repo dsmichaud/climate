@@ -1,13 +1,13 @@
 # Snow by winter
 
-Snowfall for every U.S. airport where it snows, from the airport itself and, where it did not measure, from the observers around it. `pick.cjs` chooses the observers (the user asked on 2026-12-31 not to have to). Six airports keep the observers picked by hand: Portsmouth (KPSM), Rochester (KDAW), Sanford (KSFM), Plymouth (K1P1), Beverly (KBVY) and Lebanon (KLEB). The user approved Portsmouth on 2026-12-28 and the other five on 2026-12-29.
+Snowfall for every U.S. and Canadian airport where it snows, from the airport itself and, where it did not measure, from the observers around it. `pick.cjs` chooses the observers (the user asked on 2026-12-31 not to have to). Six airports keep the observers picked by hand: Portsmouth (KPSM), Rochester (KDAW), Sanford (KSFM), Plymouth (K1P1), Beverly (KBVY) and Lebanon (KLEB). The user approved Portsmouth on 2026-12-28 and the other five on 2026-12-29.
 
 ## How observers are chosen
 
 `.github/workflows/snow.yml` runs this each day and stores the results in the bucket under `snow/`; `worker/` hands them out.
 
 1. `fetch.py` reads the daily snowfall of about 80,000 U.S. and Canadian observers since July 1930 from NOAA's GHCN-Daily on Amazon, without values that failed NOAA's checks. `python3 snow/fetch.py STORE SNWD` reads snow depth.
-2. `airports.cjs` lists the airports and finds NOAA's ID for each one's own record.
+2. `airports.cjs` lists the U.S. and Canadian airports and finds NOAA's ID for each one's own record.
 3. `build.cjs` runs `pick.cjs` for each airport and writes `ID.json.gz`, `index.json` and `report.json`.
 
 **Checking a winter against its neighbors** (`Store.check`). Up to 20 observers within 40 miles and 1,500 ft of height who share at least five winters. Each observer gets a usual level and each winter a regional one, fitted by medians, so places that always get more or less snow are not faulted for it. A winter is refused when
@@ -28,6 +28,8 @@ With fewer than two neighbors a winter cannot be checked. It is used only if not
 **Against the six picked by hand** (2026-12-31): the median winter is the same at all six. It found Greenland for Portsmouth, refused Durham's 2014-15 and most of the 1990s, and Hanover's 2004-05, as the hand check had. It differs most at Plymouth in the 1950s (West Rumney, which the hand check distrusted) and at Rochester in 2014-19 (Durham in place of Sanford).
 
 **Results** (2026-12-31, 2,938 airports): 1,817 filled, 109 complete on their own, 794 where the average winter is under an inch, 165 with nobody in most of the last ten winters, 53 with nobody at all. Of the last two groups 123 are in Alaska and most of the rest are passes, ranges and remote valleys in the West. `report.json` lists them.
+
+**Canada** (added 2027-01-01, 626 airports, same rules). The airports' own numbers come from `canada/stations.json`, old and new joined. 221 filled, 53 complete on their own, 27 where the average winter is under an inch, 295 with nobody in most of the last ten winters, 30 with nobody at all. Most staffed airports stopped measuring snowfall between 2000 and 2015, and observers are sparse. Among the gaps are North Bay, Whitehorse, Iqaluit, Timmins, Fort McMurray, Medicine Hat and Sept-Îles. As the user decided for the U.S., those winters stay blank.
 
 ## Files
 

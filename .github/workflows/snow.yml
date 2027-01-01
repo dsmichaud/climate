@@ -1,5 +1,5 @@
 name: Choose snowfall observers
-# Reads every U.S. observer's snowfall from NOAA, chooses the ones who fill each airport's gaps (snow/pick.cjs), and
+# Reads every U.S. and Canadian observer's snowfall from NOAA, chooses the ones who fill each airport's gaps (snow/pick.cjs), and
 # keeps the results in the storage bucket under snow/. The station pages and Snow by winter read them through worker/.
 on:
   schedule:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['snow/*.cjs', 'snow/snow.js', 'snow/fetch.py', '.github/workflows/snow.yml']
+    paths: ['snow/*.cjs', 'canada/stations.json', 'snow/snow.js', 'snow/fetch.py', '.github/workflows/snow.yml']
 permissions:
   contents: read
 concurrency:

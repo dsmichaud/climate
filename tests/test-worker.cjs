@@ -10,8 +10,9 @@ const assert = require('assert'), path = require('path');
   assert.equal(r.headers.get('content-encoding'), null);   // the page unzips it
   assert.equal((await go('/stations/KBGR/history.bin.gz', { headers: { 'If-None-Match': '"a"' } })).status, 304);
   assert.equal((await go('/stations/KBGR/daily.csv.gz', { method: 'HEAD' })).status, 200);
+  for (const p of ['/canada/index.json', '/canada/CYYZ.json.gz?v=1', '/snow/index.json']) assert.equal((await go(p)).status, 200, p);
   const n = asked.length;
-  for (const p of ['/', '/stations/KBGR/status.json', '/probe.bin', '/stations/../probe.bin', '/stations/KBGR/', '/stations/kbgr/daily.csv.gz']) assert.equal((await go(p)).status, 404, p);
+  for (const p of ['/', '/stations/KBGR/status.json', '/probe.bin', '/stations/../probe.bin', '/stations/KBGR/', '/stations/kbgr/daily.csv.gz', '/canada/report.json', '/canada/state/state.tar', '/canada/gauges/6158355.npz']) assert.equal((await go(p)).status, 404, p);
   assert.equal((await go('/stations/KBGR/daily.csv.gz', { method: 'PUT', body: 'x' })).status, 405);
   assert.equal(asked.length, n);
   BUCKET.get = async () => null; assert.equal((await go('/stations/KZZZ/daily.csv.gz')).status, 404);

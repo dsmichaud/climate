@@ -1,0 +1,58 @@
+name: Read Canadian rain and snow
+# Reads Environment Canada's hourly precipitation and daily records for the Canadian airports (canada/build.py) and keeps
+# the results in the storage bucket under canada/. The station pages read them through worker/. The gauges' own hours stay
+# in canada/state/, which worker/ does not hand out, so only the first run is long.
+on:
+  schedule:
+    - cron: '20 13 * * *'   # daily, after Environment Canada has added the day before (about 12:40 UTC)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['canada/**', '.github/workflows/canada.yml']
+permissions:
+  contents: read
+concurrency:
+  group: canada
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
+      BUCKET: station-climate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet numpy
+      - name: Read
+        run: |
+          mkdir -p "$RUNNER_TEMP/state"
+          aws s3 cp "s3://$BUCKET/canada/state/state.tar" "$RUNNER_TEMP/state.tar" --endpoint-url "$ENDPOINT" --only-show-errors && tar -xf "$RUNNER_TEMP/state.tar" -C "$RUNNER_TEMP/state" || echo 'Nothing kept yet: reading every year'
+          python3 canada/build.py "$RUNNER_TEMP/state" "$RUNNER_TEMP/out"
+      - name: Keep the gauges' hours
+        if: always()
+        run: |
+          ls "$RUNNER_TEMP/state/gauges" | wc -l
+          tar -cf "$RUNNER_TEMP/new.tar" -C "$RUNNER_TEMP/state" .
+          aws s3 cp "$RUNNER_TEMP/new.tar" "s3://$BUCKET/canada/state/state.tar" --endpoint-url "$ENDPOINT" --only-show-errors
+      - name: Store
+        run: |
+          cd "$RUNNER_TEMP/out"
+          n=$(ls *.json.gz | wc -l); [ "$n" -gt 500 ] || { echo "::error::Only $n airports, so nothing was replaced"; exit 1; }
+          du -sh .
+          aws s3 cp . "s3://$BUCKET/canada/" --recursive --exclude index.json --endpoint-url "$ENDPOINT" --only-show-errors
+          aws s3 cp index.json "s3://$BUCKET/canada/index.json" --endpoint-url "$ENDPOINT" --only-show-errors      # last, so it never names a file that is not there
+      - name: Read them back as a page does
+        run: |
+          base=https://airports.station-climate.workers.dev/canada v=$(jq -r .v "$RUNNER_TEMP/out/index.json")
+          for i in $(seq 12); do code=$(curl -s -m 20 -o a.bin -w '%{http_code}' "$base/CYYZ.json.gz?v=$v" || true); [ "$code" = 200 ] && break; sleep 15; done
+          echo "CYYZ: $code"; [ "$code" = 200 ]; gzip -dc a.bin | jq -c '{station, through, gauges, hours: .hours.n, first: .days.first}'
+          curl -sI "$base/index.json" | tr -d '\r' | grep -i 'access-control\|cache-control\|^HTTP'
+          for p in report.json state/state.tar; do c=$(curl -s -o /dev/null -w '%{http_code}' "$base/$p"); echo "$p: $c"; [ "$c" = 404 ]; done
