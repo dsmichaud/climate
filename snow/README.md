@@ -41,6 +41,7 @@ With fewer than two neighbors a winter cannot be checked. It is used only if not
 - A winter runs July to June and goes to the first observer in the list who measured all of it. Amounts are never mixed or adjusted. The list is nearest first unless a farther observer is clearly better (reasons below).
 - Ranks are within one observer's own winters, and need ten full ones. So do averages. "The most since" looks at all of that observer's winters, also those shown from someone closer.
 - `lead` is the observer whose average describes the place. A line about another observer's month or winter uses that observer's own average or none.
+- Some observers send their reports monthly. When the latest is over two weeks old, the page says "through" that date.
 - This winter so far comes from the first observer who reported in the last ten days and has nothing much missing, so it can change during a winter.
 - A blank is no snow when the observer measured 0.00 that day, or when both official neighbors (`near`) had under 0.1 in. Other blanks are gaps.
 - A winter is ranked when the gaps could hide no more than a tenth of its total (or 1 in), going by the average at the two neighbors, and no more than five days cannot be judged. It is left out when a third or more could be missing.
