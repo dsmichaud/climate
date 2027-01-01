@@ -70,6 +70,13 @@ for total, n in ((30, 1), (5, 0)):
     c = mm.copy()
     assert len(B.low(c, {k: total for k in ref})) == n and (c == B.NONE).all() == bool(n)
 
+# a gauge still short in the last two years of the other record is not used after it
+c = np.full(day('2013-01-01'), 1, 'i2')
+c[:day('2008-01-01')] = B.NONE
+two = {str(np.datetime64('2009-01-01') + np.timedelta64(k, 'D')): 60 for k in range(730)}
+out = B.low(c, two)
+assert [t[3] for t in out] == ['year', 'year', 'since'] and c[day('2008-06-01')] == 1 and (c[day('2009-01-01'):] == B.NONE).all(), out
+
 # splice: the nearest gauge with four hours in five, month by month
 near, far = gauge(), gauge()
 near[day('2010-02-01') - 7:day('2010-03-01') - 7] = B.NONE

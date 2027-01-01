@@ -137,7 +137,7 @@ Built 2026-12-31 at the user's request: observers for every U.S. airport's missi
 
 Built 2027-01-01 at the user's request: hourly precipitation, daily records and snowfall for the Canadian airports, which IEM does not have. Rules and evidence: [canada/README.md](canada/README.md).
 
-- `canada/build.py` reads Environment Canada and NOAA each day (`canada.yml`) and stores one file an airport under `canada/` in the bucket. `canada.js` puts it on the station page. It replaces IEM's false zeros. **The page part follows in its own pull request**, once the first files are stored and checked.
+- `canada/build.py` reads Environment Canada and NOAA each day (`canada.yml`) and stores one file an airport under `canada/` in the bucket. `canada.js` puts it on the station page. It replaces IEM's false zeros.
 - Each month's hours come from the nearest automatic gauge within 25 km that worked. A gauge away from the airport is named on the page and beside today's total. False hours are screened out against the official daily totals.
 - Missing snowfall is filled by `snow/` with the U.S. rules. Airports with no good observer keep those winters blank.
 - The first run reads every gauge's history and takes over an hour. Until it has finished, and whenever the files cannot be read, hourly precipitation is blank and a warning says why.

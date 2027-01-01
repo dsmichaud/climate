@@ -820,7 +820,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <link rel="stylesheet" href="./record-finder.css?v=1">
 <script src="./record-finder.js?v=5"></script>
 <script src="./station-weather.js?v=2"></script>
-<script src="./live-stations.js?v=19"></script>
+<script src="./live-stations.js?v=20"></script>
 <script src="./observation-snapshots.js?v=1"></script>
 <script src="./regional-extremes.js?v=9"></script>
 <script src="./city-names.js?v=2"></script>
@@ -828,6 +828,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./world-weather.js?v=2"></script>
 <script src="./wmo-history.js?v=3"></script>
 <script src="./snow-depth.js?v=1"></script>
+<script src="./canada.js?v=1"></script>
 <script src="./national-extremes.js?v=10"></script>
 <script src="./station-symbols.js?v=1"></script>
 <script src="./station-model.js?v=15"></script>
@@ -1846,7 +1847,8 @@ const Data = (() => {
     meta.full = meta.full || meta.name; meta.name = Stations.cityName(icao, meta.name);
     const directReq=rst?.level||rst?.files?.extrema24?(rst.level?airportText:repoText)(icao,'extrema24.json').then(t=>JSON.parse(t||'{}')).catch(()=>({})):null; // highs and lows from the reports (report_extremes.py)
     const depthReq = depthFor(icao, known ? known.lat : meta.lat, signal); // observers nearby for winters without a snow depth
-    const snowReq = known&&known.country!=='US'?null:SnowHistory.fill(icao).catch(() => null); // observers nearby for the airport's missing winters
+    const canada = known?.country === 'CA' ? Canada.load(icao).then(async (file) => ({ file, live: file ? await Canada.live(file).catch(() => []) : [] })).catch((error) => ({ error })) : null; // Environment Canada's own record
+    const snowReq = known&&known.country!=='US'&&known.country!=='CA'?null:SnowHistory.fill(icao).catch(() => null); // observers nearby for the airport's missing winters
     const officialReq = known&&known.country!=='US'?null:OfficialCalendar.load(meta); // start the independent daily record while the hourly years load
     // which years exist: IEM's station metadata gives the archive start; the site's own files list theirs
     const req = [y0, y1];
@@ -1943,12 +1945,18 @@ const Data = (() => {
     for (let y = ya; y <= yb; y++) if (packs[y]) placeYear(g, packs[y], dayIndex(g, y, 0, 1) * 24);
     meta.periodRequested = req; meta.periodLoaded = [ya, yb];
     if (ya !== req[0] || yb !== req[1]) onProgress && onProgress({ msg: `Data for ${icao} are available from ${ya} to ${yb}; showing that period.`, note: true });
+    const ca = canada && await canada;
+    if (ca) {
+      Canada.place(g, ca.file ? Canada.join(Canada.hours(ca.file), ca.live) : null, (t) => tzOffsetMs(tz, t));
+      if (ca.file) g.gaugeFile = { gauges: ca.file.gauges, spans: ca.file.spans, hours: ca.file.hours && { t0: ca.file.hours.t0, n: ca.file.hours.n } };
+      if (ca.error) meta.warnings = [`Environment Canada’s rain and snow for ${icao}: ${ca.error.message}`];
+    }
     finalize(g);
     onProgress && onProgress({ msg: 'Looking for daily climate reports', done, total: years.length + 1 });
     let cli;
     try { cli = await loadDaily(g, meta, signal); } catch (e) { if (e.name === 'AbortError') throw e; cli = { ok: false, reason: 'The daily climate-report request failed.' }; }
     g.iemDaily = cli.rows ? cli : null;
-    g.officialDaily = await officialReq;
+    g.officialDaily = ca ? Canada.days(ca.file) : await officialReq;
     g.snowFill = await snowReq;
     g.depthFill = await depthReq;
     if(directReq)g.directDaily=await directReq;
@@ -2223,13 +2231,15 @@ const Data = (() => {
         const at = Date.parse((r.valid || '').replace(' ', 'T') + 'Z');
         return Number.isFinite(at) ? [{ ...StationWeather.fromIem(r), at, raw: r.metar === 'M' ? '' : r.metar, row: r }] : [];
       }));
-      hit = { key, at: now, parts: [first, reports] };
+      const gauge = country === 'CA' ? Canada.load(meta.id).then((f) => (f ? Canada.live(f) : null)).catch(() => null) : null;
+      hit = { key, at: now, gauge, parts: [first, reports] };
       if (!todayCache.has(meta.id) && todayCache.size >= 8) todayCache.delete(todayCache.keys().next().value);
       todayCache.set(meta.id, hit);
       const mine = hit; reports.catch(() => { if (todayCache.get(meta.id) === mine) todayCache.delete(meta.id); });
     }
     const got = [[], []];
-    const emit = () => onRows(StationLive.merge(...got).filter((r) => r.at <= Date.now()));
+    let hours; if (hit.gauge) hit.gauge.then((x) => { hours = x; });
+    const emit = async () => { if (hit.gauge) await hit.gauge; const rows = StationLive.merge(...got).filter((r) => r.at <= Date.now()); onRows(hit.gauge ? Canada.today(rows, hours) : rows); };
     return Promise.all(hit.parts.map((p, i) => p.then((r) => { got[i] = r; }, () => {}).then(emit)));
   }
   /* ---------- live NWS products: forecast, latest observation, active alerts ---------- */
@@ -7797,6 +7807,7 @@ const Pages = (() => {
   const todayPrecip = (v) => (v.precipComplete ? (v.trace && v.precip === 0 ? 'Trace' : C.fP(v.precip, 2)) : v.precip > 0 ? '≥ ' + C.fP(v.precip, 2) : v.trace ? 'Trace reported' : 'Unavailable');
   /** The merged reports of fetchToday as the rows of an IEM day file, in local time. */
   function reportRecords(rows, meta) {
+    rows = rows.filter((r) => !r.gauge); // canada.js: hours from the rain gauge, not reports
     const text = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : 'M'), KT = 1.150779448;
     return rows.map((r) => {
       const local = (at) => new Date(at + Astro.tzOffset(meta.tz, at) * 60000).toISOString().slice(0, 16).replace('T', ' ');
@@ -7873,7 +7884,7 @@ const Pages = (() => {
     /** The day's numbers. Today's are redrawn as reports come in. */
     const stats = (v) => tiles([
         ['High',C.fT(v.hi),score('hi')],['Low',C.fT(v.lo),score('lo')],
-        ['Precipitation',v.precip,score('p')],
+        ['Precipitation'+(isToday?UI.gaugeAt(dayKey):''),v.precip,score('p')],
         g.cli&&Number.isFinite(g.cli.snow[d])?['Snowfall'+UI.snowAt(g,[d]),C.fP(g.cli.snow[d],1),score('snow')]:isPast&&SnowHistory.has(meta.id)&&['Snowfall',`<span data-snowfall="${dayKey}">–</span>`,''],
         groundTile,
         ['Average wind', C.fS(v.wind), `peak gust ${C.fS(v.gust, 0)}`], ['Dew point', C.fT(v.dew), isNaN(v.dew) ? '' : C.DEW_CATS[C.dewCat(v.dew)].key],
@@ -9326,7 +9337,7 @@ const Pages3 = (() => {
       ['Observed high',Number.isFinite(today.hi)?C.fT(today.hi):'Unavailable',Number.isFinite(projected.hi)?'Forecast high '+C.fT(projected.hi):''],
       ['Observed low',Number.isFinite(today.lo)?C.fT(today.lo):'Unavailable',Number.isFinite(projected.lo)?'Forecast low '+C.fT(projected.lo):''],
       ['Peak reported gust',Number.isFinite(today.gust)?C.fS(today.gust,0):at?'None reported':'Unavailable'],
-      ['Precipitation',prec,today.precipComplete?'Through the latest report':today.covered?'Partial coverage':'']])
+      ['Precipitation'+UI.gaugeAt(key),prec,today.precipComplete?'Through the latest report':today.covered?'Partial coverage':'']])
       +`<div class="now-meta"><span class="method">Since station-local midnight${status?' · reports through '+status:''}</span><a href="${UI.link(`h/${y}/${m}/${d}`)}">Today’s graphs and reports</a>
       ${methodNote('About today’s totals','Provisional station reports, not official daily extremes. The peak gust counts the peak wind noted in each report’s remarks. Precipitation adds up each hour’s amount, the current hour included. A ≥ sign means at least one hour is missing, for example when an observer reports snow without an amount. Forecast highs and lows are shown only when NWS still provides a period for this date.')}</div>`;
   }
@@ -10507,6 +10518,7 @@ const Pages4 = (() => {
       '## Station', `- ${meta.id} (${meta.full || meta.name || 'name unknown'}), ${(+meta.lat).toFixed(4)}, ${(+meta.lon).toFixed(4)}, elevation ${isFinite(meta.elevM) ? Math.round(meta.elevM) + ' m' : 'unknown'}, time zone ${meta.tz}`,
       `- Period loaded ${R.period[0]} to ${R.period[1]}; climatology period ${R.climWindow[0]} to ${R.climWindow[1]}`, `- Data confidence: ${cf.text}${cf.items.length ? '' : ' (no notes)'}`, ...cf.items.map((x) => `  - ${x.t}`), '',
       '## Data sources', meta.wmo ? `- Hourly SYNOP reports: NOAA NCEI Integrated Surface Database and GHCN hourly (https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly), and DWD Open Data (https://opendata.dwd.de) for the past day, accessed ${today}.` : `- Hourly METAR and SPECI reports: Iowa Environmental Mesonet ASOS/AWOS archive (https://mesonet.agron.iastate.edu/request/download.phtml), accessed ${today}.`,
+      ...(state.R?.grid?.gaugeFile ? [`- Hourly precipitation and daily values: Environment and Climate Change Canada (https://api.weather.gc.ca), under its Data Servers End-use Licence, accessed ${today}.`] : []),
       R.grid.cli ? '- Daily snowfall and snow depth: NWS daily climate reports via IEM daily summaries.' : '- Snowfall estimated from liquid-equivalent gauge amounts at 10:1 (no daily climate report).',
       '- Station metadata: National Weather Service API (https://api.weather.gov).',
       key === 'longrec' ? '- GHCN-Daily: Menne, M. J., et al. (2012), Global Historical Climatology Network - Daily, Version 3, NOAA NCEI.' : '',
@@ -10859,14 +10871,16 @@ const UI = (() => {
         </div>`;
   }
   function secData() {
-    const R = state.R, m = state.meta, how = (title, text) => `<details class="method"><summary>${title}</summary><div>${text}</div></details>`;
-    let html = m.wmo ? facts(`SYNOP reports for WMO station ${C.esc(m.id)} from NOAA’s <a href="https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database" target="_blank" rel="noopener">Integrated Surface Database</a> and <a href="https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly" target="_blank" rel="noopener">GHCN hourly</a>, and from Germany’s weather service (DWD) for the past day. Daily values come from NOAA’s GHCN-Daily where it has this station. No model data.`) : facts(`Hourly airport reports (METAR) for ${C.esc(m.id)} from the <a href="https://mesonet.agron.iastate.edu/request/download.phtml" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>, with daily values from NOAA and IEM. No model data.`);
+    const R = state.R, m = state.meta, g = R.grid, ca = !!g.gaugeFile, how = (title, text) => `<details class="method"><summary>${title}</summary><div>${text}</div></details>`;
+    let html = m.wmo ? facts(`SYNOP reports for WMO station ${C.esc(m.id)} from NOAA’s <a href="https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database" target="_blank" rel="noopener">Integrated Surface Database</a> and <a href="https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly" target="_blank" rel="noopener">GHCN hourly</a>, and from Germany’s weather service (DWD) for the past day. Daily values come from NOAA’s GHCN-Daily where it has this station. No model data.`) : facts(`Hourly airport reports (METAR) for ${C.esc(m.id)} from the <a href="https://mesonet.agron.iastate.edu/request/download.phtml" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>, with daily values from ${ca ? 'Environment and Climate Change Canada, partly through NOAA' : 'NOAA and IEM'}. No model data.`);
+    if (ca) html += facts(`${g.gaugeFile.spans?.length ? `Hourly precipitation since ${Canada.first(g.gaugeFile)} comes from Environment Canada’s automatic gauges: ${C.listJoin(g.gaugeFile.gauges.map(([, name, km]) => `${C.esc(name)} (${km <= Canada.AT ? 'at the airport' : roundKm(km)})`))}.` : 'Environment Canada has no hourly precipitation gauge near this airport.'} Data source: Environment and Climate Change Canada, under its <a href="https://eccc-msc.github.io/open-data/licence/readme_en/" target="_blank" rel="noopener">Data Servers End-use Licence</a>.`);
     if (m.warnings && m.warnings.length) html += `<div class="prose"><p class="caveat">Some requests returned no data: ${C.esc(m.warnings.slice(0, 4).join('; '))}${m.warnings.length > 4 ? '; …' : ''}</p></div>`;
     html += stationFacts();
     html += figure('coverage', 'Observation coverage', 'Share of hours each month with a temperature report. Data lists wind, precipitation and sky cover.', { height: Math.max(220, 22 * R.coverage.length + 30) });
     html += how('Station and time zone', `${m.wmo ? 'WMO number' : 'IEM identifier'} ${C.esc(m.iemId)}, in local time (${C.esc(m.tz)}). Location comes from ${m.src === 'NWS' ? 'the National Weather Service' : m.wmo ? 'Meteostat’s station list' : 'IEM'}. Sun and moon times are computed.`);
     html += how('Highs, lows and averages', m.wmo ? 'This station reports every 3 or 6 hours at most times, not every hour. Highs and lows come from NOAA’s daily value first. Without one, they are the highest and lowest reports of the day, which can miss the true extremes by a few degrees. A day counts when each quarter of it has a report. Precipitation totals come only from NOAA’s daily values. Day-of-year curves pool every year within 7 days of the date.' : 'Each hour holds the routine report nearest the top of the hour. Highs and lows come from the 6-hour and 24-hour groups in the METARs since 1996, then NOAA’s daily value, then daily summaries checked against the hourly reports. Implausible values are flagged. Daily means need 18 reports. Day-of-year curves pool every year within 7 days of the date, or 15 for precipitation chances, and are lightly smoothed. February 29 counts with February 28. Records are for the loaded period and may differ from NWS city records.');
     html += how('Precipitation and snow', 'Daily precipitation uses NOAA first, then the hourly gauge where at least 18 hours are available. IEM daily totals are not used because some years report zeros without a working gauge. Snowfall and depth use NOAA first and IEM second, then observers nearby for whole winters the station did not measure, named on the page. A blank snowfall counts as zero only on dry days or days that stayed at least 45 °F, in seasons with at least five winter snowfall reports and no sign of frozen precipitation. Where a country’s stations send a depth only while snow lies, blanks beside thin snow count as bare ground. Averages use winters with a depth on nine days in ten. Rain or snow comes from the weather code, or from the wet-bulb temperature when there is none.');
+    if (ca) html += how('Canadian precipitation', 'Most Canadian airports report precipitation only every six hours, so the hourly amounts come from the nearest automatic gauge that worked in each month, up to 25 km away. An hour or a day that the official daily total contradicts is left out, and so is a month when the gauge kept failing. Environment Canada’s days end at 06 UTC, which is between 10 PM and 3:30 AM local time, so its daily total can differ from the hours of the calendar day. When an airport’s station number changed, mostly between 2011 and 2013, the old and new records are joined, and each month comes from one of them.');
     html += how('Bands and seasons', `Temperature bands start at ${[15, 32, 45, 55, 65, 75, 85, 95].map((v) => C.fT(v)).join(', ')}, and humidity bands at dew points of ${[55, 60, 65, 70, 75].map((v) => C.fT(v)).join(', ')}. A wet day has at least ${wetDay()}. Hot and cool seasons are the longest runs above the 75th or below the 25th percentile of daily highs. Other seasons are the longest runs above or below the yearly average. The growing season is the longest run of days with lows at or above ${C.fT(32)}.`);
     html += how('Wind', 'Airport winds are 2-minute averages near the top of the hour, usually measured 10 m (33 ft) above the ground. Automated stations report winds under 3 knots as calm.');
     html += how('Heat index, wind chill and thermal stress', `Heat index and wind chill use the NWS formulas, at ${C.fT(80)} or warmer and ${C.fT(50)} or colder with wind above 3 mph. Thermal stress uses the official UTCI polynomial for a person standing in the open, with radiation from sun, sky and ground, sunlight split by the Erbs method and absorbed by the ASHRAE 55 SolarCal method. Wind under 0.5 m/s is set to 0.5 m/s.`);
@@ -11243,6 +11257,16 @@ const UI = (() => {
     const from = SnowDepth.places(f, days); if (!from.length) return '';
     return `<p class="pnote" data-depth-from>Where this station did not measure snow depth, or its reports did not hold up against the stations around it, the depth comes from ${C.listJoin(from.map((s) => `${C.esc(s.name)} (${C.pU() === 'mm' ? `${Math.round(s.miles * 1.609)} km` : `${Math.round(s.miles)} mi`})`))}.</p>`;
   }
+  const roundKm = (km) => (C.pU() === 'mm' ? `${Math.round(km)} km` : `${Math.max(1, Math.round(km / 1.609))} mi`);
+  /** Beside a day's hourly precipitation: the gauge's name when it is not at the airport. */
+  function gaugeAt(date) { const g = state.R?.grid?.gaugeFile, s = g && Canada.at(g, date); return s ? `, ${C.esc(s.name)} (${roundKm(s.km)})` : ''; }
+  /** One line on pages with precipitation when Canada's hourly amounts come from a gauge away from the airport. */
+  function gaugeLine(html) {
+    const g = state.R?.grid, f = g?.gaugeFile; if (!f?.spans?.length || !/precip|rain/i.test(html)) return '';
+    const from = Canada.away(f, g.y0); if (!from.length) return '';
+    const here = f.gauges.some((x) => x[2] <= Canada.AT);
+    return `<p class="pnote" data-gauge-from>${here ? 'Where the airport had no working automatic gauge, its' : 'This airport has no automatic gauge. Its'} hourly precipitation comes from Environment Canada’s at ${C.listJoin(from.map((x) => `${C.esc(x.name)} (${roundKm(x.km)})`))}.${g.officialDaily?.size ? ' Daily totals are the airport’s own.' : ''}</p>`;
+  }
   /** One line on pages with snowfall when some of it comes from observers nearby. */
   function snowLine(html) {
     const f = state.R?.grid?.cli && state.R.grid.snowFill; if (!f || !/snow/i.test(html)) return '';
@@ -11346,7 +11370,7 @@ const UI = (() => {
          <div class="sections">${secs.map((x, i) => (x.fold && !secs[i - 1]?.fold ? foldBar(secs) : '') + `<section class="sec${x.fold ? ' fold' : ''}" id="${x.id}">${x.fold ? foldHtml(x) : x.html}</section>`).join('')}</div></div>`
       : `<div class="pagebody">${body}</div>`;
     rep.innerHTML = nav != null
-      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${wmoNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${snowLine(inner)}${depthLine(inner)}${exploreNext}</div></div>${tabBar(nav)}
+      ? `<div class="shell"><aside class="side">${navTree(nav)}</aside><div class="content">${contextBar(nav)}${stationHead(nav)}${stageNote()}${dateTrail()}${qcNote}${wmoNote}${isEvents(nav) ? Pages4.subtabs(nav) + head : head + Pages4.subtabs(nav)}${inner}${gaugeLine(inner)}${snowLine(inner)}${depthLine(inner)}${exploreNext}</div></div>${tabBar(nav)}
          <div id="navSheet" class="sheet" hidden><div class="sheet-box" role="dialog" aria-label="All pages"><div class="sheet-h"><b>All pages</b><button type="button" class="tbtn" data-sheet-close>Close</button></div>${navTree(nav,true)}</div></div>`
       : head + inner;
     show(null); rep.hidden = false; document.body.classList.add('has-report');
@@ -12312,7 +12336,7 @@ const UI = (() => {
     route();
   }
 
-  return { EVENT_TABS, isEvents, compareCatalog: () => ({ near: nearPlace, favs: favs(), recents: recents() }), init, state, contextLink, contextView, openDetail, renderReport, rerender, page, snowAt, snowLine, depthAt, reg, link, historyLink, compareLink, go, dayHash, toast, download, place, route, ensureStation, stationNav, redrawFigure, mount, openPalette, openLink, FULL_FROM, isHistory, historyNow, historyOptions, getState, setState, climOpt, saveSettings, unitTable, alignTable,
+  return { EVENT_TABS, isEvents, compareCatalog: () => ({ near: nearPlace, favs: favs(), recents: recents() }), init, state, contextLink, contextView, openDetail, renderReport, rerender, page, snowAt, snowLine, depthAt, gaugeAt, reg, link, historyLink, compareLink, go, dayHash, toast, download, place, route, ensureStation, stationNav, redrawFigure, mount, openPalette, openLink, FULL_FROM, isHistory, historyNow, historyOptions, getState, setState, climOpt, saveSettings, unitTable, alignTable,
     h: { figure, monthTable, spanCard, em, strip, scaleLegend, M, pbar } };
 })();
 
