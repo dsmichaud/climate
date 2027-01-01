@@ -10,6 +10,7 @@ on:
   workflow_dispatch: {}      # "Run workflow" button on the Actions tab
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'tests/**', 'worker/**']   # nothing of these is on the site
 
 permissions:
   contents: read
