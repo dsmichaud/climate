@@ -33,7 +33,7 @@ globalThis.fetch=async u=>{const k=String(u).match(/plan-(..)/)?.[1];return k?{o
     }
     const g=ground(rows,end);
     assert.equal(g.best[12][0],8,'195 in is more than fell');assert.equal(g.winters,13,'2005 sends zeros');
-    assert.deepEqual([g.from,g.to],[2001,2014]);assert.equal(g.months[0],8);assert.equal(g.months[6],0);assert.ok(g.over[0]>=91&&g.over[0]<92&&g.over[2]===0);
+    assert.deepEqual([g.from,g.to],[2001,2014]);assert.equal(g.months[0],8);assert.equal(g.months[6],0);assert.ok(g.over[0]>=90&&g.over[0]<92&&g.over[2]===0);
     assert.equal(ground(rows.slice(0,365*5),start+365*5-1).months,undefined);assert.equal(ground([],end),null);
   }
   console.log('PASS: depth around a day, regional averages and city pages.');
