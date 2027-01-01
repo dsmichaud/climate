@@ -29,6 +29,21 @@
     }
     return {id:book.id,version:1,until:book.until,fields};
   }
+  /** The same from a daily record already loaded with the station: Map(date, {tmax, tmin, prcp, snow}), °F and inches. */
+  function fromDaily(id,rows,name){
+    const columns={hi:'tmax',lo:'tmin',p:'prcp',snow:'snow'},fields={},list=[...rows].sort((a,b)=>a[0]<b[0]?-1:1);
+    for(const k of keys){
+      const good=list.filter(([,r])=>{
+        const v=r[columns[k]];if(!finite(v))return false;
+        return k==='p'||k==='snow'?v>=0&&v<(k==='p'?30:60):v>=-90&&v<=140&&!(r.tmax<r.tmin||r.tmax-r.tmin>70);
+      });
+      if(!good.length)continue;
+      const base=Date.parse(good[0][0])/DAY,data=Array(1+Date.parse(good.at(-1)[0])/DAY-base).fill(null);
+      for(const [day,r] of good)data[Date.parse(day)/DAY-base]=r[columns[k]];
+      fields[k]={base,data,years:new Set(good.map(([day])=>day.slice(0,4))).size,name};
+    }
+    return Object.keys(fields).length?{id,version:1,fields}:null;
+  }
   function aggregate(read,start,end){
     const n=end-start+1,sum={hi:0,lo:0,p:0,snow:0},count={hi:0,lo:0,p:0,snow:0};
     for(let t=start;t<=end;t++){
@@ -132,6 +147,8 @@
     else if(monthBest){label='month';tie=monthTie}
     return (tie?'Tied ':'')+label+' record '+(high?'high':'low');
   }
+  const made=new WeakMap();
+  function own(id,rows){if(!made.has(rows))made.set(rows,fromDaily(id,rows,'Environment Canada'));return made.get(rows)}
   // The series to compare with: the full daily record where published, else the loaded years.
   async function prepare(R,meta,days,loadedOnly,precip,until){
     const g=R.grid,base=stamp(g,0),start=stamp(g,days[0]),end=stamp(g,days.at(-1));
@@ -140,7 +157,8 @@
     const current=aggregate(read,start,end);
     const limit=Date.parse(until)/DAY;
     let book;
-    if(!loadedOnly)try{book=await load(meta.id)}catch{}
+    // Canada's whole daily record comes with the station (canada.js).
+    if(!loadedOnly)try{book=g.gaugeFile&&g.officialDaily?.size?own(meta.id,g.officialDaily):await load(meta.id)}catch{}
     const fields={};
     for(const k of keys){
       const a=loaded[k];let f=book?.fields[k];
@@ -197,6 +215,6 @@
     return a;
   }
   const help='<details class="method"><summary>How to read the ranks</summary><div>Higher percentiles mean warmer or wetter conditions, or more snow. The lowest value is at 0 and the highest at 100. Ties share the midpoint of their positions. Each year counts once, using the displayed observation for the selected year. Comparisons use the same calendar dates, or 30 days ending on the corresponding date. A period needs 90% coverage per measurement. Temperature averages use paired highs and lows. Amounts sum reported days only. The longest series is selected for each measurement by years with data. Area records can include earlier sites. Daily temperatures tie at whole °F. A rank compares the displayed reading, even when the reference file has a different reading that day. Record badges require a matching reading in that series. Change the comparison period in Settings. Normals and graph records have separate controls.</div></details>';
-  if(typeof module==='object'&&module.exports)module.exports={pack,span,rank,aggregate,compute,describe,date,parts};
+  if(typeof module==='object'&&module.exports)module.exports={pack,fromDaily,prepare,span,rank,aggregate,compute,describe,date,parts};
   else window.HistoryRanks={mount,help,prepare,load,date,parts,span,aggregate,compute};
 })();

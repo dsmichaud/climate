@@ -407,7 +407,7 @@ def main(state, out, only=None):
         near = [g for g in a['gauges'] if g[0] in clean]
         hours, spans = splice([clean[g[0]] for g in near], end) if near else (None, [])
         used = sorted({s[2] for s in spans})
-        rec = join([daily[o[0]] for o in a['own']], f"{a['y0'] or 1900}-01-01", today.isoformat())
+        rec = join([daily[o[0]] for o in a['own']], '1840-01-01', today.isoformat())
         h = pack_hours(hours) if spans else None
         d = pack_days(rec)
         if not h and not d:
