@@ -30,7 +30,7 @@
 
  function words(){
   const n=D.now;
-  $('said').textContent=n?`${amount(n.total)} of snow so far this winter ${place(n.source)}.${n.usual===null?'':` The average by ${day(n.through,false)} is ${num(n.usual)}.`}`:`${amount(latest.total)} of snow in ${name(latest.end)}`;
+  $('said').textContent=n?`${amount(n.total)} of snow ${Date.now()-Date.parse(n.through)>14*864e5?`${place(n.source)} this winter through ${day(n.through,false)}, the latest report`:`so far this winter ${place(n.source)}`}.${n.usual===null?'':` The average by ${day(n.through,false)} is ${num(n.usual)}.`}`:`${amount(latest.total)} of snow in ${name(latest.end)}`;
   const w=latest;let more='';
   if(w.whole){
    const say=w.since;
