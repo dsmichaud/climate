@@ -48,6 +48,28 @@ out, taken = B.screen(mm, {})
 assert (out[day('2010-01-01'):day('2010-02-01')] == B.NONE).all() and out[day('2010-02-01')] == 0
 assert taken[-1][0] == '2010-01' and taken[-1][3] == 'month'
 
+# with no official total, a winter hour over 25 mm goes and a summer one up to 50 mm stays
+mm = np.full(day('2010-09-01'), B.NONE, 'i2')
+mm[day('2010-01-01'):] = 0
+mm[a + 3], mm[day('2010-07-10') + 3], mm[day('2010-07-11') + 3] = 300, 450, 600
+out = B.screen(mm, {})[0]
+assert (out[a + 3], out[day('2010-07-10') + 3], out[day('2010-07-11') + 3]) == (B.NONE, 450, B.NONE)
+# a gauge that sent nothing but zeros through a wet month loses it; one that read half of the year loses the year
+r = {k: 0 for k in ref}
+r.update({f'2010-01-{d:02}': 50 for d in range(10, 13)})
+out, taken = B.screen(gauge(), r)
+assert [t[3] for t in taken] == ['month'] and (out[day('2010-01-01'):day('2010-02-01')] == B.NONE).all() and out[day('2010-02-01')] == 0
+mm, r = gauge(), {k: 30 for k in ref}
+for k in r:
+    mm[day(k) + 5] = 16
+out, taken = B.screen(mm, r)
+assert [t[3] for t in taken] == ['year'] and (out[day('2010-01-01'):] == B.NONE).all(), taken
+
+# the same when only another record at the airport shows it, but not when the gauge has more
+for total, n in ((30, 1), (5, 0)):
+    c = mm.copy()
+    assert len(B.low(c, {k: total for k in ref})) == n and (c == B.NONE).all() == bool(n)
+
 # splice: the nearest gauge with four hours in five, month by month
 near, far = gauge(), gauge()
 near[day('2010-02-01') - 7:day('2010-03-01') - 7] = B.NONE

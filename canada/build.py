@@ -228,12 +228,15 @@ def screen(mm, ref):
         r, total, top = ref.get(key), int(row[ok].sum()), int(row.max())
         r = None if r is None else max(0, r)
         for h in np.flatnonzero(row >= 250):
-            if (r is None and row[h] > 750) or (r is not None and r < .6 * row[h]):
+            if (r is None and row[h] > (500 if '05' <= key[5:7] <= '10' else 250)) or (r is not None and r < .6 * row[h]):
                 out.append([key, row[h] / 10, None if r is None else r / 10, 'hour'])
                 row[h] = NONE
         ok = row >= 0
         total = int(row[ok].sum())
         if r is None:
+            if total > 2000:
+                out.append([key, total / 10, None, 'day too wet'])
+                row[:] = NONE
             continue
         if total > 3 * r + 150:
             out.append([key, total / 10, r / 10, 'day too wet'])
@@ -242,6 +245,7 @@ def screen(mm, ref):
             out.append([key, total / 10, r / 10, 'day too dry'])
             row[:] = NONE
     # A month is left out when the gauge kept failing, or when its days add up to far more or less than the official ones.
+    # So is a year, which catches gauges that read half of the rain, or nothing at all in a dry place.
     bad, has, want = {}, {}, {}
     for key, *_, why in out:
         if why == 'hour':
@@ -252,15 +256,42 @@ def screen(mm, ref):
             m = key[:7]
             has.setdefault(m, []).append(int(day[d][day[d] >= 0].sum()))
             want.setdefault(m, []).append(max(0, ref[key]))
+    def drop(first, months, a, b, why):
+        out.append([first, a / 10, b / 10, why])
+        i, j = (int((np.datetime64(f'{first[:4]}-{first[5:7] or "01"}', 'M') + np.timedelta64(k, 'M')).astype('M8[D]').astype(int) - start.astype(int)) for k in (0, months))
+        mm[max(0, i * 24 + 7):j * 24 + 7] = NONE
+
+    years = {}
     for m in sorted(set(bad) | set(has)):
-        a, b = sum(has.get(m, [])), sum(want.get(m, []))
-        off = len(has.get(m, [])) >= 15 and abs(a - b) > 250 and not .5 <= a / max(b, 1) <= 1.6
-        if bad.get(m, 0) > 10 or off:
-            out.append([m, a / 10, b / 10, 'month'])
-            i = int((np.datetime64(f'{m}-01', 'D') - start).astype(int))
-            j = int((np.datetime64(f'{m}-01', 'M') + np.timedelta64(1, 'M')).astype('M8[D]').astype(int) - start.astype(int))
-            mm[max(0, i * 24 + 7):j * 24 + 7] = NONE
+        a, b, n = sum(has.get(m, [])), sum(want.get(m, [])), len(has.get(m, []))
+        if bad.get(m, 0) > 10 or n >= 15 and (abs(a - b) > 250 and not .5 <= a / max(b, 1) <= 1.6 or not a and b >= 100):
+            drop(m, 1, a, b, 'month')
+        else:
+            years.setdefault(m[:4], []).append((a, b, n))
+    for y, x in sorted(years.items()):
+        a, b, n = map(sum, zip(*x))
+        if n >= 60 and abs(a - b) > 300 and not .6 <= a / max(b, 1) <= 1.6:
+            drop(y, 12, a, b, 'year')
     return mm, out
+
+
+def low(mm, other):
+    """Years in which the gauge caught under 0.6 of what another record at the airport has. Its own daily totals cannot show
+    that. Nothing is taken out when it has more, because the usual fault is to miss some. Changes mm."""
+    n, out, start = (len(mm) - 7) // 24, [], T0.astype('M8[D]')
+    day = mm[7:7 + n * 24].reshape(n, 24)
+    full, total, years = (day >= 0).sum(1) >= 22, np.where(day > 0, day, 0).sum(1), {}
+    for d in np.flatnonzero(full):
+        key = str(start + np.timedelta64(int(d), 'D'))
+        if key in other:
+            years.setdefault(key[:4], []).append((int(total[d]), max(0, other[key])))
+    for y, x in years.items():
+        a, b = map(sum, zip(*x))
+        if len(x) >= 60 and b - a > 300 and a < .6 * b:
+            out.append([y, a / 10, b / 10, 'year'])
+            i, j = (int((np.datetime64(f'{int(y) + k}-01-01') - start).astype(int)) for k in (0, 1))
+            mm[max(0, i * 24 + 7):j * 24 + 7] = NONE
+    return out
 
 
 # ---------- airports ----------
@@ -358,6 +389,10 @@ def main(state, out, only=None):
         for r in reversed(refs[i]):
             ref.update(daily[r]['prcp'])
         clean[i], t = screen(g.mm, ref)
+        other = {}
+        for r in reversed([r for r in refs[i] if r != i]):
+            other.update(daily[r]['prcp'])
+        t += low(clean[i], other)
         if t:
             taken[i] = t
     end = int((np.datetime64(now.replace(tzinfo=None), 'h') - T0).astype(int)) + 1
