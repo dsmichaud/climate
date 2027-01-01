@@ -29,4 +29,33 @@ const day=s=>Date.parse(s)/864e5,N=NaN;
   assert.deepEqual(W.depths(W.decodeGhcnh([row('00',0,'395')],10),'x',()=>0),{},'false zeros');
   assert.deepEqual(W.depths(W.decodeFeed([[day('2027-01-01')*86400,1,1,1,1,50],[day('2027-01-02')*86400,1,1,1,1]]),'x',()=>0),{'2027-01-01':19.7});
 }
+{ // a station that began sending zeros later keeps its earlier blanks as bare ground
+  const t0=day('2010-07-01'),n=day('2021-07-01')-t0,a=new Float64Array(n).fill(N);
+  for(let y=2011;y<=2014;y++)for(let d=day(`${y}-01-05`)-t0;d<day(`${y}-01-25`)-t0;d++)a[d]=2;
+  for(let d=day('2018-07-01')-t0;d<n;d++)a[d]=0;
+  const f=S.bare(a,t0);assert.equal(f[day('2012-03-01')-t0],1);assert.equal(f[day('2017-03-01')-t0],0);
+}
+{ // the observers of each winter
+  const text='"STATION","DATE","SNWD","SNWD_ATTRIBUTES"\n"A","2015-02-15","  635",",,7,0700"\n"A","2015-02-16","  900",",X,7"\n"A","2015-02-17","    0","T,,7"';
+  const days=S.parse(text);assert.deepEqual(days,{'2015-02-15':25,'2015-02-17':0},'a value that failed a check is left out');
+  const fill={south:false,refused:[[2012,2014]],sources:[{name:'A',miles:5,spans:[[2015,9999]],days},{name:'B',miles:1,spans:[[2001,2001]],days:{}}]},f=S.filler(fill);
+  assert.equal(f('2015-02-15'),25);assert.ok(Number.isNaN(f('2015-02-16')),'nobody else fills a gap in a winter');
+  assert.ok(Number.isNaN(f('2012-07-01')),'a refused winter');assert.equal(f('2010-01-01'),undefined,'the station keeps its own');
+  assert.deepEqual(S.places(fill,['2015-02-15','2001-01-01']).map(s=>s.name),['A'],'within 2 miles is the station itself');
+  assert.equal(S.winterOf('2015-07-01',false),2016);assert.equal(S.winterOf('2015-07-01',true),2015);
+}
+{ // every plan file reads, and no winter has two observers
+  const fs=require('node:fs'),path=require('node:path'),dir=path.join(__dirname,'..','depth');let n=0;
+  for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.json'))){
+    const k=f.match(/^plan-([A-Z0-9]{2})\.json$/)?.[1];assert.ok(k,f);
+    for(const [id,p] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir,f))))){
+      n++;assert.equal(id.slice(0,2),k);const used=new Set();
+      for(const [sid,name,miles,spans] of p.s||[]){
+        assert.match(sid,/^[A-Z]{2}[A-Za-z0-9_-]{9}$/);assert.ok(name&&miles<=25&&spans.length,id);
+        for(const [a,b] of spans){assert.ok(a>=1931&&b>=a);for(let y=a;y<=Math.min(b,2100);y++){assert.ok(!used.has(y),`${id} ${y}`);used.add(y)}}
+      }
+    }
+  }
+  assert.ok(n>4000,`${n} stations`);
+}
 console.log('PASS: snow depth checks, bare ground, winters and hourly sources.');
