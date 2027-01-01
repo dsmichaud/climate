@@ -22,7 +22,7 @@ From Environment Canada's `climate-hourly`. An amount belongs to the hour that e
 
 ## Daily record
 
-Highs, lows, precipitation, snowfall and depth from NOAA's GHCN-Daily, which copies Environment Canada's values (equal on every day compared at five airports, winter 2025-26), and from Environment Canada for the last days, which NOAA gets about four days later. Airports got new station numbers, mostly between 2011 and 2013. Each month of each element comes whole from one number: the first with nine days in ten, else the fullest.
+Highs, lows, precipitation, snowfall and depth from NOAA's GHCN-Daily, which copies Environment Canada's values (equal on every day compared at five airports, winter 2025-26), and from Environment Canada for the last days, which NOAA gets about four days later. Airports got new station numbers, mostly between 2011 and 2013. Each month of each element comes whole from one number: the first with nine days in ten, else the fullest. The record goes back as far as the numbers do, often before the hourly reports, and the pages rank days, months and years against all of it (`fromDaily` in `history-ranks.js`).
 
 Missing snowfall winters are filled from observers nearby by `snow/` with the same rules as in the U.S. Snow depth comes from `depth/`.
 

@@ -53,4 +53,15 @@ assert.deepEqual(C.decode({features:[['2026-12-31T02:00:00Z',2.54],['2026-12-31T
   const [a]=canadian({CYYZ:{name:'Toronto',prov:'ON',lat:43.7,lon:-79.6,elev:173,y0:1949,own:[['6158731','x',.1],['6158733','y',0]],gauges:[]}});
   assert.deepEqual([a.id,a.state,a.elev,a.own],['CYYZ','ON',568,['CAN06158731','CAN06158733']]);
 }
-console.log('PASS: Canadian rain and snow.');
+(async()=>{ // ranks use the whole daily record, not the years loaded, unless the setting says so
+  const {prepare,fromDaily,compute}=require('../history-ranks.js'),rows=new Map();
+  for(let y=1940;y<=2026;y++)rows.set(y+'-07-01',{tmax:y===1950?100:70+y%7,tmin:50,prcp:y%3?0:.5,snow:0});
+  rows.set('1939-07-01',{tmax:40,tmin:60,prcp:NaN,snow:NaN});                   // a high below the low
+  const f=fromDaily('CYYZ',rows,'Environment Canada').fields;
+  assert.deepEqual([f.hi.years,f.p.years,new Date(f.hi.base*864e5).getUTCFullYear()],[87,87,1940]);
+  const g={dayY:[2026],dayM:[6],dayD:[1],nDays:1,y0:2026,y1:2026,cli:{snow:[0]},gaugeFile:{},officialDaily:rows},R={grid:g,daily:{Tmax:[90],Tmin:[50]}};
+  const full=await prepare(R,{id:'CYYZ'},[0],false,[0],'2026-12-31'),r=compute(full.fields,full.start,full.end,'day',full.current,full.limit);
+  assert.deepEqual([r.hi.n,r.hi.high,r.hi.first,full.fields.hi.name],[87,2,1940,'Environment Canada']);
+  const few=await prepare(R,{id:'CYYZ'},[0],true,[0],'2026-12-31');assert.equal(few.fields.hi.data.length,1);
+  console.log('PASS: Canadian rain and snow.');
+})().catch(e=>{console.error(e);process.exit(1)});
