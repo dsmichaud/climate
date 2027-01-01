@@ -38,6 +38,8 @@ module.exports = async ({ records, out, data, previous, stations }) => {
 
 Each step runs in its own process, in alphabetical order, after the station files and ranks are built. If it throws, runs past 20 minutes, writes nothing or writes more than 25 MB, its last good files stay, the other steps still run, and the build shows a warning. `data/nightly.json` lists each step with `ok`, `updated` (the date of its last good files), `seconds`, `bytes` and `error`. Pages can use `updated` to say how old their figures are.
 
+A push runs only the steps whose code changed: the step itself and every local file it requires or names by a path in quotes (`build_plan.py`). Write such paths out in full, so that they are found.
+
 Deleting a feature's folder removes its published data on the next build.
 
 ## The store of daily records

@@ -1,6 +1,6 @@
 // Runs the nightly step of every feature folder (any folder beside index.html that holds a nightly.cjs), one after
 // another. A step that fails, hangs or writes nothing leaves its last good files in place, and the rest still run.
-//     node nightly/run.cjs site/data cache
+//     node nightly/run.cjs site/data cache [FEATURE ...]        only these features; the others keep their files and reports
 // See README.md in this folder.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
@@ -9,7 +9,7 @@ const MINUTES=20;
 const size=dir=>fs.readdirSync(dir,{withFileTypes:true}).reduce((n,f)=>n+(f.isDirectory()?size(path.join(dir,f.name)):fs.statSync(path.join(dir,f.name)).size),0);
 const features=root=>fs.readdirSync(root,{withFileTypes:true}).filter(f=>f.isDirectory()&&/^[a-z][a-z0-9-]*$/.test(f.name)&&fs.existsSync(path.join(root,f.name,'nightly.cjs'))).map(f=>f.name).sort();
 
-function run(data,cache,{root=path.join(__dirname,'..'),limit=LIMIT,minutes=MINUTES}={}){
+function run(data,cache,{root=path.join(__dirname,'..'),limit=LIMIT,minutes=MINUTES,only=[]}={}){
   [data,cache,root]=[data,cache,root].map(p=>path.resolve(p));
   const report=path.join(data,'nightly.json'),steps={};
   let before={};
@@ -17,6 +17,7 @@ function run(data,cache,{root=path.join(__dirname,'..'),limit=LIMIT,minutes=MINU
   const names=features(root);
   for(const name of Object.keys(before))if(!names.includes(name)&&/^[a-z][a-z0-9-]*$/.test(name))fs.rmSync(path.join(data,name),{recursive:true,force:true});
   for(const name of names){
+    if(only.length&&!only.includes(name)){if(before[name])steps[name]=before[name];continue}
     const out=path.join(cache,'nightly',name),home=path.join(data,name),began=Date.now();
     console.log('== nightly step:',name);
     let error=null,bytes=before[name]?.bytes||0;
@@ -40,5 +41,5 @@ function run(data,cache,{root=path.join(__dirname,'..'),limit=LIMIT,minutes=MINU
   fs.writeFileSync(report,JSON.stringify({built:new Date().toISOString(),steps}));
   return steps;
 }
-if(require.main===module)run(process.argv[2],process.argv[3]);
+if(require.main===module)run(process.argv[2],process.argv[3],{only:process.argv.slice(4)});
 module.exports={run,features};
