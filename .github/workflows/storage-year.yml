@@ -1,0 +1,44 @@
+name: Add the finished year to stored airports
+# Early each January: puts the year that just ended behind the years already stored, about 20 seconds an airport.
+# Airports that have it are skipped, so it is safe to run again. Afterwards airports/index.json has to be made again (HANDOFF.md).
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: Airports, separated by spaces. Empty means every stored airport.
+        default: ''
+  schedule:
+    - cron: '17 12 6 1 *'
+permissions:
+  contents: read
+concurrency:
+  group: storage-year
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        part: [0, 1, 2, 3]
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      ENDPOINT: https://d88a09594745fa172b01d241d32700c9.r2.cloudflarestorage.com
+      BUCKET: station-climate
+      IDS: ${{ inputs.ids }}
+      IEM_GAP: '2'
+      IEM_TIMEOUT: '90'   # about one request in 100 hangs. The usual ones take under 30 seconds.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 fast/region.py "$RUNNER_TEMP/work" --year $IDS
