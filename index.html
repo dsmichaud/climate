@@ -346,6 +346,7 @@ dialog::backdrop { background: rgba(23,35,43,.45); }
 .legend-row { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; }
 .legend-row i, .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .dt-wrap.tall { max-height: 640px; }
+#r-dates { scroll-margin-top: 70px; } #dtRows .dt-wrap { max-height: none; } #dtRows th:first-child { text-align: left; } #dtRows tr.hi > * { background: #eaf1fd; } #dtRows [data-dates] { all: unset; cursor: pointer; color: var(--blue, #0b57d0); min-height: 30px; } #dtRows [data-dates]:focus-visible { outline: 2px solid #0b57d0; outline-offset: 2px; }
 .rec-t td { white-space: nowrap; line-height: 1.3; }
 .rec-t small a { font-weight: 400; }
 .dt td a, .dt th a { color: var(--blue); }
@@ -843,6 +844,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./fast/pack.js?v=2"></script>
 <script src="./quality.js?v=7"></script>
 <script src="./thresholds.js?v=1"></script>
+<script src="./milestones.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-history.js?v=2"></script>
 <script src="./station-time-compare.js?v=1"></script>
@@ -2771,8 +2773,9 @@ const DailyEvidence = (() => {
           dry[d]=g.P && h+24<=g.P.length && g.P.subarray(h,h+24).every(x=>x===0) ? 1 : 0;
         }
       }
-      if (finite(o?.tmin)) low[d]=o.tmin;
-      else if (finite(D.Tmin[d])) low[d]=D.Tmin[d];
+      // The low every page shows (see temperatures below), but one cold hourly reading alone doesn't make a freeze when NOAA's own low is known.
+      if (finite(D.Tmin[d])&&!(D.lowSource?.[d]===3&&finite(o?.tmin)&&!o.tminHourly)) low[d]=D.Tmin[d];
+      else if (finite(o?.tmin)) low[d]=o.tmin;
       const near=fill?.(key);
       if (near!==undefined) {if(finite(near)){snow[d]=near;nSnow++;}snowKind[d]=3;}
       else if (finite(o?.snow) || finite(iem?.snow?.[d])) {
@@ -6532,21 +6535,19 @@ const Charts2 = (() => {
     const rows = periods.map((T) => { const ig = RP.indexOf(T); const gv = rl.gev ? rl.gev[ig] : null, gu = rl.gumbel[ig]; return [`${T}-year`, gv ? cv(gv.v) : '', gv ? cv(def.lower ? gv.hi : gv.lo) : '', gv ? cv(def.lower ? gv.lo : gv.hi) : '', cv(gu.v)]; });
     return { option, table: { cols: ['Return period', `GEV (${unitLabel(def.unit)})`, 'GEV 5%', 'GEV 95%', 'Gumbel'], rows }, pointClick: true, rl, am, height: 380 };
   }
-  function firstLast(R) {
-    const ru = A2.runs(R), g = R.grid, yrs = ru.years, lab = (v) => C.doyLabel(v % 365);
-    const pos = (d, cold) => { if (!(d >= 0)) return null; const i = g.dayDoy[d]; return cold ? (i < 181 ? i + 365 : i) : i; };
-    const defs = [['Last spring freeze', 'lastFrz', '#3a6fb8', false], ['First fall freeze', 'firstFrz', '#1d2b6e', true], ['First 90 °F day', 'first90', '#f0a048', false], ['Last 90 °F day', 'last90', '#c8423b', false]];
-    const se = defs.map(([n, k, c, cold]) => {
-      const vals = yrs.map((r) => pos(r[k], cold)), v2 = vals.filter((x) => x != null).sort((a2, b2) => a2 - b2), med = v2.length ? v2[Math.floor(v2.length / 2)] : null;
-      return { name: n, type: 'line', data: yrs.map((r, i) => (vals[i] == null ? null : { value: vals[i], d: r[k] })), symbol: 'circle', symbolSize: 7, lineStyle: { width: 1, color: alpha(c, 0.45) }, itemStyle: { color: c }, connectNulls: false,
-        markLine: med == null ? undefined : { symbol: 'none', silent: true, data: [{ yAxis: med, label: { formatter: `median ${lab(med)}`, color: c, fontSize: 10, position: 'insideEndTop' } }], lineStyle: { color: alpha(c, 0.7), type: [5, 4], width: 1 } } };
-    });
-    const option = base({ xAxis: { type: 'category', data: yrs.map((r) => String(r.y)), axisLabel: { color: MUTED, fontSize: 10 }, axisLine: { lineStyle: { color: RULE } } },
-      yAxis: valAxis({ min: 60, max: 340, inverse: false, axisLabel: { color: MUTED, fontSize: 10, formatter: lab } }), series: se,
-      tooltip: Object.assign(tipBase(), { formatter: (ps) => { const r = yrs[dataIdx(ps)]; return tip.head(String(r.y)) + defs.map(([n, k, c]) => tip.row(c, n, r[k] >= 0 ? `${C.MON[g.dayM[r[k]]]} ${g.dayD[r[k]]}` : r[k] === -1 ? 'none that year' : 'not enough data')).join('') + tip.note('Tap a dot to open that day, or tap here to open the year'); } }) });
-    const keys = ['lastFrz', 'firstFrz', 'first90', 'last90', 'firstSnow', 'lastSnow', ...(g.cli ? ['firstCover', 'lastCover'] : [])];
-    const names = { lastFrz: 'Last spring freeze', firstFrz: 'First fall freeze', first90: 'First 90 °F', last90: 'Last 90 °F', firstSnow: 'First snow', lastSnow: 'Last snow', firstCover: 'First 1 in snow cover', lastCover: 'Last 1 in snow cover' };
-    return { option, table: { cols: ['Year', ...keys.map((k) => names[k])], rows: yrs.map((r) => [String(r.y), ...keys.map((k) => (r[k] >= 0 ? ymd(g, r[k]) : r[k] === -1 ? 'none' : ''))]) }, pointClick: 'nav', axisNav: (p) => { const r = yrs[Math.round(p[0])]; if (r) UI.go(UI.link(`h/${r.y}`)); }, height: 360 };
+  /* One milestone by year, from Milestones. The Data button lists every milestone for every year. */
+  function firstLast(R, M, k, year, names, mid) {
+    const g = R.grid, span = k === 'span', rows = M.rows[k], from = C.CUM[Milestones.start(M, k)];
+    const lab = (v) => (span ? `${Math.round(v)}` : C.doyLabel(from + v)), good = rows.filter((r) => r.state === 'ok'), vals = good.map((r) => r.pos), pad = Math.max(3, (Math.max(...vals) - Math.min(...vals)) * 0.08);
+    const say = (r) => Milestones.say(r, span, (d) => `${C.MON[g.dayM[d]]} ${g.dayD[d]}`, span ? 1 : 0);
+    const option = base({ xAxis: { type: 'category', data: rows.map((r) => String(r.y)), axisLabel: { color: MUTED, fontSize: 10 }, axisLine: { lineStyle: { color: RULE } } },
+      yAxis: valAxis({ min: Math.floor(Math.min(...vals) - pad), max: Math.ceil(Math.max(...vals) + pad), axisLabel: { color: MUTED, fontSize: 10, formatter: lab } }),
+      series: [{ name: names[k], type: 'line', connectNulls: false, symbol: 'circle', lineStyle: { width: 1, color: alpha('#8b95a1', 0.45) },
+        data: rows.map((r) => (r.state !== 'ok' ? null : { value: r.pos, symbolSize: r.y === year ? 12 : 7, itemStyle: { color: r.y === year ? '#0b57d0' : '#8b95a1' } })),
+        markLine: isNaN(mid) ? undefined : { symbol: 'none', silent: true, data: [{ yAxis: mid, label: { formatter: span ? `usual ${mid} days` : `usual ${lab(mid)}`, color: INK, fontSize: 10, position: 'insideEndTop' } }], lineStyle: { color: alpha(INK, 0.6), type: [5, 4], width: 1 } } }],
+      tooltip: Object.assign(tipBase(), { formatter: (ps) => { const r = rows[dataIdx(ps)]; return tip.head(String(r.y)) + tip.row('#0b57d0', names[k], say(r)) + tip.note('Tap here to open the year'); } }) });
+    const keys = Milestones.DEFS.map((d) => d.k).filter((q) => q in names && M.rows[q]), years = [...new Set(keys.flatMap((q) => M.rows[q].map((r) => r.y)))].sort((a, b) => a - b), get = Object.fromEntries(keys.map((q) => [q, new Map(M.rows[q].map((r) => [r.y, r]))]));
+    return { option, table: { cols: ['Year', ...keys.map((q) => names[q])], rows: years.map((y) => [String(y), ...keys.map((q) => Milestones.say(get[q].get(y), q === 'span', (d) => ymd(g, d)))]) }, axisNav: (p) => { const r = rows[Math.round(p[0])]; if (r) UI.go(UI.link(`h/${r.y}`)); }, height: 320 };
   }
 
   /* ======================= trends ======================= */
@@ -8042,6 +8043,37 @@ const Pages = (() => {
     });
   }
 
+  /* ======================= first and last dates ======================= */
+  /** Freezes, warm days and snow by year: one year against the usual dates (milestones.js). Choices are kept in the address. */
+  function firstDates(R) {
+    const g = R.grid, cli = g.cli, south = M_().lat < 0, q = new URLSearchParams(location.hash.split('?')[1] || '');
+    const M = R._milestones ||= Milestones.build({ t0: g.t0, y0: g.y0, y1: g.y1, south, snowAt: cli ? 0.1 : 0.01,
+      fields: { low: g.climateDaily?.low || R.daily.Tmin, high: R.daily.Tmax, snow: cli ? cli.snow : R.daily.snow, depth: g.sd } });
+    const keys = Milestones.shown(M); if (!keys.length) return null;
+    const heat = (t) => C.fT(t), names = { lastFrz: 'Last spring freeze', firstFrz: 'First fall freeze', span: 'Freeze-free days', last90: `Last ${heat(90)} high`, lastSnow: 'Last snowfall', firstSnow: 'First snowfall', lastCover: 'Last snow cover', firstCover: 'First snow cover' };
+    Milestones.DEFS.forEach((d) => { if (d.k[0] === 't') names[d.k] = `First ${heat(d.at)} high`; });
+    const years = [...new Set(keys.flatMap((k) => M.rows[k].filter((r) => r.state !== 'missing' && r.state !== 'pending').map((r) => r.y)))].sort((a, b) => b - a), st = ui.state.dates ||= {};
+    if (st.id !== M_().id) Object.assign(st, { id: M_().id, k: q.get('dates'), year: +q.get('year'), base: q.get('usual') });
+    if (!keys.includes(st.k)) st.k = keys[0];
+    if (!years.includes(st.year)) st.year = years.includes(Milestones.opening(M)) ? Milestones.opening(M) : years[0];
+    const normal = g.y0 <= 1991 && g.y1 >= 2020; if (st.base !== 'normal' || !normal) st.base = 'all';
+    const range = () => (st.base === 'normal' ? [1991, 2020] : undefined), yr = (y) => (south ? `${y}–${String(y + 1).slice(2)}` : y), link = (r, txt) => (r.d >= 0 ? dayLink(r.d, txt) : `<a href="${UI.link(`h/${r.y}`)}">${txt}</a>`);
+    const short = (d) => `${C.MON[g.dayM[d]]} ${g.dayD[d]}`, tell = (k, pos) => (isNaN(pos) ? '–' : k === 'span' ? `${pos} days` : C.doyLabel(C.CUM[Milestones.start(M, k)] + pos));
+    const body = () => keys.map((k) => { const s = Milestones.stats(M, k, st.year, range()), span = k === 'span', r = s.row, say = Milestones.say(r, span, short);
+      const sub = r?.state === 'ok' ? [Number.isFinite(s.diff) ? Milestones.apart(k, s.diff) : '', s.place].filter(Boolean).join(', ') : '', end = (x) => (x ? `${link(x, span ? `${x.pos} days` : short(x.d))}<br><small>${span ? yr(x.y) : g.dayY[x.d]}</small>` : '–');
+      return `<tr${k === st.k ? ' class="hi"' : ''}><th scope="row"><button type="button" class="linkish" data-dates="${k}" aria-pressed="${k === st.k}">${names[k]}</button></th><td>${r && r.d >= 0 && r.state !== 'gap' ? dayLink(r.d, say) : say}${sub ? `<br><small>${sub}</small>` : ''}</td><td>${tell(k, s.mid)}</td><td>${end(s.first)}</td><td>${end(s.last)}</td><td>${s.n}</td><td>${span ? '–' : s.none}</td></tr>`; }).join('');
+    const inner = () => `<div class="dt-wrap"><table class="dt"><thead><tr><th scope="col">Milestone</th><th scope="col">${yr(st.year)}</th><th scope="col">Usual</th><th scope="col">Earliest or shortest</th><th scope="col">Latest or longest</th><th scope="col">Years counted</th><th scope="col">Years without</th></tr></thead><tbody>${body()}</tbody></table></div>`;
+    const title = () => `${names[st.k]} by year`;
+    UI.reg('firstLast', () => C2.firstLast(R, M, st.k, st.year, names, Milestones.stats(M, st.k, st.year, range()).mid));
+    const html = `<div class="ctl"><label class="tsel">Year <select id="dtYear">${years.map((y) => `<option value="${y}"${y === st.year ? ' selected' : ''}>${yr(y)}</option>`).join('')}</select></label>${normal ? `<label class="tsel">Usual dates from <select id="dtBase"><option value="all">all years</option><option value="normal"${st.base === 'normal' ? ' selected' : ''}>1991–2020</option></select></label>` : ''}</div>`
+      + `<div id="dtRows">${inner()}</div>` + UI.h.figure('firstLast', title(), 'Choose a milestone above to chart it. Each dot is a year, and the chosen year is blue. The dashed line is the usual date. The Data button lists every milestone for every year.', { height: 320 })
+      + `<details><summary>How dates are counted</summary>${prose(`A freeze is a low of ${C.fT(32)} or colder. Snowfall is ${cli ? `${C.fP(0.1, 1)} or more` : `${C.fP(0.01, 2)} or more of liquid that fell as snow`}, and snow cover is ${C.fP(1, 0)} or more on the ground. The usual date is the median. Freeze-free days lie between the last spring freeze and the first fall freeze. ${south ? 'Years run from July to June here.' : 'The last snowfall is from the winter that ends in the year, and the first is from the winter that begins in it.'}`)}${prose('A year counts only when its date is certain: no reading may be missing on a day when the date could have fallen, judging by the earliest and latest dates of all years here.')}</details>`;
+    const show = () => { $('#dtRows').innerHTML = inner(); bind(); const f = document.getElementById('fig-firstLast'), h = f?.querySelector('h3'); if (h) h.textContent = title(); redraw('firstLast');
+      const [path, old] = location.hash.split('?'), p = new URLSearchParams(old || ''); p.set('dates', st.k); p.set('year', st.year); if (st.base === 'normal') p.set('usual', 'normal'); else p.delete('usual'); history.replaceState(history.state, '', `${path}?${p}`); };
+    const bind = () => $$('[data-dates]').forEach((b) => b.addEventListener('click', () => { st.k = b.dataset.dates; show(); $(`[data-dates="${st.k}"]`)?.focus({ preventScroll: true }); }));
+    return { html, mount() { bind(); $('#dtYear').addEventListener('change', (e) => { st.year = +e.target.value; show(); }); $('#dtBase')?.addEventListener('change', (e) => { st.base = e.target.value; show(); }); } };
+  }
+
   /* ======================= records ======================= */
   function records() {
     const R = R_(), g = R.grid, rec = A2.records(R), P = place(), ru = A2.runs(R);
@@ -8068,15 +8100,12 @@ const Pages = (() => {
       + UI.h.figure('returnPlot', `Return levels in ${P}`, 'Observed annual extremes (dots) plotted at their empirical return periods, with GEV and Gumbel fits.', { height: 380, tools: sel }) + `<div id="rpTables">${rpHtml()}</div>`));
     const streakHtml = `<div class="lists">${ru.streaks.map((s) => `<div class="list"><h3>${s.label}</h3><ol>${s.top.map((x) => `<li><span>${x.len} days</span>${dayLink(x.start, shortDate(x.start))} to ${dayLink(x.end, shortDate(x.end))}</li>`).join('') || '<li>None</li>'}</ol></div>`).join('')}</div>`;
     secs.push(sec('r-streaks', 'Streaks', 'Longest streaks', prose('Consecutive days meeting each condition. A day without a complete record ends a streak.') + streakHtml));
-    const names = { lastFrz: 'Last spring freeze', firstFrz: 'First fall freeze', first90: 'First 90 °F high', last90: 'Last 90 °F high', firstSnow: 'First snowfall', lastSnow: 'Last snowfall', firstCover: 'First 1 in snow cover', lastCover: 'Last 1 in snow cover' };
-    const srows = Object.keys(names).filter((k) => ru.summ[k] && ru.summ[k].n > 0).map((k) => { const s = ru.summ[k]; return [names[k], C.doyLong(s.med), dayLink(s.earliest, shortDate(s.earliest)), dayLink(s.latest, shortDate(s.latest)), `${s.n}`, `${s.never}`]; });
-    secs.push(sec('r-dates', 'First and last dates', 'First and last dates', prose(`Freeze means a low of 32 °F or colder. Snowfall means ${g.cli ? 'at least 0.1 in measured' : 'at least 0.01 in liquid equivalent typed as snow'}.`)
-      + table(['Event', 'Median date', 'Earliest', 'Latest', 'Years with it', 'Years without'], srows)
-      + fig('firstLast', () => C2.firstLast(R), `Freeze and 90 °F dates by year`, 'Each dot is one year’s date for that event, read on the left axis (earlier in the year at the bottom): the last spring freeze and first fall freeze (lows of 32 °F or below), and the first and last highs of 90 °F or more. Lines join consecutive years; a gap means that year had no such day or too little data, which can leave a dot on its own. Dashed lines mark the median dates. Click a dot to open that day; the Data button lists every first and last date by year.', { height: 360 })));
+    const dates = firstDates(R);
+    if (dates) secs.push(sec('r-dates', 'First and last dates', 'First and last dates', dates.html));
     secs.push(...Pages4.recordsExtra());
     UI.page({ nav: 'records', head:head+'<div id="recordProfile"></div>', secs, title: `${M_().id} records` });
     window.ClimateCheck?.mount($('#recordProfile'),R,M_(),[lastDataDay(R)],()=>Data.repoText(M_().id,'daily.csv'),[],{route:UI.link,date:UI.state.contextDate||undefined});
-    Pages4.recordsAfter();
+    Pages4.recordsAfter(); dates?.mount();
     const s = $('#rpSel'); if (s) s.addEventListener('change', () => { ui.state.rpKey = s.value; redraw('returnPlot'); $('#rpTables').innerHTML = rpHtml(); });
   }
 
@@ -11762,6 +11791,7 @@ const UI = (() => {
         const comparison=document.querySelector('#annualAudit[open]')||hashQuery().has('check')&&document.querySelector('#recordCheck[open]');
         if(comparison)comparison.scrollIntoView({block:'start'});
         else if(figure)figure.scrollIntoView({block:'start'});
+        else if(r.page==='records'&&hashQuery().has('dates'))document.getElementById('r-dates')?.scrollIntoView({block:'start'});
         else window.scrollTo({ top: 0 });
       }
       state.keepScroll = false;
