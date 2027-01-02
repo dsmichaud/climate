@@ -26,7 +26,8 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - Changed on purpose: temperatures are compared as the whole degrees shown; the percentile uses all years loaded, not 1991 on; the three hours of rain before a reading are the three just before it (the old page skipped the last one); blanks that mean something (no gust, calm, too mild for wind chill) no longer count as missing readings.
 - Not carried over: the count for several airports side by side, the rule comparing a station with Concord (the Coast vs. inland step covers it), and saving single events.
 - Evidence: since 1991 at Boston and Pease, blizzard, thunder, pressure, high wind and fog searches return the same hours as the old page. The rest differ only by the changes above and by the daily source each page uses. Boston's 14 searches: `muggy` 200 and 200 times, `freeze` 129 and 129. Similar stretches picks Hurricane Gloria (September 27, 1985) as the closest to Hurricane Bob at Pease.
-- **Next action:** once this is live and checked, make `events/index.html` and `events/analogs.html` forward old links and delete `events/search.js`, `engine.js`, `narrative.*`, `analogs.js`, `analog-core.js` and `analog-worker.js` if nothing else uses them. Then Outdoor comfort.
+- Both were live and checked on 2027-01-02, so `events/index.html` and `events/analogs.html` only forward old links now, and their scripts are gone. `events/engine.js` stays for Outdoor comfort and Coast vs. inland, and `events/narrative.*` for Storm replays. The `fast/` trial page is deleted too; the other `fast/` files are in use.
+- **Next action:** Outdoor comfort, into Work windows.
 
 ## Station moves on every Data quality page
 
@@ -67,7 +68,7 @@ Found 2026-12-31. IEM now answers `/json/`, `/geojson/`, `/api/1/` and `/cache/`
 Built 2026-12-30 at the user's request: a trial of separate file storage (Cloudflare R2) with the 20 archived stations, before any decision to store every U.S. and Canadian airport. Nothing was downloaded in bulk from IEM and no station page uses it.
 
 - `fast/pack.js` packs many years of a station's CSV into one file arranged by column, and gives back the same text. `fast/build.cjs` unpacks and compares every file before keeping it. All 20 stations (1,260 years) pass: about 140 MB of yearly files become about 52 MB. Boston's 91 years are 3.9 MB.
-- `fast/index.html` loads a station both ways and shows the times. It is not linked from any page. In a local test at 20 Mbps with a slowed processor, Boston took 2.3 s against 4.9 s. That is not a phone result.
+- `fast/index.html` loaded a station both ways and showed the times (deleted 2027-01-02). In a local test at 20 Mbps with a slowed processor, Boston took 2.3 s against 4.9 s. That is not a phone result.
 - `.github/workflows/storage-trial.yml` copies the published files, packs them and uploads them. It needs the secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, limited to the bucket `station-climate`.
 - The [first upload](https://github.com/dsmichaud/climate/actions/runs/52852714186) worked on 2026-12-30. The workflow then read Boston's file back from the public address, byte for byte, with the header a browser on the site needs. The files are a snapshot and do not update each night.
 - The user's iPhone, Boston: 0.41 s against 1.55 s on home Wi-Fi, 4.07 s against 17.9 s on weak cellular. The user then chose to use the compact files on the 20 station pages.

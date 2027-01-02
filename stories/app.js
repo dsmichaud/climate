@@ -194,7 +194,7 @@ function draw(){
  window.NwsReader?.tick(frame(i));
  $('stamp').textContent=fmt(frame(i))+' ET';
  const thermal=['Heat','Cold'].includes(current.category);
- $('analogs').href='../events/analogs.html?'+new URLSearchParams({station:id,event:'custom',date:iso(frame(i)),hour:new Date(frame(i)).getUTCHours(),profile:thermal?'thermal':current.category==='Wind'?'wind':'storm',clock:thermal?1:0});
+ $('analogs').href='../#/'+id+'/1900-'+new Date().getFullYear()+'/analogs?'+new URLSearchParams({stretch:1,date:iso(frame(i)),hour:new Date(frame(i)).getUTCHours(),like:thermal?'thermal':current.category==='Wind'?'wind':'storm',clock:thermal?1:0});
  const mark=current.marks.findIndex(a=>hourOf(a)===i&&a[1]===id);
  $('chapter').hidden=mark<0;
  if(mark>=0)$('chapter').textContent=current.marks[mark][3];
