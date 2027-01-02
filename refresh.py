@@ -28,7 +28,6 @@ STATE_FIPS = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': 
 APP_FILES = [
     'visitors/index.html', 'visitors/traffic.js', 'visitors/world.svg', 'visitors/states.svg',
     'index.html',
-    'hourly.js',
     'bias.js',
     'events/index.html',
     'events/analogs.html',
