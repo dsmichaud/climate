@@ -37,7 +37,8 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - **Coast vs. inland** is now "Hour by hour" in Compare (`hour-pairs.js`, `comparePairs` in `index.html`), for any two airports. Address: `#/compare/1991-2025/KPSM,KMHT?hours=1&m0=4&m1=6&h0=12&h1=17&gap=20&level=70&wind=1&dir0=45&dir1=160&speed=3&days=split&day=2022-05-21`, and `show=` Td, W or V. With three or four stations, `a=` and `b=` name the two. Values in the address are in °F, mph and miles.
 - Airports in different time zones are matched at the same moment, on the first one's clock. Months and hours may wrap. The old page listed only the second station's advantage; this one also lists the first's.
 - Evidence: 1991 to 2025, April to June, noon to 5 PM, Pease and Manchester: 18,281 pairs on both pages, 8,618 with the sea wind filter on both, and the same leading dates. "Reached 70 while the coast did not" is 1,771 of 7,549 hours here and 1,979 of 7,519 there, because temperatures are whole degrees here (21.1°C is 69.98°F, which the old page counted as below 70).
-- **Next action:** check it live, forward `coast/`, then the national storm list.
+- Live and checked on 2027-01-02 (Pease and Manchester, Missoula and Phoenix), so `coast/` only forwards old links now. No page reads the event files or `events/engine.js` any more.
+- **Next action:** one national storm list that opens storms in Region, replacing Storm replays and Famous storms.
 
 ## Station moves on every Data quality page
 
