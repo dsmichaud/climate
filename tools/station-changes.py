@@ -4,6 +4,9 @@
 NOAA compares every station with its neighbors and removes shifts the neighbors did not share (GHCN-Monthly version 4, about
 90 MB to download). The adjustment is the adjusted minus the measured monthly mean, averaged over each year, in °F. NOAA
 revises it as new months arrive, so run this again each January:  python3 tools/station-changes.py [folder with the two files]
+
+Also writes then/network.json: the same adjustment for the NOAA record of every other U.S. airport, by NOAA's station number, as
+{first year, [[years, value], ...], shifts}. No years are left out there, because moves before the airport are not known one by one.
 """
 import datetime, io, json, pathlib, sys, tarfile, urllib.request
 
@@ -34,10 +37,10 @@ NOTES = {'KMHT': 'Readings before 1998 are left out. They have long gaps, and fr
                  'so those years look milder than they were.'}
 
 
-def months(kind, folder):
+def months(kind, folder, more=()):
     name = f'ghcnm.tavg.latest.{kind}.tar.gz'
     data = (pathlib.Path(folder) / name).read_bytes() if folder else urllib.request.urlopen(SOURCE % kind, timeout=300).read()
-    ids, out = {v: k for k, v in NOAA.items()}, {}
+    ids, out = {**{v: v for v in more}, **{v: k for k, v in NOAA.items()}}, {}
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
         file = next(m for m in tar if m.name.endswith('.dat'))
         for line in tar.extractfile(file):
@@ -52,26 +55,61 @@ def months(kind, folder):
     return out
 
 
+def changes(own, measured, start):
+    """Adjustment by year from `start`, and the months where it shifts. None when nothing is left to compare."""
+    year = lambda t: t // 12
+    gap = {t: (v - measured[t]) * 1.8 for t, v in own.items() if t in measured and year(t) >= start}
+    by = {}
+    for t, v in gap.items():
+        by.setdefault(year(t), []).append(v)
+    # A year needs half its months. NOAA leaves out stretches it could not settle.
+    by = {y: round(sum(v) / len(v), 2) for y, v in by.items() if len(v) >= 6}
+    if not by:
+        return None
+    # A shift starts where the adjustment first departs from the last value for the same calendar month.
+    seen, moves = {}, []
+    for t in sorted(gap):
+        if t % 12 in seen and abs(gap[t] - seen[t % 12]) > .17:
+            moves.append(t)
+        seen[t % 12] = gap[t]
+    shifts = [t for i, t in enumerate(moves) if not i or t - moves[i - 1] > 3]
+    return {'adj': [by.get(y) for y in range(min(by), max(by) + 1)], 'first': min(by), 'shifts': [f'{year(t)}-{t % 12 + 1:02d}' for t in shifts]}
+
+
+def network(adjusted, measured):
+    """Every record that is not one of the named stations, with equal years in a row written once."""
+    out = {}
+    for station, own in adjusted.items():
+        found = None if station in NOAA else changes(own, measured.get(station, {}), 1850)
+        if found:
+            runs = []
+            for v in found['adj']:
+                if runs and runs[-1][1] == v:
+                    runs[-1][0] += 1
+                else:
+                    runs.append([1, v])
+            out[station] = [found['first'], runs, found['shifts']]
+    return dict(sorted(out.items()))
+
+
+def airports():
+    """NOAA station numbers of the U.S. airports in IEM's networks."""
+    from concurrent.futures import ThreadPoolExecutor
+    states = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR GU'.split()
+    get = lambda st: json.load(urllib.request.urlopen(f'https://iem.weather.im/geojson/network/{st}_ASOS.geojson', timeout=120))['features']
+    with ThreadPoolExecutor(6) as pool:
+        found = {f['properties'].get(k) for fs in pool.map(get, states) for f in fs for k in ('ncei91', 'ncdc81')}
+    stored = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'airports' / 'index.json').read_text())['stations']
+    return {i for i in found | {s['meta'].get('ghcn') for s in stored.values()} if i}
+
+
 def build(adjusted, measured, today):
     stations, year = {}, lambda t: t // 12
     for station, own in adjusted.items():
+        if station not in NOAA:
+            continue
         moved = MOVES.get(station, [f'{FIRST.get(station, 1900)}-01-01'])[0]
-        start = int(moved[:4]) + (moved[5:] != '01-01')
-        gap = {t: (v - measured[station][t]) * 1.8 for t, v in own.items() if t in measured[station] and year(t) >= start}
-        by = {}
-        for t, v in gap.items():
-            by.setdefault(year(t), []).append(v)
-        # A year needs half its months. NOAA leaves out stretches it could not settle.
-        by = {y: round(sum(v) / len(v), 2) for y, v in by.items() if len(v) >= 6}
-        # A shift starts where the adjustment first departs from the last value for the same calendar month.
-        seen, moves = {}, []
-        for t in sorted(gap):
-            if t % 12 in seen and abs(gap[t] - seen[t % 12]) > .17:
-                moves.append(t)
-            seen[t % 12] = gap[t]
-        shifts = [t for i, t in enumerate(moves) if not i or t - moves[i - 1] > 3]
-        stations[station] = {'adj': [by.get(y) for y in range(min(by), max(by) + 1)], 'first': min(by),
-                             'shifts': [f'{year(t)}-{t % 12 + 1:02d}' for t in shifts]}
+        stations[station] = changes(own, measured[station], int(moved[:4]) + (moved[5:] != '01-01'))
     for station, move in MOVES.items():
         stations.setdefault(station, {})['moved'] = move
     for station, others in REGION.items():
@@ -89,13 +127,19 @@ def build(adjusted, measured, today):
     for field, values in (('near', NEAR), ('start', START), ('note', NOTES)):
         for station, value in values.items():
             stations.setdefault(station, {})[field] = value
-    last = max(max(v) for v in adjusted.values())
+    last = max(max(v) for k, v in adjusted.items() if k in NOAA)
     return {'made': str(today), 'through': f'{year(last)}-{last % 12 + 1:02d}', 'stations': dict(sorted(stations.items()))}
 
 
 if __name__ == '__main__':
     folder = sys.argv[1] if len(sys.argv) > 1 else None
-    result = build(months('qcf', folder), months('qcu', folder), datetime.date.today())
+    more = airports()
+    adjusted, measured = months('qcf', folder, more), months('qcu', folder, more)
+    result = build(adjusted, measured, datetime.date.today())
     target = pathlib.Path(__file__).resolve().parent.parent / 'then' / 'stations.json'
     target.write_text(json.dumps(result, separators=(',', ':'), ensure_ascii=False) + '\n', encoding='utf-8')
     print(target, target.stat().st_size, 'bytes;', len(result['stations']), 'stations through', result['through'])
+    wide = network(adjusted, measured)
+    target = target.with_name('network.json')
+    target.write_text('{\n' + ',\n'.join(json.dumps(k) + ':' + json.dumps(v, separators=(',', ':')) for k, v in wide.items()) + '\n}\n', encoding='utf-8')
+    print(target, target.stat().st_size, 'bytes;', len(wide), 'of', len(more), 'airport records')

@@ -773,6 +773,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 }
 
 .subtabs.ev{margin:12px 0 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .subtabs.ev a{flex:none;padding:9px 12px} @media (max-width:600px){.subtabs.ev{gap:0} .subtabs.ev a{padding:11px 8px}}
+.dc{--then:#275c99;--now:#9c2a6e;max-width:960px;font-variant-numeric:tabular-nums}.dc section{margin:0 0 22px}.dc [hidden]{display:none!important}.dc #dc-more{display:none;margin-top:10px}.dc .key i.bar{position:static;display:inline-block;width:20px;height:4px;padding:0;min-height:0;border:0}.dc h2{font-size:22px;line-height:1.3;margin:0;text-wrap:balance}.dc h3{font:700 16px/1.3 var(--ui);margin:18px 0 2px}.dc .lead{color:var(--ink);font-size:16px;margin:8px 0 0}.dc .pick{margin:0 0 14px}.dc .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:14px 0 0}.dc .key i{display:inline-block;vertical-align:middle;margin-right:6px;background:#a9b6b9}.dc .key .dot{width:7px;height:7px;border-radius:50%}.dc .key .bar{width:20px;height:4px;border-radius:2px}.dc .key .dash{width:20px;height:0;border-top:2px dashed var(--muted);background:none}.dc svg{display:block;width:100%;height:auto;touch-action:pan-y}.dc svg text{font:12px var(--ui);fill:var(--muted)}.dc svg text.v{fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}.dc svg text.b{font-weight:700;font-size:14px}.dc svg a text{fill:var(--blue)}.dc svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}.dc #dc-year{margin:4px 0 0;font-size:14px;color:var(--ink);min-height:22px}.dc .wide{overflow-x:auto;margin:10px -20px 0;padding:0 20px}.dc table{width:100%;border-collapse:collapse;font-size:14.5px}.dc th{font-weight:400;color:var(--muted);font-size:13px;white-space:nowrap}.dc th,.dc td{padding:7px 6px;text-align:right}.dc th:first-child,.dc td:first-child{text-align:left;padding-left:0}.dc td:last-child,.dc th:last-child{padding-right:0}.dc tbody td,.dc tbody th{border-top:1px solid var(--soft)}.dc tbody th{padding-top:16px;border-top:0;color:var(--ink);font-weight:700;font-size:14px}.dc tbody th span{position:sticky;left:0}.dc td button{all:unset;cursor:pointer;color:var(--blue);text-decoration:underline;text-underline-offset:2px}.dc td button:hover{background:none;text-decoration-thickness:2px}.dc td button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.dc tr.on td{background:var(--soft)}.dc tr.on button{color:var(--ink);font-weight:700;text-decoration:none}.dc tr.on td:first-child{box-shadow:-8px 0 var(--soft)}.dc tr.on td:last-child{box-shadow:8px 0 var(--soft)}.dc tr.sub td{border-top:0;padding-top:0;color:var(--muted);font-size:13px}.dc th.a{color:var(--then);font-weight:700}.dc th.z{color:var(--now);font-weight:700}.dc td.a,.dc td.z{font-weight:700}.dc tr.sub td.a,.dc tr.sub td.z{font-weight:400}.dc td.un{color:var(--muted)}.dc td small{display:block;font-size:12px;color:var(--muted);font-weight:400}.dc .foot{font-size:13.5px;margin:12px 0 0}.dc #dc-site p{color:var(--ink);margin:6px 0 0}.dc details>summary{cursor:pointer;color:var(--blue);padding:10px 0}.dc details p{font-size:14px;margin:0 0 8px}@media(max-width:680px){.dc h2{font-size:19px}.dc .wide{margin:8px -14px 0;padding:0 14px}.dc .few .o{display:none}.dc .few td:first-child{width:46%}.dc table:not(.few) :is(td,thead th):first-child{position:sticky;left:-14px;padding-left:14px;margin-left:-14px;background:var(--surface);min-width:132px}.dc table:not(.few) tr.on td:first-child{background:var(--soft);box-shadow:none}.dc th,.dc td{padding:8px 5px}.dc #dc-more{display:inline-block}}
 .evsec{margin:30px 0 0} .evsec h2{font-size:24px;margin:0 0 6px} .evsec>p,#famousList>p{font-size:14px;margin:12px 0 0}
 .evl{list-style:none;margin:8px 0 0;padding:0;max-width:860px;border-top:1px solid var(--rule)}
 .evl li{display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:2px 14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--rule)}
@@ -856,6 +857,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./good-days.js?v=1"></script>
 <script src="./hour-climate.js?v=1"></script>
 <script src="./hour-pairs.js?v=1"></script>
+<script src="./decades.js?v=1"></script>
+<script src="./decades-view.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-moves.js?v=1"></script>
 <script src="./station-history.js?v=3"></script>
@@ -885,7 +888,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
     <p class="pnote" id="homeSearchHint">Try Durham, NH or KPSM. Save a station and it leads this page.</p>
     <nav class="doors" aria-label="Start here">
       <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="digest/">Unusual right now</a><a href="forecast-history/">Forecast accuracy</a></div>
-      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a data-door="hours" href="#/KPSM/1900-2026/hours">Hourly climate</a><a data-door="records?dates=lastFrz" href="#/KPSM/1900-2026/records?dates=lastFrz">First and last dates</a><a data-door="work?good=1" href="#/KPSM/1900-2026/work?good=1">Outdoor comfort</a><a href="then/">Decades compared</a></div>
+      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a data-door="hours" href="#/KPSM/1900-2026/hours">Hourly climate</a><a data-door="records?dates=lastFrz" href="#/KPSM/1900-2026/records?dates=lastFrz">First and last dates</a><a data-door="work?good=1" href="#/KPSM/1900-2026/work?good=1">Outdoor comfort</a><a data-door="longrec?decades=1" href="#/KPSM/1900-2026/longrec?decades=1">Decades compared</a></div>
       <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a data-door="famous?where=us" href="#/KPSM/1900-2026/famous?where=us">Famous storms</a><a data-door="find?several=1" href="#/KPSM/1900-2026/find?several=1">Search by conditions</a></div>
       <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="#/compare/1991-2026/KPSM,KMHT?hours=1">Two airports, hour by hour</a><a href="rankings/">Climate rankings</a></div>
     </nav>
@@ -10708,9 +10711,27 @@ const Pages4 = (() => {
   }
 
   /* ======================= long record (GHCN-Daily) ======================= */
+  /** Ten-year averages compared (decades.js). The stations first built for it have years before a move left out by hand; the rest use NOAA's airport record. */
+  async function decades(ways) {
+    const meta = M_(), file = (f) => fetch(f).then((r) => { if (!r.ok) throw Error(f); return r.json(); });
+    UI.page({ nav: 'longrec', head: pageHead('Decades compared', 'Ten-year averages of temperature, hot and cold days, rain and snow.') + ways, body: '<div id="dcHost"></div>', title: `${meta.id} decades compared` });
+    DecadesView.mount($('#dcHost'), { link: (p) => UI.link(p), load: async () => {
+      const own = (await file('then/stations.json?v=1').catch(() => null))?.stations[meta.id];
+      if (own) { const book = await HistoryRanks.load(meta.id).catch(() => null); if (book) return { book, info: own }; }
+      const [got, all] = await Promise.all([Data.fetchGhcnd(meta, null, null).catch(() => ({})), file('then/network.json?v=1').catch(() => ({}))]);
+      if (!got.rows?.length) {
+        const R = R_(), g = R.grid, rain = A2.records(R).precipArr, rows = Array.from({ length: g.nDays }, (_, d) => ({ date: A2.ymd(g, d), tmax: R.daily.Tmax[d], tmin: R.daily.Tmin[d], prcp: rain[d], snow: NaN }));
+        return { book: DecadesView.book(rows), why: 'No daily record is on file for this station.', source: `NOAA’s daily record ${got.id ? 'did not load' : 'is not on file for this station'}, so highs and lows come from the airport reports loaded here, ${R.period[0]} to ${R.period[1]}. Hourly reports can miss the day’s true high and low by a degree or so.` };
+      }
+      const id = got.id || '', town = /^US[^W]/.test(id) && !meta.ghcn, book = DecadesView.book(got.rows); return { book, info: { ...DecadesView.info(all[id]), moves: /^US/.test(id) ? [StationMoves.history(meta.id, C.fT(0).includes('C'))] : [] },
+        source: `The daily record is NOAA’s ${id}.${town ? ' That number belongs to an observer near the airport, not the airport itself.' : ' It can include an earlier site, such as an office in the city, and no years are left out for that.'}` };
+    } });
+  }
   async function longrec() {
+    const asked = new URLSearchParams(location.hash.split('?')[1] || '').get('decades') === '1', ways = `<div class="seg ways"><a class="tbtn" href="${UI.link('longrec')}"${asked ? '' : ' aria-current="page"'}>Every year</a><a class="tbtn" href="${UI.link('longrec?decades=1')}"${asked ? ' aria-current="page"' : ''}>Decades compared</a></div>`;
+    if (asked) return decades(ways);
     const R = R_(), meta = M_(), s2 = S('lr', () => ({ id: '' })); save('lr');
-    const head = pageHead(`Long record`, 'The official daily record of highs, lows, precipitation and snowfall from NOAA’s Global Historical Climatology Network (GHCN-Daily), which at many airports reaches back to the late 1800s, much further than the hourly reports. Daily statistics here use that consistent record end to end.');
+    const head = pageHead(`Long record`, 'The official daily record of highs, lows, precipitation and snowfall from NOAA’s Global Historical Climatology Network (GHCN-Daily), which at many airports reaches back to the late 1800s, much further than the hourly reports. Daily statistics here use that consistent record end to end.') + ways;
     UI.page({ nav: 'longrec', head, body: `<div id="lrOut">${prose('Loading the GHCN-Daily record…')}</div>`, title: `${meta.id} long record` });
     const res = await Data.fetchGhcnd(meta, null, s2.id || null).catch((e) => ({ rows: null, error: e.message }));
     const out = $('#lrOut'); if (!out) return;
@@ -10735,7 +10756,7 @@ const Pages4 = (() => {
       + (L.years.some((r) => !isNaN(r.snow)) ? UI.h.figure('lrS', 'Annual snowfall (calendar year)', 'Years with at least 300 days of snowfall values.', { height: 300 }) : '')
       + UI.h.figure('lrHot', 'Days at 90 °F or more', 'Per year.', { height: 280 }) + UI.h.figure('lrSeason', 'Freeze-free season', 'Days from the last spring freeze to the first fall freeze.', { height: 280 })
       + `<h2 class="sub2">By decade</h2>` + table(['Decade', 'Mean temp.', 'Precipitation', 'Snowfall', 'Days ≥ 90 °F', 'Freezing nights', 'Freeze-free days'], decRows)
-      + prose('<p class="caveat">GHCN-Daily values have NOAA’s quality checks but no adjustment for station moves or instrument changes, so long trends can include steps from those; ' + (meta.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(meta.id)}">Decades compared</a> compares ten-year averages from one site, with NOAA’s corrections where it has them.` : 'compare with the hourly record and the Data quality page.') + '</p>');
+      + prose('<p class="caveat">GHCN-Daily values have NOAA’s quality checks but no adjustment for station moves or instrument changes, so long trends can include steps from those; ' + (/^(K|P)/.test(meta.id) ? `<a href="${UI.link('longrec?decades=1')}">Decades compared</a> compares ten-year averages from one site, with NOAA’s corrections where it has them.` : 'compare with the hourly record and the Data quality page.') + '</p>');
     UI.mount(out);
   }
 
@@ -11359,7 +11380,7 @@ const UI = (() => {
     // Regional view settings travel with the selected date, but station-specific searches do not.
     if (r.page === 'region') for (const k of ['archive','replay']) if (active.has(k)) targetQuery.set(k,active.get(k));
     if (r.page === 'find') for (const k of ['q','several','preset']) if (active.has(k)) targetQuery.set(k,active.get(k));
-    if (r.page === 'work' && active.get('good') === '1' || ['hours', 'famous'].includes(r.page)) active.forEach((v,k) => targetQuery.set(k,v));
+    if (r.page === 'work' && active.get('good') === '1' || ['hours', 'famous'].includes(r.page) || r.page === 'longrec' && active.get('decades') === '1') active.forEach((v,k) => targetQuery.set(k,v));
     const suffix = targetQuery.size ? '?' + targetQuery.toString() : '';
     return link([r.page,...args].join('/') + suffix,id,[r.requestedY0 ?? r.y0,r.requestedY1 ?? r.y1]);
   }
@@ -11430,7 +11451,7 @@ const UI = (() => {
       ${grp('Region', active === 'region', `<a href="${link('region')}"${active === 'region' && !ev && !archiveActive ? ' class="on" aria-current="page"' : ''}>Climate averages</a><a href="${contextLink('region',state.contextDate || OfficialCalendar.date(g.dayY[ld],g.dayM[ld],g.dayD[ld]))}"${active === 'region' && ev ? ' class="on" aria-current="page"' : ''} >A day or event</a><a href="${contextLink('archive')}"${archiveActive ? ' class="on" aria-current="page"' : ''}>NWS archive</a>`)}
       ${grp('Events', isEvents(active), EVENT_TABS.map(([k, t]) => L(k, t)).join(''))}
       ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
-      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Decades compared</a>` : '') + (label === 'Records' && (SnowHistory.has(m.id) || state.R?.grid?.snowFill) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : '') + (label === 'Records' && m.loadStats?.repo ? `<a href="checkup/?station=${encodeURIComponent(m.id)}">Station check-up</a>` : ''))).join('')}
+      ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' ? L('longrec?decades=1', 'Decades compared') : '') + (label === 'Records' && (SnowHistory.has(m.id) || state.R?.grid?.snowFill) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : '') + (label === 'Records' && m.loadStats?.repo ? `<a href="checkup/?station=${encodeURIComponent(m.id)}">Station check-up</a>` : ''))).join('')}
       <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a><a href="#/national">Weather leaderboard</a></div>
       <div class="nvg"><a href="visitors/">Visitor map by country</a></div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
@@ -11540,7 +11561,7 @@ const UI = (() => {
       ['Satellite loops of seven storms','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
       ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
       ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
-      ['Famous storms',m?link('famous'):'#/KPSM/1900-'+new Date().getFullYear()+'/famous?where=us','Across the country since 1948'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'U.S. airports and the observers near them'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted']
+      ['Famous storms',m?link('famous'):'#/KPSM/1900-'+new Date().getFullYear()+'/famous?where=us','Across the country since 1948'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared',m?link('longrec?decades=1'):'#/KPSM/1900-'+new Date().getFullYear()+'/longrec?decades=1','Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'U.S. airports and the observers near them'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted']
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['records?dates=lastFrz', 'First and last dates: freezes, warm days, snow'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
       ['analogs', 'Similar days'], ['find', 'Find days'], ['find?several=1', 'Search by conditions: several at once'], ['analogs?stretch=1', 'Similar stretches, hour by hour'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['hours', 'Hourly climate: one hour of one date'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows'], ['work?good=1', 'Good days outside: comfortable hours by date']];

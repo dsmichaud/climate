@@ -75,7 +75,7 @@ APP_FILES = [
     'digest.js',
     'then/index.html',
     'then/app.js',
-    'then/engine.js',
+    'decades.js', 'decades-view.js', 'then/network.json',
     'then/stations.json',
     'atlas/index.html',
     'atlas/v2/hi-1991-2020.gzdata',
