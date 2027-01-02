@@ -48,7 +48,7 @@ Every station's Records page has First and last dates: freezes, freeze-free days
 
 ## 5. Outdoor comfort calendar
 
-[Outdoor comfort](https://dsmichaud.github.io/climate/comfort/) compares local hours, good days and consecutive days across all 19 airport records. The defaults are 50–100°F feels like, 6 AM through 6 PM inclusive, at least 8 suitable hours per day and 3 consecutive days. Optional wind and precipitation limits are available. The comparison uses shared local dates and clock hours. Complete days and stretches have their own denominators.
+Every station with hourly reports has Good days outside, in Work windows: good hours, good days and days in a row by date and month, with limits on feels-like temperature, wind and rain. It replaced the Outdoor comfort page on 2027-01-02.
 
 ## 6. Historical weather replay
 

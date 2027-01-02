@@ -30,7 +30,8 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - **Outdoor comfort** is now "Good days outside" in Work windows (`good-days.js`, `goodDays` in `index.html`), for every station with hourly reports. Address: `work?good=1&low=&high=&wind=&dry=1&air=1&h0=&h1=&need=&run=&show=&date=6-12`. The limits stay when the station is changed, and the station seen before stays on the chart as a second line. That replaces the old page's second airport; the two are no longer matched hour by hour.
 - A day is decided when its missing hours could not change the answer, where the old page dropped any day with a missing hour. Runs of days still need every day known. Temperatures are whole degrees.
 - Evidence: 1991 to 2025 at Pease, Phoenix and Boston (Boston with a 15 mph limit and dry hours), good hours by month are within 2 points of the old page and three good days in a row within 5 (Phoenix in June, 78% and 73%, where the 100°F limit decides and whole degrees matter).
-- **Next action:** once live and checked, forward `comfort/` (the test for its address is in `tests/test-good-days.cjs`). Then Hourly climate for any station.
+- Live and checked on 2027-01-02 (Missoula, Phoenix), so `comfort/` only forwards old links now.
+- **Next action:** Hourly climate for any station (`hourly.js` is the old dialog).
 
 ## Station moves on every Data quality page
 
