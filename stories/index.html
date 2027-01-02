@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Storm replay · Station Climate</title>
+<title>Satellite loops · Station Climate</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f4;color:#183847;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
 main{max-width:1160px;margin:auto;padding:20px}header{background:#102f40;color:#fff}header a{color:#bce6ec}
@@ -32,39 +32,17 @@ summary{cursor:pointer;font-weight:600}details p{margin-top:9px;font-size:14px}.
 [hidden]{display:none!important}
 @media(max-width:750px){main{padding:12px}nav{font-size:13px}#intro,.split{grid-template-columns:1fr;gap:8px}#headline{font-size:24px}#history{font-size:15px}
 section,details{padding:11px}form{grid-template-columns:1fr 1fr}form button{grid-column:span 2}#custom{width:100%}#marks button{flex:1;padding:6px}#marks{align-items:stretch}#transport{gap:5px}#transport button,#speed{padding:7px;font-size:14px}#stamp{width:100%;font-size:18px}.stats div{padding:7px}.stats b{font-size:16px}#chart{height:155px}}
-</style><link rel="stylesheet" href="imagery.css?v=3"><link rel="stylesheet" href="briefing.css"><link rel="stylesheet" href="../events/narrative.css"><link rel="stylesheet" href="../stories/plots.css?v=1"><script src="../station-symbols.js?v=1"></script><script src="../station-model.js?v=15"></script><script src="../stories/plots.js?v=1"></script><link rel="stylesheet" href="../events/shell.css?v=2"><link rel="stylesheet" href="../site.css?v=1"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet"></head><body data-tab="events"><script src="../city-names.js?v=2"></script><script src="../events/shell.js?v=1"></script>
+</style><link rel="stylesheet" href="imagery.css?v=3"><link rel="stylesheet" href="briefing.css"><link rel="stylesheet" href="../events/shell.css?v=2"><link rel="stylesheet" href="../site.css?v=1"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet"></head><body data-tab="famous"><script src="../city-names.js?v=2"></script><script src="../events/shell.js?v=1"></script>
 <header><main>
-<h1>Storm replay</h1>
-<div class="row"><select id="picker" aria-label="Historical event"></select><button id="custom">Choose any dates</button></div>
-<form id="dates" hidden><label>First day<input id="from" type="date" required></label><label>Last day<input id="to" type="date" required></label><button>Load replay</button>
-<small>Choose 1–14 days from 1991 onward. Longer storms can be explored in sections. Reports load from the station archive on demand.</small></form>
+<h1>Satellite loops</h1>
+<div class="row"><select id="picker" aria-label="Storm"></select></div>
 </main></header><main>
-<div id="intro" hidden><div><div id="period"></div><h2 id="headline"></h2><a id="source" target="_blank" rel="noopener"></a></div><p id="history"></p></div>
-<p id="status" role="status">Opening the archive…</p><progress id="progress" hidden></progress>
-<button id="retry" hidden>Retry unavailable files</button>
-<section id="replay" hidden>
-<div class="replayDock" role="group" aria-label="Replay controls"><div class="dockLine"><h2 id="stamp"></h2><div class="row" id="transport"><button id="back">−1 h</button><button id="play">▶ Play</button><button id="next">+1 h</button>
+<p id="status" role="status"></p>
+<section id="view" hidden>
+<p id="text"></p><p><a id="region">Maps and station reports for these days</a> · <a id="source" target="_blank" rel="noopener"></a></p>
+<div class="replayDock" role="group" aria-label="Replay controls"><div class="dockLine"><h2 id="stamp"></h2><div class="row" id="transport"><button id="back">−1 h</button><button id="play">Play</button><button id="next">+1 h</button>
 <select id="speed" aria-label="Replay speed"><option value="1400">Slow</option><option value="750" selected>1×</option><option value="350">2×</option><option value="160">5×</option></select></div><label class="repeat"><input id="repeatPlay" type="checkbox"> Loop</label></div>
 <input id="clock" aria-label="Replay hour" type="range" min="0" step="1" value="0"></div>
-<div class="line"><small id="first"></small><small id="last"></small></div>
-<div class="row" id="marks"></div><div id="chapter" hidden></div><details id="recap" class="narrative"><summary id="recapTitle">Weather summary</summary>
-<div id="recapTools"><a id="analogs">Find similar stretches</a> <button id="interval" type="button"></button></div>
-<div id="recapBody"></div><small>Routine reports in local Eastern time. Select a moment to jump to the following replay frame. Missing reports can hide changes.</small></details><div id="stormImages"></div><div id="nwsPanel"></div>
-<div class="split"><div>
-<select id="plotStyle" aria-label="Map style"><option value="models">Station plots</option><option value="numbers">Colored numbers</option></select><select id="field" aria-label="Map layer"></select>
-<div id="map"><canvas id="base"></canvas><div id="pins"></div></div>
-<div id="legend"></div><small>Select an airport to follow it. Choose a field to show colored numbers and change the trace. Timestamps use Eastern local time.</small>
-</div><div>
-<select id="station" aria-label="Station"></select>
-<small id="time"></small><div class="stats" id="stats"></div>
-<code id="obs"></code>
-<p id="storyline"></p><b id="trendTitle"></b><canvas id="chart" role="img" aria-label="Station history for mapped variable"></canvas>
-<small>Tap the chart to move the replay clock. Gaps indicate missing observations.</small></div></div>
-<div class="line" style="margin-top:14px"><button id="copy">Copy this moment</button><button id="csv">Download reports</button></div></section>
-<details id="log" hidden><summary>Station reports and source times</summary><div id="table" class="scroll"></div></details>
-<details><summary>Sources and limitations</summary>
-<p>Each frame shows the most recent routine airport report at or before the displayed local hour, up to 60 minutes old. A missing field stays blank. Observations come from the <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa Environmental Mesonet</a> via the Station Climate annual archive. Airport reporting schedules and available stations vary. The display omits special reports, so extremes between observations may be missed.</p>
-<p>Weather codes describe what was reported at the airport. Ice thickness and storm snowfall totals cannot be inferred from the codes. Wind gusts are in knots. The viewer suppresses suspect gusts above 100 kt or above 60 kt and triple the sustained speed. These are preliminary observations. The map uses present-day airport locations and approximate borders.</p>
-<p>Clock hours follow local dates. A repeated fall hour shares one frame and the missing spring hour can create a gap. A custom replay summarizes the observations in your window. Named events also include a written account and an external historical source. The original March 1993 archive has additional bulletins and special reports.</p>
-<div id="coverage"></div></details>
-</main><script src="../events/data.js?v=1"></script><script src="imagery.js?v=3"></script><script src="briefing.js?v=2"></script><script src="../events/narrative.js?v=2"></script><script src="app.js?v=10"></script></body></html>
+<div id="stormImages"></div><div id="nwsPanel"></div>
+<p><small>Infrared pictures are from NOAA’s GridSat-B1, every three hours. Radar begins in 1995. More storms, across the country: <a href="../#/KPSM/1900-2026/famous?where=us">Famous storms</a>.</small></p>
+</section></main><script src="imagery.js?v=3"></script><script src="briefing.js?v=2"></script><script src="app.js?v=11"></script></body></html>
