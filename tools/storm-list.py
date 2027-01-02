@@ -50,7 +50,7 @@ MONTH = {m: i + 1 for i, m in enumerate('January February March April May June J
 for l in pdf.replace('\f', '\n').splitlines():
     m = re.match(r'^(\S.*?)\s{2,}(Drought|Flooding|Freeze|Severe Storm|Tropical Cyclone|Wildfire|Winter Storm)\s*\$', l)
     if m: close(); title, lines = m[1], []; continue
-    if re.match(r'^(19|20)\d\d\s+\d+ Events?', l): close(); title = None; continue
+    if re.match(r'^\s*((19|20)\d\d\s+\d+ Events?|\*Exceeds one-billion|Caveat for economic)', l): close(); title = None; continue
     if title and l.strip() and 'billions/events.pdf' not in l and not re.fullmatch(r'\s*Page \d+\s*', l): lines.append(l.strip())
 close()
 for s in storms:
