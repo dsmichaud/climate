@@ -1,6 +1,6 @@
 # Station Climate development handoff
 
-Updated 2027-01-01 · [Development instructions](AGENTS.md) · [Application guide](README.md)
+Updated 2027-01-02 · [Development instructions](AGENTS.md) · [Application guide](README.md)
 
 ## Resume here
 
@@ -11,6 +11,14 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 [First deployment](https://github.com/dsmichaud/climate/actions/runs/52098280700) and [second deployment](https://github.com/dsmichaud/climate/actions/runs/52098821908) succeeded. Live browser checks on Dec 27 found 5,100 METAR-only vs 8,035 combined current stations, distinct local dates and zones, and 239,760 reports from 8,547 stations over 24 hours. The final build showed one suspect pressure hidden worldwide and NZSP 2024–2026 showed seven Open-Meteo cards and populated date records and percentiles. Four Node test files passed. The extreme winter days and Alaska pressure cases are checked (section 2 below). Check that scheduled SYNOP snapshots continue advancing.
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
+
+## Station moves on every Data quality page
+
+Built 2027-01-02 at the user's request, as part of making local features work for the whole network.
+
+- `station-moves.js` holds NOAA's notes on moves and nearby changes, read by hand for 2,964 U.S. stations. The Data quality page (`q-moves`), the daily page's station history, the check-up page and the cautions in `checkup/notes.js` all use it. Load it before `notes.js`.
+- It says when NOAA keeps no notes (most AWOS stations) or does not cover the station (outside the U.S.). Sources, limits and how to read them again: `checkup/README.md`, "Station moves".
+- Next, if wanted: mark the moves on temperature charts, and look for Canadian station histories.
 
 ## Faster builds for code changes
 

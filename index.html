@@ -844,11 +844,12 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./quality.js?v=7"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
-<script src="./station-history.js?v=2"></script>
+<script src="./station-moves.js?v=1"></script>
+<script src="./station-history.js?v=3"></script>
 <script src="./station-time-compare.js?v=1"></script>
 <script src="./snow/snow.js?v=3"></script>
 <script src="./city/search.js?v=1"></script>
-<script src="./checkup/notes.js?v=3"></script>
+<script src="./checkup/notes.js?v=4"></script>
 </head>
 <body>
 <header class="bar">
@@ -8162,7 +8163,10 @@ const Pages = (() => {
       sec('q-history', 'Station history', 'Station history', `<div id="homrBox">${prose('Loading the station’s history from NOAA’s Historical Observing Metadata Repository.')}</div>`),
       sec('q-flags', 'Flagged values', 'Flagged values', (q.flags.length ? prose(`${q.flags.length}${q.flagsCapped ? '+' : ''} hourly values tripped a simple check. They are kept in the analysis; open the day to judge them against the raw METARs.`) + table(['Date and hour', 'Check', 'Detail'], q.flags.map((f) => [dayLink(f.d, `${A2.ymd(g, f.d)} ${String(f.h % 24).padStart(2, '0')}:00`), esc(f.kind), esc(f.text)])) : prose('No values tripped the simple checks (spikes, flat lines, gusts below the sustained wind, pressure jumps, precipitation under a clear sky).'))),
       sec('q-export', 'Export', 'Export the hourly record', prose(`Download the quality-controlled hourly record used throughout this report (${g.nObs.toLocaleString()} reports), one row per local hour, ready for Windographer or Python. Wind is the 2-minute METAR wind at about 10 m.`) + '<p><button type="button" class="primary" id="exportBtn">Download hourly CSV</button></p>')];
-    secs.splice(1, 0, ...Pages4.qualityExtra());
+    const near = StationMoves.near(meta.id);
+    secs.splice(1, 0, sec('q-moves', 'Station moves', near.length ? 'Station moves and surroundings' : 'Station moves', prose(StationMoves.history(meta.id, C.fT(0).includes('C')))
+      + (near.length ? prose('NOAA also wrote down these changes near the station.', ...near.map(([w, t]) => `<strong>${w}.</strong> ${t}`)) : '')
+      + prose('<p class="caveat">A move, a new building or cleared trees can shift readings for good. NOAA’s notes can miss a change. Its dated entries are under Station history below.</p>')), ...Pages4.qualityExtra());
     UI.page({ nav: 'quality', head, secs, title: `${M_().id} data quality` });
     Pages4.qualityAfter();
     $('#covSel').addEventListener('change', (e) => { ui.state.covVar = e.target.value; redraw('coverageVar'); });
