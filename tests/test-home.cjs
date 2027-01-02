@@ -39,7 +39,7 @@ const warm=(b,from,days,v)=>{for(let i=0;i<days;i++){b.fields.hi.data[from-base+
 }
 { // every tool the old home page linked to is still there, once
   const page=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),home=page.slice(page.indexOf('<section id="welcome"'),page.indexOf('<section id="loading"'));
-  for(const href of ['#/national','rankings/','#/KPSM/1900-2026/hours','#/KPSM/1900-2026/work?good=1','stories/','coast/','#/KPSM/1900-2026/records?dates=lastFrz','#/KPSM/1900-2026/find?several=1','forecast-history/','digest/','then/'])assert.equal(home.split('href="'+href+'"').length,2,href);
+  for(const href of ['#/national','rankings/','#/KPSM/1900-2026/hours','#/KPSM/1900-2026/work?good=1','stories/','#/compare/1991-2026/KPSM,KMHT?hours=1','#/KPSM/1900-2026/records?dates=lastFrz','#/KPSM/1900-2026/find?several=1','forecast-history/','digest/','then/'])assert.equal(home.split('href="'+href+'"').length,2,href);
   // saved, recent and archive stations all use the card with a station plot
   const draw=page.slice(page.indexOf('  function drawHome('),page.indexOf('  function fillWeather('));
   for(const use of ['cards(mine,true)','cards(rec)','cards(rest)'])assert.ok(draw.includes(use),use);
