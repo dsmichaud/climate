@@ -48,7 +48,8 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - The 20 stations first built for it keep their own rules (`then/stations.json`: years before a move left out by hand). Other stations use NOAA's daily record for the airport, with nothing left out. The page says so, gives NOAA's station number, and says when that number belongs to an observer in town. With no NOAA record, it uses the highs and lows loaded from the airport reports.
 - `then/network.json` (225 KB compressed, read only on this view) holds NOAA's adjustment for 2,689 more records. `tools/station-changes.py` writes both files. NOAA works the adjustment out again each month, and it can move a lot: Phoenix's corrected rise since 1957 to 1966 was 3.6 on file and 2.7 on 2027-01-02, and Melbourne's disappeared. `then/stations.json` was therefore left as it was; refresh it later in January, when December is final.
 - Evidence: at Pease, Phoenix and Melbourne every measured figure equals the old page.
-- **Next action:** check it live, forward `then/index.html`, then Station check-up.
+- Live and checked on 2027-01-02 (Missoula, Pease, Phoenix), so `then/index.html` only forwards old links now. The section "Decades compared" below describes the old page; its rules still hold.
+- **Next action:** Station check-up on every quality page, after the airport download that ends about 2027-01-04.
 
 ## Station moves on every Data quality page
 
