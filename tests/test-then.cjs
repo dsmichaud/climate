@@ -1,7 +1,7 @@
 'use strict';
 // Ten-year averages: which years count, which stretches are compared, and what the page needs to be published.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
-const T=require('../then/engine.js'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const T=require('../decades.js'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const day=(y,m,d)=>Date.UTC(y,m-1,d)/86400000,near=(a,b,e=.011)=>assert.ok(Math.abs(a-b)<e,`${a} is not ${b}`);
 /** A made-up station: `f(year, month, day)` gives [high, low, rain, snow]. */
 function station(from,until,f){
@@ -66,10 +66,20 @@ const plain=(y,m,d)=>{const warm=y>=2017?3:0,cold=m<3||m===12,hot=m>5&&m<9,up=wo
     if(s.near)assert.ok(stations[s.near[0]]&&!stations[s.near[0]].near,id);
   }
 }
+{ // any station: NOAA's daily rows and its adjustment for the whole network
+  const V=require('../decades-view.js'),rows=[];for(let t=day(1955,1,1);t<=day(2026,12,31);t++){const x=new Date(t*86400000),[h,l,p,n]=plain(x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate());rows.push({date:x.toISOString().slice(0,10),tmax:h,tmin:l,prcp:p,snow:n})}
+  const same=(a,b)=>assert.deepEqual(a.rows.map(r=>[r.id,...r.cells.map(c=>c?.mean)]),b.rows.map(r=>[r.id,...r.cells.map(c=>c?.mean)]));
+  same(T.build(V.book(rows.slice().reverse())),T.build(station(1955,'2026-12-31',plain)));
+  rows[100]={...rows[100],tmax:20,tmin:50};const B=V.book(rows);assert.equal(B.fields.hi.data[100],null);assert.equal(B.until,'2026-12-31');
+  assert.equal(V.book([{date:'2020-01-01',tmax:50,tmin:NaN}]),null);assert.deepEqual(V.info([1950,[[2,1],[1,null],[1,0]],['1953-01']]),{first:1950,adj:[1,1,null,0],shifts:['1953-01']});assert.deepEqual(V.info(),{});
+  const net=JSON.parse(read('then/network.json'));assert.ok(Object.keys(net).length>2500);
+  for(const [id,[first,runs,shifts]] of Object.entries(net)){assert.ok(/^[A-Z]{2}\w{9}$/.test(id)&&first>=1850&&runs.every(([n,v])=>n>0&&(v===null||Math.abs(v)<10))&&shifts.every(x=>/^\d{4}-\d\d$/.test(x)),id)}
+}
 { // shipped, linked and asking for the same script versions as the main page
   const refresh=read('refresh.py'),page=read('then/index.html'),main=read('index.html');
-  for(const f of ['index.html','app.js','engine.js','stations.json'])assert.ok(refresh.includes(`'then/${f}'`),f);
+  for(const f of ['index.html','app.js','stations.json','network.json'])assert.ok(refresh.includes(`'then/${f}'`),f);
   for(const f of ['history-ranks.js','city-names.js'])assert.equal(page.match(new RegExp(f+'\\?v=\\d+'))[0],main.match(new RegExp(f+'\\?v=\\d+'))[0],f);
-  assert.ok(main.includes('<a href="then/">Decades compared</a>'));assert.equal(main.split('then/?station=').length,3,'station menu and Long record');assert.ok(main.includes("['Decades compared','then/'+"),'search');
+  for(const f of ['decades.js','decades-view.js']){assert.ok(refresh.includes(`'${f}'`),f);assert.ok(main.includes(`./${f}?v=`),f);assert.ok(read('sw.js').includes(`./${f}?v=`),f)}
+  assert.ok(main.includes("L('longrec?decades=1', 'Decades compared')"),'station menu');assert.ok(!/["'`]then\/["'`?]/.test(main),'no link to the old page');
 }
 console.log('PASS: years, stretches, moves, adjustments, months and shipped files for Decades compared.');

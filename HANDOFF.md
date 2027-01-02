@@ -44,7 +44,11 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - NOAA's list has wrong dates for Lili (2002) and Frances (1998), a month or two early by its own text, and starts Sandy after landfall. `FIX` in the tool corrects them. Every other hurricane was compared with its track; Alberto (1994) starts four days after landfall because the floods are what NOAA counted.
 - Nine disasters have no account, because NOAA's text lists two with the same name in one month.
 - Live and checked on 2027-01-02 (Pease, Missoula), so `events/library.html` forwards to it. `stories/` is now only the satellite loops and bulletins of six New England storms (`storm1993/` is the seventh); any other old replay link opens its days in Region. Saved (starred) storms were not carried over.
-- **Next action:** Decades compared for every U.S. station, inside Long record.
+- **Decades compared** is now a view of Long record at every station (`decades.js` for the sums, `decades-view.js` for the page, `decades` in `index.html`). Address: `longrec?decades=1&show=cold0&then=1957`.
+- The 20 stations first built for it keep their own rules (`then/stations.json`: years before a move left out by hand). Other stations use NOAA's daily record for the airport, with nothing left out. The page says so, gives NOAA's station number, and says when that number belongs to an observer in town. With no NOAA record, it uses the highs and lows loaded from the airport reports.
+- `then/network.json` (225 KB compressed, read only on this view) holds NOAA's adjustment for 2,689 more records. `tools/station-changes.py` writes both files. NOAA works the adjustment out again each month, and it can move a lot: Phoenix's corrected rise since 1957 to 1966 was 3.6 on file and 2.7 on 2027-01-02, and Melbourne's disappeared. `then/stations.json` was therefore left as it was; refresh it later in January, when December is final.
+- Evidence: at Pease, Phoenix and Melbourne every measured figure equals the old page.
+- **Next action:** check it live, forward `then/index.html`, then Station check-up.
 
 ## Station moves on every Data quality page
 
