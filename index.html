@@ -860,7 +860,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./decades.js?v=1"></script>
 <script src="./decades-view.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
-<script src="./station-moves.js?v=1"></script>
+<script src="./station-moves.js?v=2"></script>
 <script src="./station-history.js?v=3"></script>
 <script src="./station-time-compare.js?v=1"></script>
 <script src="./snow/snow.js?v=3"></script>
@@ -7592,6 +7592,12 @@ const Charts4 = (() => {
    quality, events, explore, 1-minute wind and station comparison, plus the
    extra sections added to the year-round climate page.
 --------------------------------------------------------------------------- */
+/** Mark the years when this station was moved on a chart with one point per year. */
+const withMoves = (built, on = true) => { if (on) StationMoves.mark(built.option, UI.state.meta.id); return built; };
+const movesLine = () => {
+  const [a, b] = UI.state.R.period, years = Array.from({ length: b - a + 1 }, (_, i) => a + i), on = StationMoves.mark({ xAxis: { data: years }, series: [{}] }, UI.state.meta.id);
+  return on ? `Dashed gray lines on the temperature panels mark years when the weather station was moved. <a href="${UI.link('quality')}">Data quality</a> has the details.` : '';
+};
 const Pages = (() => {
   const C = Core, A2 = Analysis2, A4 = Analysis4, C2 = Charts2, $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const em = (s) => `<em>${s}</em>`;
@@ -8189,14 +8195,15 @@ const Pages = (() => {
     const mid = Math.floor((g.y0 + g.y1) / 2), pp = ui.state.periods || [g.y0, mid, mid + 1, g.y1];
     const head = pageHead(`Trends`, `Year-to-year series, ${R.period[0]} to ${R.period[1]}, with a trend test for each, a comparison of two periods, and a check against the official NWS normals. ${ny < 20 ? `With only ${ny} years loaded, trends are uncertain; load a longer period for firmer results.` : ''}`);
     const selS = `<label class="tsel">Season <select id="trSeason">${SEASONS.map(([n], k) => `<option value="${k}" ${k === si ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
+    const MOVED = new Set(['tavg', 'tmax', 'tmin', 'dew', 'hot', 'frz', 'hdd', 'cdd']);
     const cards = A2.SERIES.filter((s) => !s.cli || g.cli).map((s) => {
       const st = A2.series(R, s.key, months), unitL = C2.unitLabel(s.unit) || s.unit, perDec = C2.cvU(s.unit === 'dd' ? 'dd' : s.unit, st.sen.slope * 10) - (s.unit === 'T' && C.units().temp === 'C' ? C2.cvU('T', 0) : 0);
       const sig = st.mk.p < 0.05 ? 'significant at 5%' : st.mk.p < 0.1 ? 'significant at 10%' : 'not significant';
-      return `<div class="card">${fig(`tr_${s.key}`, () => C2.seriesChart(R, s.key, months), s.label, `Trend ${isNaN(perDec) ? '–' : `${sign(perDec, 2)} ${unitL} per decade`}; Mann-Kendall p = ${isNaN(st.mk.p) ? '–' : st.mk.p.toFixed(3)} (${sig}); mean ${n1(C2.cvU(s.unit === 'dd' ? 'dd' : s.unit, st.mean), 1)} ${unitL}.`, { height: 190 })}</div>`;
+      return `<div class="card">${fig(`tr_${s.key}`, () => withMoves(C2.seriesChart(R, s.key, months), MOVED.has(s.key)), s.label, `Trend ${isNaN(perDec) ? '–' : `${sign(perDec, 2)} ${unitL} per decade`}; Mann-Kendall p = ${isNaN(st.mk.p) ? '–' : st.mk.p.toFixed(3)} (${sig}); mean ${n1(C2.cvU(s.unit === 'dd' ? 'dd' : s.unit, st.mean), 1)} ${unitL}.`, { height: 190 })}</div>`;
     }).join('');
     const secs = [
       sec('t-stripes', 'Warming stripes', 'Temperature stripes', prose(`Each stripe is one year’s average temperature, blue for cooler and red for warmer than the ${ny}-year mean.`) + fig('stripes', () => C2.stripes(R), `Annual average temperature`, 'Years with less than 85% of days recorded are gray.', { height: 120 })),
-      sec('t-series', 'Series and trend tests', `${sName} series`, `<div class="ctl">${selS}</div>` + prose('Each panel shows the yearly values with a Theil-Sen trend line. The Mann-Kendall test asks whether the values rise or fall more consistently than chance would allow; it does not correct for autocorrelation, so treat borderline results with care. Totals and counts are scaled up when a few days are missing; years with less than 85% of days are left out.') + `<div class="cards">${cards}</div>`)];
+      sec('t-series', 'Series and trend tests', `${sName} series`, `<div class="ctl">${selS}</div>` + prose('Each panel shows the yearly values with a Theil-Sen trend line. The Mann-Kendall test asks whether the values rise or fall more consistently than chance would allow; it does not correct for autocorrelation, so treat borderline results with care. Totals and counts are scaled up when a few days are missing; years with less than 85% of days are left out.', movesLine()) + `<div class="cards">${cards}</div>`)];
     const periodHtml = () => {
       const [a, b, c, d] = pp, A = A2.periodClimo(R, a, b), B = A2.periodClimo(R, c, d);
       const rows = C.MONTHS.map((mn, m) => [mn, sign(C.cdT(B.mHi[m] - A.mHi[m]), 0), sign(C.cdT(B.mLo[m] - A.mLo[m]), 0), sign(C.cdT(B.mDew[m] - A.mDew[m]), 0), sign(C.cS(B.mWind[m]) - C.cS(A.mWind[m]), 2), sign((B.mCloud[m] - A.mCloud[m]) * 100), sign((B.mThunder[m] - A.mThunder[m]) * C.MDAYS[m], 1)]);
@@ -10745,7 +10752,7 @@ const Pages4 = (() => {
     const L = A4.longRecord(res.rows); if (!L) { out.innerHTML = prose('The record has no usable values.'); return; }
     const tr = L.trends, f = (t, unit, d = 2) => (isNaN(t.slope) || t.n < 10 ? '–' : `${sgn(unit === 'T' ? C.cdT(t.slope) : unit === 'P' ? C.cP(t.slope) : t.slope, d)}${unit === 'T' ? '°' : unit === 'P' ? ` ${C.pU()}` : ''} per decade (${pTxt(t.p)})`);
     const hot = L.years.filter((r) => !isNaN(r.maxT)).sort((a, b) => b.maxT - a.maxT)[0], cold = L.years.filter((r) => !isNaN(r.minT)).sort((a, b) => a.minT - b.minT)[0];
-    UI.reg('lrStripes', () => C4.stripes(L)); UI.reg('lrT', () => C4.longSeries(L, 't', 'Annual mean temperature', 'T', '#c8423b')); UI.reg('lrP', () => C4.longSeries(L, 'p', 'Annual precipitation', 'P', '#2f8a55'));
+    UI.reg('lrStripes', () => C4.stripes(L)); UI.reg('lrT', () => withMoves(C4.longSeries(L, 't', 'Annual mean temperature', 'T', '#c8423b'), !s2.id && /^USW/.test(res.id))); UI.reg('lrP', () => C4.longSeries(L, 'p', 'Annual precipitation', 'P', '#2f8a55'));
     UI.reg('lrS', () => C4.longSeries(L, 'snow', 'Annual snowfall', 'P', '#2e4a9e')); UI.reg('lrHot', () => C4.longSeries(L, 'hot', 'Days at 90 °F or more', 'n', '#d8643c')); UI.reg('lrSeason', () => C4.longSeries(L, 'season', 'Freeze-free season (days)', 'n', '#3b8f63'));
     const decRows = L.decades.filter((x) => x.n >= 5).map((x) => [`${x.dc}s`, C.fT(x.t, 1), C.fP(x.p, 1), isNaN(x.snow) ? '–' : C.fP(x.snow, 0), isNaN(x.hot) ? '–' : x.hot.toFixed(1), isNaN(x.frz) ? '–' : x.frz.toFixed(0), isNaN(x.season) ? '–' : x.season.toFixed(0)]);
     out.innerHTML = tiles([['Record', `${L.y0} to ${L.y1}`, `${L.nDays.toLocaleString()} days, ${esc(res.id || '')} (${res.source === 'site' ? 'this site’s files' : 'NCEI'})`], ['Warming', f(tr.t, 'T'), `since 1970: ${f(tr.t1970, 'T')}`],
@@ -10767,8 +10774,8 @@ const Pages4 = (() => {
     const dT = (v) => C.cdT(v);
     out.push(sec('tr-shift', 'Distribution shifts', 'How the whole distribution is shifting', prose(`Averages can hide where change is happening. Here are trends in the hot and cool ends of each year’s daily highs and lows, alongside the median.`,
       `Hot days (95th percentile high): ${f(T.hi95, dT, '°')}; median high ${f(T.hi50, dT, '°')}; cool days ${f(T.hi05, dT, '°')}. Warm nights (95th percentile low): ${f(T.lo95, dT, '°')}; median low ${f(T.lo50, dT, '°')}; cold nights ${f(T.lo05, dT, '°')}.`)
-      + fig('shHi', () => C4.shiftChart(sh, 'hi'), 'Daily highs: 5th, 50th and 95th percentile each year', 'Dashed lines are Theil-Sen trends; years need 330 days of highs and lows.', { height: 320 })
-      + fig('shLo', () => C4.shiftChart(sh, 'lo'), 'Daily lows: 5th, 50th and 95th percentile each year', 'Dashed lines are Theil-Sen trends.', { height: 320 })
+      + fig('shHi', () => withMoves(C4.shiftChart(sh, 'hi')), 'Daily highs: 5th, 50th and 95th percentile each year', 'Dashed lines are Theil-Sen trends; years need 330 days of highs and lows.', { height: 320 })
+      + fig('shLo', () => withMoves(C4.shiftChart(sh, 'lo')), 'Daily lows: 5th, 50th and 95th percentile each year', 'Dashed lines are Theil-Sen trends.', { height: 320 })
       + `<div class="two">${fig('shSeason', () => C4.yearBars(sh.rows, 'season', 'Freeze-free season (days)', 'count', '#3b8f63', T.season.sen, (v) => `${v} days`), 'Freeze-free season length', `Trend ${f(T.season, (v) => v, ' days')}.`, { height: 260 })}
         ${fig('shHeavy', () => C4.yearBars(sh.rows, 'heavy', 'Days with 1 in or more', 'count', '#2f6db3', T.heavy.sen, (v) => `${v} days`), 'Heavy precipitation days', `Days with 1 in or more; trend ${f(T.heavy, (v) => v, ' days')}.`, { height: 260 })}</div>`));
     // drought
