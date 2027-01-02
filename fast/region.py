@@ -172,11 +172,11 @@ def add_year(sid, WORK, year):
 
 
 def need_year(year, only):
-    """Stored airports that reported in `year` or later but whose compact history ends before it."""
+    """Stored airports that reported in `year` but whose compact history ends before it."""
     d = WORK / 'statuses'
     aws('cp', f's3://{BUCKET}/stations/', d, '--recursive', '--exclude', '*', '--include', '*/status.json', '--only-show-errors')
     all_ = [json.loads(f.read_text()) for f in sorted(d.glob('*/status.json'))]
-    out = [s['id'] for s in all_ if s['years'][-1] >= year and (s.get('compact') or {}).get('to', 0) < year and (not only or s['id'] in only)]
+    out = [s['id'] for s in all_ if year in s['years'] and (s.get('compact') or {}).get('to', 0) < year and (not only or s['id'] in only)]
     print(f'{len(all_)} stored, {len(out)} need {year}', flush=True)
     return out
 
