@@ -41,8 +41,6 @@ APP_FILES = [
     'airports/index.json',
     'events/data.js',
     'comfort/index.html',
-    'comfort/engine.js',
-    'comfort/app.js',
     'climate-check.js',
     'history-ranks.js',
     'unusual.js',
