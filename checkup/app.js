@@ -48,7 +48,7 @@
   const every=lim/step>4?2*step:step;
   for(let v=0;v<=lim+1e-9;v+=every)for(const q of v?[v,-v]:[0])o+=`<line x1="${l}" x2="${w-r}" y1="${Y(q)}" y2="${Y(q)}" stroke="${q?'var(--soft)':'var(--muted)'}"/><text x="${l-6}" y="${Y(q)+4}" text-anchor="end">${q>0?'+':q<0?'−':''}${+Math.abs(q).toFixed(1)}</text>`;
   const gap=w<520?4:2;for(let i=0;i<n;i++){const [y,m]=at(i);if(!m&&y%gap===0)o+=`<text x="${X(i)}" y="${h-6}" text-anchor="middle">${y}</text><line x1="${X(i)}" x2="${X(i)}" y1="${h-g}" y2="${h-g+4}" stroke="var(--rule)"/>`}
-  for(const {on} of N.moves(id)){ // a dashed line where the station was moved
+  for(const {on} of StationMoves.moves(id).filter(m=>m.on.length>6)){ // a dashed line where the station was moved
    const i=(+on.slice(0,4)-y0)*12+ +on.slice(5,7)-m0;if(i<0||i>=n)continue;
    const end=i>n*.8;o+=`<line x1="${X(i)}" x2="${X(i)}" y1="${t}" y2="${h-g}" stroke="var(--muted)" stroke-dasharray="4 4"/><text x="${X(i)+(end?-6:6)}" y="${t+10}" text-anchor="${end?'end':'start'}">Station moved</text>`;
   }
@@ -80,7 +80,7 @@
  }
  function draw(){
   const s=D.stations[id];$('station').value=id;
-  $('said').textContent=heading(s);$('also').textContent=words(s);$('moves').textContent=N.history(id,metric);
+  $('said').textContent=heading(s);$('also').textContent=words(s);$('moves').textContent=StationMoves.history(id,metric);
   $('unit').textContent=`${unit}, 12-month averages. Zero is the usual difference.`;
   chart(s);airports(s);
  }
