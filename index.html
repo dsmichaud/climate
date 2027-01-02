@@ -863,7 +863,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./station-moves.js?v=2"></script>
 <script src="./station-history.js?v=3"></script>
 <script src="./station-time-compare.js?v=1"></script>
-<script src="./snow/snow.js?v=3"></script>
+<script src="./snow/snow.js?v=4"></script>
 <script src="./city/search.js?v=1"></script>
 <script src="./checkup/notes.js?v=4"></script>
 </head>
@@ -2575,12 +2575,12 @@ const Data = (() => {
     if (failed && failed === jobs.length) throw error; // an outage is not an empty day
     const nn = (v) => (v == null || !isFinite(v) ? NaN : +v);
     return stations.map((x) => {
-      const o = Object.assign({}, x, { gust: NaN, precip: NaN, snow: NaN, depth: NaN, hi: NaN, lo: NaN, wind: NaN, gustAt: null, nDays: 0 }); let ws = 0, wn = 0;
-      dates.forEach((dt) => {
+      const o = Object.assign({}, x, { gust: NaN, precip: NaN, snow: NaN, depth: NaN, hi: NaN, lo: NaN, wind: NaN, gustAt: null, nDays: 0, snowDays: dates.map(() => NaN) }); let ws = 0, wn = 0;
+      dates.forEach((dt, i) => {
         const r = (rows.get(`${x.net}|${dt}`) || []).find((q) => q[0] === x.sid); if (!r) return; o.nDays++;
         const hi = nn(r[1]), lo = nn(r[2]), p = nn(r[3]), g = nn(r[4]) * KT, sn = nn(r[5]), sd = nn(r[6]), w = nn(r[7]) * KT;
         if (!isNaN(hi) && (isNaN(o.hi) || hi > o.hi)) o.hi = hi; if (!isNaN(lo) && (isNaN(o.lo) || lo < o.lo)) o.lo = lo;
-        if (!isNaN(p) && p >= 0) o.precip = (isNaN(o.precip) ? 0 : o.precip) + p; if (!isNaN(sn) && sn >= 0) o.snow = (isNaN(o.snow) ? 0 : o.snow) + sn;
+        if (!isNaN(p) && p >= 0) o.precip = (isNaN(o.precip) ? 0 : o.precip) + p; if (!isNaN(sn) && sn >= 0) { o.snow = (isNaN(o.snow) ? 0 : o.snow) + sn; o.snowDays[i] = sn; }
         if (!isNaN(sd) && sd >= 0 && (isNaN(o.depth) || sd > o.depth)) o.depth = sd;
         if (!isNaN(g) && g > 0 && (isNaN(o.gust) || g > o.gust)) { o.gust = g; o.gustAt = r[8]; }
         if (!isNaN(w)) { ws += w; wn++; }
@@ -10242,7 +10242,7 @@ const Pages4 = (() => {
 
   async function regionClimate(s2) {
     const R = R_(), meta = M_(), y1 = Math.min(R.period[1], new Date().getFullYear() - 1), y0 = y1 - s2.years + 1, def = REGION_STATS.find((x) => x.key === s2.stat) || REGION_STATS[0];
-    const head = pageHead('Regional climate', `Every ASOS and AWOS station within ${distTxt(s2.km)}, on one map and ranked side by side, from IEM’s daily summaries for ${y0} to ${y1}. Click a station to open it or add it to a comparison.`) + regionTabs('climate');
+    const head = pageHead('Regional climate', `Every ASOS and AWOS station within ${distTxt(s2.km)}, on one map and ranked side by side, ${def.key === 'snow' ? `from airports and nearby observers, winters ending ${y0} to ${y1}` : `from IEM’s daily summaries for ${y0} to ${y1}`}. Click a station to open it or add it to a comparison.`) + regionTabs('climate');
     const ctl = `<div class="ctl"><label class="tsel">Statistic <select id="rgStat">${REGION_STATS.map((x) => `<option value="${x.key}" ${x.key === def.key ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
       <label class="tsel">Years <select id="rgYears">${[5, 10, 20, 30].map((n) => `<option ${n === s2.years ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${radiusSel(s2.km)}</div>`;
     UI.page({ nav: 'region', head, body: ctl + `<div id="rgOut">${UI.h.pbar(0, 'Finding stations')}</div>`, title: `${meta.id} region` }); save('rg');
@@ -10259,17 +10259,22 @@ const Pages4 = (() => {
       try { res = await RegionDepth.averages(res, y0, y1, { ...Data.regionNet, onProgress: (m, f) => { const o = live(); if (o) o.innerHTML = UI.h.pbar(f, m); } }); }
       catch (e) { const o = live(); if (o) o.innerHTML = prose('The snow depth averages could not be loaded. Choose another statistic, or try again.'); return; }
     }
+    if (def.key === 'snow') {
+      try { res = await SnowHistory.regionAverages(res, y0, y1); }
+      catch (e) { const o = live(); if (o) o.innerHTML = prose('The snowfall averages could not be loaded. Choose another statistic, or try again.'); return; }
+    }
     const out = live(); if (!out) return;
-    const sts = res.filter((x) => def.ground || x.cover >= 0.6).map((x) => Object.assign(x, { v: x[def.key] })).filter((x) => !def.ground || !isNaN(x.v) || x.id === meta.id);
-    if (def.ground && sts.every((x) => isNaN(x.v))) { out.innerHTML = prose(`No station within ${distTxt(s2.km)} has a trusted snow depth for enough of these winters. Try a wider radius or other years.`); return; }
+    const snowy = def.key === 'snow', winters = def.ground || snowy;   // counted by winter, not by days with a report
+    const sts = res.filter((x) => winters || x.cover >= 0.6).map((x) => Object.assign(x, { v: x[def.key] })).filter((x) => !winters || !isNaN(x.v) || x.id === meta.id);
+    if (winters && sts.every((x) => isNaN(x.v))) { out.innerHTML = prose(`No station within ${distTxt(s2.km)} has ${snowy ? 'measured snowfall' : 'a trusted snow depth'} for enough of these winters. Try a wider radius or other years.`); return; }
     if (!sts.length) { out.innerHTML = prose('No stations with enough data were found for that distance and period.'); return; }
     const vals = sts.map((x) => x.v).filter((v) => !isNaN(v)), lo = Math.min(...vals), hi = Math.max(...vals), col = colorFor(def, lo, hi);
     UI.reg('rgBoard', () => { const b = C4.regionBoard(sts, { label: def.label, dec: def.dec, conv: convStat(def), fmt: (v) => fmtStat(def, v), scale: def.unit === 'T', current: meta.id, dist: distTxt, elev: elevTxt }); b.onClick = (p) => { const s3 = b.order[Math.round(p[1])]; if (s3) UI.go(UI.openLink(s3.id)); }; return b; });
     out.innerHTML = `<div id="rgMap" class="rgmap"></div>${gradBar(def, lo, hi, col)}`
-      + UI.h.figure('rgBoard', `${def.label}, ${y0} to ${y1}`, `${vals.length} stations within ${distTxt(s2.km)} with ${def.ground ? `a trusted snow depth in at least 60% of the winters ending ${y0} to ${y1}` : 'at least 60% of days reported'}${found > MAX_REGION ? ` (the nearest ${MAX_REGION} of ${found})` : ''}. ${esc(meta.id)} is highlighted. Click a bar to open that station.`, { height: Math.max(240, vals.length * 18 + 30) })
-      + prose(def.ground ? '<p class="caveat">Where a station does not measure snow depth, a checked observer within 25 miles stands in, so neighbors can share one observer. Stations nobody measures for are left out. Depth varies a lot with elevation and over short distances.</p>' : '<p class="caveat">Daily summaries are IEM’s computed values from each station’s reports; stations with gaps or short records are less comparable, AWOS stations report less detail than ASOS, and elevation and distance from the coast explain much of the spread.</p>');
+      + UI.h.figure('rgBoard', `${def.label}, ${y0} to ${y1}`, `${vals.length} stations within ${distTxt(s2.km)} with ${snowy ? `full snowfall records for at least 60% of the winters ending ${y0} to ${y1}` : def.ground ? `a trusted snow depth in at least 60% of the winters ending ${y0} to ${y1}` : 'at least 60% of days reported'}${found > MAX_REGION ? ` (the nearest ${MAX_REGION} of ${found})` : ''}. ${esc(meta.id)} is highlighted. Click a bar to open that station.`, { height: Math.max(240, vals.length * 18 + 30) })
+      + prose(snowy ? '<p class="caveat">Where an airport does not measure snowfall, a checked observer within 35 miles stands in, named when you tap the station on the map. Neighbors can share one observer. Airports nobody measured for are left out. Snowfall varies a lot with elevation and over short distances.</p>' : def.ground ? '<p class="caveat">Where a station does not measure snow depth, a checked observer within 25 miles stands in, so neighbors can share one observer. Stations nobody measures for are left out. Depth varies a lot with elevation and over short distances.</p>' : '<p class="caveat">Daily summaries are IEM’s computed values from each station’s reports; stations with gaps or short records are less comparable, AWOS stations report less detail than ASOS, and elevation and distance from the coast explain much of the spread.</p>');
     UI.mount(out);
-    regionMap($('#rgMap'), sts.map((x) => ({ lat: x.lat, lon: x.lon, home: x.id === meta.id, color: col(x.v), label: isNaN(x.v) ? '–' : String(+convStat(def)(x.v).toFixed(def.dec != null ? Math.min(def.dec, 1) : 0)), popup: stationPopup(x, meta, `${esc(def.label)}: ${fmtStat(def, x.v)}`) })));
+    regionMap($('#rgMap'), sts.map((x) => ({ lat: x.lat, lon: x.lon, home: x.id === meta.id, color: col(x.v), label: isNaN(x.v) ? '–' : String(+convStat(def)(x.v).toFixed(def.dec != null ? Math.min(def.dec, 1) : 0)), popup: stationPopup(x, meta, `${esc(def.label)}: ${fmtStat(def, x.v)}${snowy && x.snowFrom ? `<br>${x.snowFrom.mixed ? 'Measured at the airport and in' : 'Measured in'} ${esc(x.snowFrom.name)}` : ''}`) })));
   }
 
   /* ---------- map ---------- */
@@ -10541,7 +10546,7 @@ const Pages4 = (() => {
 
   /* ---------- ranks against a station's own daily record ---------- */
   /** How an event value compares with that station's own record (rec from Data.fetchNeighborRecords). */
-  function recordRank(rec, key, v, d0n, nDays) {
+  function recordRank(rec, key, v, d0n, nDays) {   // rec.years: how many years were measured, where the record has gaps
     if (!rec || isNaN(v)) return null;
     const arr = { gust: rec.g, precip: rec.p, snow: rec.sn, hi: rec.hi, lo: rec.lo }[key]; if (!arr) return null;
     const n = rec.n, i0 = d0n - rec.d0;
@@ -10567,7 +10572,7 @@ const Pages4 = (() => {
       if (Math.abs(i - i0) < nDays) continue; // the event itself
       if (s > v + 1e-6) { if (i - last >= nDays) clusters++; last = i; }
     }
-    const years = first < 0 ? 0 : (lastV - first) / 365.25; if (years < 3) return null;
+    const years = first < 0 ? 0 : rec.years || (lastV - first) / 365.25; if (years < 3) return null;
     const rk = clusters + 1, word = key === 'gust' ? 'strongest' : key === 'precip' ? 'wettest' : 'snowiest', unit = key === 'gust' ? '' : nDays > 1 ? ` ${nDays}-day period` : ' day';
     const perYear = clusters / years;
     if (rk > 20 && perYear >= 0.8) return { rank: rk, txt: `ordinary: reached about ${perYear >= 10 ? Math.round(perYear) : perYear.toFixed(1)} times a year (${Math.round(years)} yr record)`, strong: false };
@@ -10599,6 +10604,8 @@ const Pages4 = (() => {
     let res; try { res = await Data.fetchRegionDays(near, dates, (msg, f) => { const o = live(); if (o) o.innerHTML = UI.h.pbar(f, msg); }); }
     catch (e) { const o = live(); if (o) o.innerHTML = prose(`The regional summaries could not be loaded: ${esc(e.message)}`); return; }
     const withDepth = (got) => { const by = new Map((got?.stations || []).map((x) => [`${x.net}|${x.sid}`, x])); res.forEach((x) => Object.assign(x, { depth: NaN, before: NaN, after: NaN, from: null }, by.get(`${x.net}|${x.sid}`))); return got ? got.missed : 1; };
+    // Snowfall as on the station pages: the airport's own, or a checked observer nearby. The daily summaries have little before 2017.
+    const snowMissed = await SnowHistory.regionDays(res, dates);
     const depthP = RegionDepth.days(res.filter((x) => x.nDays > 0), dates, { ...Data.regionNet, today: Data.ymdOf(todayN) }).catch(() => null).then(withDepth);
     if (def.key === 'depth') { const o = live(); if (o) o.innerHTML = UI.h.pbar(1, 'Loading snow depths from NOAA'); await depthP; } // other measures do not wait for it
     const out = live(); if (!out) return;
@@ -10612,11 +10619,12 @@ const Pages4 = (() => {
     const rankSet = have.filter((x) => (x.y0 || 9999) <= y - 5).slice().sort((a, b) => a.km - b.km).slice(0, 12), rankKeys = new Set(rankSet.map((x) => `${x.net}|${x.sid}`));
     let ranks = null;
     const anyDepth = () => have.some((x) => x.depth > 0 || x.before > 0 || x.after > 0);
+    const snowCell = (x) => `${C.fP(x.snow, 1)}${x.snowFrom && !isNaN(x.snow) ? `<br><small class="muted">${esc(x.snowFrom.name)}, ${distTxt(x.snowFrom.miles * 1.609344)}</small>` : ''}`;
     const groundCell = (x) => `${C.fP(x.depth, 0)}${x.from && !isNaN(x.depth) ? `<br><small class="muted">${esc(x.from.name)}, ${distTxt(x.from.miles * 1.609344)}</small>` : ''}`;
     const tableHtml = () => {
       const rows = ranked.concat(rest).map((x, i) => {
         const k = `${x.net}|${x.sid}`, rk = ranks && ranks.get(k);
-        return [isNaN(x.v) ? '–' : i + 1, `<a href="${UI.openLink(x.id)}">${x.id === meta.id ? `<b>${esc(x.id)}</b>` : esc(x.id)}</a>`, esc(x.name), distTxt(x.km), elevTxt(x.elevM), C.fS(x.gust, 0), C.fP(x.precip, 2), C.fP(x.snow, 1), ...(anyDepth() ? [groundCell(x), isNaN(x.before) && isNaN(x.after) ? '–' : `${C.fP(x.before, 0)} / ${C.fP(x.after, 0)}`] : []), C.fT(x.hi), C.fT(x.lo),
+        return [isNaN(x.v) ? '–' : i + 1, `<a href="${UI.openLink(x.id)}">${x.id === meta.id ? `<b>${esc(x.id)}</b>` : esc(x.id)}</a>`, esc(x.name), distTxt(x.km), elevTxt(x.elevM), C.fS(x.gust, 0), C.fP(x.precip, 2), snowCell(x), ...(anyDepth() ? [groundCell(x), isNaN(x.before) && isNaN(x.after) ? '–' : `${C.fP(x.before, 0)} / ${C.fP(x.after, 0)}`] : []), C.fT(x.hi), C.fT(x.lo),
           ...(def.key === 'depth' ? [] : [rankKeys.has(k) ? (ranks ? (rk ? (rk.strong ? `<b>${esc(rk.txt)}</b>` : esc(rk.txt)) : '<span class="muted">not ranked</span>') : '<span class="muted">ranking…</span>') : ''])];
       });
       const heads = ['Rank', 'Station', 'Name', 'Distance', 'Elevation', 'Peak gust', 'Precip.', 'Snowfall', ...(anyDepth() ? ['On the ground', 'Day before / after'] : []), 'High', 'Low', ...(def.key === 'depth' ? [] : [`${def.label} against the station’s own record`])];
@@ -10628,21 +10636,21 @@ const Pages4 = (() => {
     let traces = null;
     UI.reg('evTraces', () => (traces ? C4.regionTraces(traces, traceSts, s2.trace, d0n, nDays) : { option: { title: { text: 'Loading hourly reports…', left: 'center', top: 'middle', textStyle: { fontSize: 13, color: '#5a6a73', fontWeight: 'normal' } } }, height: 320 }));
     const radarOk = y >= 1995, prod = y < 2011 ? 'N0R' : 'N0Q', nSteps = nDays * 24;
-    const sum = ranked.length ? `${have.length} station${have.length === 1 ? '' : 's'} reported. ${word} ${def.label.toLowerCase()}: ${em(fmtStat(def, top.v))} at ${esc(top.id)} (${esc(top.name)}, ${distTxt(top.km)} away)${me && !isNaN(me.v) && top.id !== meta.id ? `; ${esc(meta.id)} had ${em(fmtStat(def, me.v))}, ${A4.ordinal(ranked.indexOf(me) + 1)} of ${ranked.length}` : me && !isNaN(me.v) ? `, which is ${esc(meta.id)} itself` : ''}.` : `${have.length} stations reported, but none reported ${def.label.toLowerCase()} for ${when}.`;
+    const sum = ranked.length ? `${have.length} station${have.length === 1 ? '' : 's'} reported. ${word} ${def.label.toLowerCase()}: ${em(fmtStat(def, top.v))} at ${esc(top.id)} (${esc(top.name)}, ${distTxt(top.km)} away${def.key === 'snow' && top.snowFrom ? `, measured in ${esc(top.snowFrom.name)}` : ''})${me && !isNaN(me.v) && top.id !== meta.id ? `; ${esc(meta.id)} had ${em(fmtStat(def, me.v))}, ${A4.ordinal(ranked.indexOf(me) + 1)} of ${ranked.length}` : me && !isNaN(me.v) ? `, which is ${esc(meta.id)} itself` : ''}.` : `${have.length} stations reported, but none reported ${def.label.toLowerCase()} for ${when}.`;
     out.innerHTML = prose(sum)
       + `<div id="rgMap" class="rgmap"></div>${ranked.length ? gradBar(def, lo, hi, col) : ''}
         <div class="ctl" id="evMapCtl"><label class="chk"><input type="checkbox" id="evLsr"> NWS storm reports</label><label class="chk"><input type="checkbox" id="evRadar" ${radarOk ? '' : 'disabled'}> Radar</label>
           <span id="evRadarCtl" hidden><button type="button" class="tbtn" id="evPlay">Play</button> <input type="range" id="evTime" min="0" max="${nSteps}" step="1" value="${Math.round(nSteps / 2)}"> <b id="evTimeL"></b> <label>Playback speed <input type="range" id="evSpeed" min="0" max="5" step="1" value="2"><output id="evSpeedL"></output></label></span><span class="muted" id="evMapMsg">${radarOk ? '' : 'Radar composites begin in 1995.'}</span></div>`
       + (ranked.length ? UI.h.figure('evBoard', `${def.label}, ${when}`, `${ranked.length} stations within ${distTxt(s2.km)}. ${nDays > 1 ? (def.key === 'precip' || def.key === 'snow' ? 'Totals over the period. ' : def.key === 'lo' ? 'The lowest daily value in the period. ' : 'The highest daily value in the period. ') : ''}${esc(meta.id)} is highlighted. Click a bar to open that station.`, { height: Math.max(220, ranked.length * 18 + 30) }) : '')
-      + `<h2 class="sub2">Station reports</h2><div id="evTable">${tableHtml()}</div><div id="evDepthMsg"></div><div id="evRankMsg"></div>`
+      + `<h2 class="sub2">Station reports</h2><div id="evTable">${tableHtml()}</div>${snowMissed ? prose('Some snowfall amounts could not be loaded, so only airports with a daily climate report show any. Reload the page to try again.') : ''}<div id="evDepthMsg"></div><div id="evRankMsg"></div>`
       + `<h2 class="sub2">Hour by hour at the nearest stations</h2><div class="ctl"><div class="seg" id="evTraceSeg">${Object.entries(C4.TRACE_VARS).map(([k, v2]) => `<button type="button" class="tbtn${k === s2.trace ? ' on' : ''}" data-trace="${k}">${v2.label}</button>`).join('')}</div></div>`
       + UI.h.figure('evTraces', `Hourly reports, ${when}`, `Routine hourly reports at ${esc(meta.id)} (heavy line) and the nearest stations, in ${esc(meta.id)}’s local time. Gusts fall back to the sustained wind in hours without a reported gust.`, { height: 320 })
       + `<h2 class="sub2">Warnings in effect at ${esc(meta.id)}</h2><div id="evWarn">${prose('Looking up NWS warnings and advisories.')}</div>`
-      + prose('<p class="caveat">Daily summaries are IEM’s computed values from each station’s reports for its own local calendar day. Peak gusts come from routine and special reports; AWOS stations and older years report fewer of them, and snowfall exists only where the NWS issues a daily climate report. Snow on the ground is the deepest day of the period, from the station or a checked observer within 25 miles, who is named in the table. Observers often measure in the morning. Ranks compare with each station’s own archive, whose length is shown; a short record makes a high rank easier to reach.</p>');
+      + prose('<p class="caveat">Daily summaries are IEM’s computed values from each station’s reports for its own local calendar day. Peak gusts come from routine and special reports; AWOS stations and older years report fewer of them, and snowfall is the airport’s own where it measured, or a checked observer’s within 35 miles, who is named in the table. Airports nobody measured for are blank. Neighbors can share one observer. Snow on the ground is the deepest day of the period, from the station or a checked observer within 25 miles, who is named in the table. Observers often measure in the morning. Ranks compare with each station’s own archive, whose length is shown; a short record makes a high rank easier to reach.</p>');
     UI.mount(out);
     // map with optional storm reports and radar
     const mapP = regionMap($('#rgMap'), have.map((x) => ({ lat: x.lat, lon: x.lon, home: x.id === meta.id, color: col(x.v), label: isNaN(x.v) ? '·' : String(+convStat(def)(x.v).toFixed(def.dec > 1 ? 2 : def.dec || 0)),
-      popup: stationPopup(x, meta, `Peak gust ${C.fS(x.gust, 0)} · precipitation ${C.fP(x.precip, 2)}${isNaN(x.snow) ? '' : ` · snowfall ${C.fP(x.snow, 1)}`}${def.key === 'depth' && !isNaN(x.depth) ? ` · ${C.fP(x.depth, 0)} on the ground` : ''}<br>High ${C.fT(x.hi)} · low ${C.fT(x.lo)}`) })));
+      popup: stationPopup(x, meta, `Peak gust ${C.fS(x.gust, 0)} · precipitation ${C.fP(x.precip, 2)}${isNaN(x.snow) ? '' : ` · snowfall ${C.fP(x.snow, 1)}${x.snowFrom ? ` (${esc(x.snowFrom.name)})` : ''}`}${def.key === 'depth' && !isNaN(x.depth) ? ` · ${C.fP(x.depth, 0)} on the ground` : ''}<br>High ${C.fT(x.hi)} · low ${C.fT(x.lo)}`) })));
     const t0 = Data.localMidnightUTC(meta.tz, y, m, dd), t1 = Data.localMidnightUTC(meta.tz, y, m, dd + nDays);
     const latSpan = s2.km / 110.5, lonSpan = s2.km / (110.5 * Math.max(.01,Math.cos((Math.abs(meta.lat)+latSpan)*Math.PI/180)));
     const box = {w:Math.max(-180,meta.lon-lonSpan),e:Math.min(180,meta.lon+lonSpan),s:Math.max(-90,meta.lat-latSpan),n:Math.min(90,meta.lat+latSpan)};
@@ -10709,7 +10717,12 @@ const Pages4 = (() => {
     });
     if (rankSet.length && vals.length && def.key !== 'depth') {
       const rm = (t, f) => { const e2 = live('#evRankMsg'); if (e2) e2.innerHTML = t ? UI.h.pbar(f, t) : ''; };
-      Data.fetchNeighborRecords(rankSet, (t) => rm(t, null)).then((recs) => {
+      const records = async () => {
+        if (def.key !== 'snow') return Data.fetchNeighborRecords(rankSet, (t) => rm(t, null));
+        rm('Loading the snowfall records of nearby stations for ranking', null);   // the same measurers as the amounts above
+        return new Map(await Promise.all(rankSet.map(async (x) => [`${x.net}|${x.sid}`, await SnowHistory.record(x.id).catch(() => null)])));
+      };
+      records().then((recs) => {
         if (!live()) return;
         ranks = new Map(rankSet.map((x) => { const k = `${x.net}|${x.sid}`; return [k, recordRank(recs.get(k), def.key, x[def.key], d0n, nDays)]; }));
         rm(''); const tb = live('#evTable'); if (tb) tb.innerHTML = tableHtml();
