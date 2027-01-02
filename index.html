@@ -852,6 +852,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./conditions.js?v=1"></script>
 <script src="./stretch-match.js?v=1"></script>
 <script src="./good-days.js?v=1"></script>
+<script src="./hour-climate.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-moves.js?v=1"></script>
 <script src="./station-history.js?v=3"></script>
@@ -881,7 +882,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
     <p class="pnote" id="homeSearchHint">Try Durham, NH or KPSM. Save a station and it leads this page.</p>
     <nav class="doors" aria-label="Start here">
       <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="digest/">Unusual right now</a><a href="forecast-history/">Forecast accuracy</a></div>
-      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a id="homeHourly" href="?hourly=KPSM" data-hourly>Hourly climate</a><a data-door="records?dates=lastFrz" href="#/KPSM/1900-2026/records?dates=lastFrz">First and last dates</a><a data-door="work?good=1" href="#/KPSM/1900-2026/work?good=1">Outdoor comfort</a><a href="then/">Decades compared</a></div>
+      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a data-door="hours" href="#/KPSM/1900-2026/hours">Hourly climate</a><a data-door="records?dates=lastFrz" href="#/KPSM/1900-2026/records?dates=lastFrz">First and last dates</a><a data-door="work?good=1" href="#/KPSM/1900-2026/work?good=1">Outdoor comfort</a><a href="then/">Decades compared</a></div>
       <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a href="stories/">Storm replays</a><a data-door="find?several=1" href="#/KPSM/1900-2026/find?several=1">Search by conditions</a></div>
       <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="coast/">Coast vs. inland</a><a href="rankings/">Climate rankings</a></div>
     </nav>
@@ -4551,7 +4552,7 @@ const Analysis4 = (() => {
     });
   }
   const TOPICS = { now: ['T', 'P'], y: ['T', 'P', 'W', 'C'], m: ['T', 'P', 'W', 'C'], h: ['T', 'P'], graphs: ['T', 'P'], records: ['T', 'P', 'W'], tables: ['T', 'P'], storms: ['W', 'P'], events: ['T', 'P', 'W'], find: ['T', 'P', 'W'],
-    analogs: ['T', 'W'], calendar: ['T', 'P'], trends: ['T', 'P', 'W'], explore: ['T', 'W', 'C'], quality: ['T', 'P', 'W', 'C'], wind1min: ['W'], windres: ['W'], work: ['W', 'P', 'T'], longrec: [], region: [], compare: ['T', 'P'] };
+    analogs: ['T', 'W'], calendar: ['T', 'P'], trends: ['T', 'P', 'W'], explore: ['T', 'W', 'C'], quality: ['T', 'P', 'W', 'C'], wind1min: ['W'], windres: ['W'], work: ['W', 'P', 'T'], hours: ['T', 'W', 'C'], longrec: [], region: [], compare: ['T', 'P'] };
   function confidence(R, page) {
     const key = String(page || 'y').split('/')[0], topics = TOPICS[key] || ['T'];
     return memo(R, `_conf_${key}`, () => {
@@ -7312,6 +7313,16 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Hour', ...names.map((n) => `${n}: ${label.toLowerCase()} (${unit.trim()})`)], rows: xs.map((x, i) => [x, d[0][i], d[1][i]]) }, height: 260 };
   }
 
+  /** One measure through the 24 hours near a date: the usual range and middle here, and the middle at the last station shown. `list` holds [low, middle, high] or null by hour. */
+  function dayHours(list, unit, dec, at) {
+    const cols = ['#0b57d0', '#d0662a'], xs = Array.from({ length: 24 }, (_, h) => C.fClock(h).replace(':00', '')), v = (u, k) => (u ? r1(u[k], dec) : null), main = list[0].usual;
+    const mark = { symbol: 'none', silent: true, label: { show: false }, lineStyle: { color: alpha(INK, 0.5), type: [4, 3], width: 1 }, data: [{ xAxis: at }] };
+    const band = [{ name: 'low', type: 'line', stack: 'b', data: main.map((u) => v(u, 0)), symbol: 'none', lineStyle: { opacity: 0 }, silent: true, legendHoverLink: false }, { name: 'range', type: 'line', stack: 'b', data: main.map((u) => (u ? r1(u[2] - u[0], dec) : null)), symbol: 'none', lineStyle: { opacity: 0 }, areaStyle: { color: alpha(cols[0], 0.14) }, silent: true }];
+    const option = base({ xAxis: catAxis(xs, { axisLabel: { color: MUTED, fontSize: 10, interval: (i) => i % 4 === 0 } }), yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 10, formatter: `{value}${unit}` } }), legend: { show: list.length > 1, data: list.map((x) => x.name) },
+      series: [...band, ...list.map((x, j) => line(x.name, x.usual.map((u) => v(u, 1)), cols[j], { connectNulls: false, z: 5, ...(j ? {} : { markLine: mark }) }))],
+      tooltip: Object.assign(tipBase(), { formatter: (ps) => { const i = dataIdx(ps); return tip.head(xs[i]) + list.map((x, j) => tip.row(cols[j], x.name, x.usual[i] ? `${v(x.usual[i], 1)}${unit}` : '–')).join('') + (main[i] ? tip.note(`Usually ${v(main[i], 0)} to ${v(main[i], 2)}${unit}`) : ''); } }) });
+    return { option, table: { cols: ['Hour', ...list.flatMap((x) => [`${x.name}: 1 in 10 below`, 'middle', '1 in 10 above'])], rows: xs.map((x, i) => [x, ...list.flatMap((y) => [0, 1, 2].map((k) => v(y.usual[i], k)))]) }, height: 260 };
+  }
   /** Chance of a good day on each date of the year, here and at the last station shown with the same limits. */
   function goodCurve(list, label) {
     const cols = ['#0b57d0', '#d0662a'], xs = Array.from({ length: 366 }, (_, i) => { const t = new Date(Date.UTC(2000, 0, 1 + i)); return `${C.MON[t.getUTCMonth()]} ${t.getUTCDate()}`; }), pct = (v) => (isNaN(v) ? null : r1(v * 100, 0));
@@ -7541,7 +7552,7 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Day', `Snowfall (${C.pU()})`, `Liquid in snow hours (${C.pU()})`, `Snow depth (${C.pU()})`], rows: days.map((d, k) => [A2.ymd(g, d), cli ? r1(C.cP(cli.snow[d]), 1) : null, r1(C.cP(liq[k]), 2), g.sd ? r1(C.cP(g.sd[d]), 0) : null]) }, dayList: days, height: 280 };
   }
 
-  return { daySnow, monthSnow, icingChart, analogProfiles, stretchLines, goodCurve, shiftChart, yearBars, spiChart, spiColor, spiWord, usdmChart, ensoChart, ensoScatter, gevTrendChart, pfdsChart, longSeries, stripes, era5Ratio, era5Months, spcByYear, spcByMonth, regionBoard, regionTraces, TRACE_VARS, PH };
+  return { daySnow, monthSnow, icingChart, analogProfiles, stretchLines, dayHours, goodCurve, shiftChart, yearBars, spiChart, spiColor, spiWord, usdmChart, ensoChart, ensoScatter, gevTrendChart, pfdsChart, longSeries, stripes, era5Ratio, era5Months, spcByYear, spcByMonth, regionBoard, regionTraces, TRACE_VARS, PH };
 })();
 
 /* ---------------------------------------------------------------------------
@@ -8405,7 +8416,7 @@ const Pages = (() => {
       }, 20);
     };
     UI.page({ nav: 'find', head: pageHead('Find days', `Every time in ${R.period[0]} to ${R.period[1]} that met several conditions at once.`), title: `${M_().id} find days`,
-      body: findWays(true) + `${bad ? prose('That search could not be opened, so an example is shown.') : ''}<div id="cnForm"></div><div id="cnOut"></div><details class="thr"><summary>How the search works</summary>${prose('Hours are the routine hourly reports in local standard time, after the quality checks. Temperatures are compared as whole degrees Fahrenheit, as the reports give them. A change is the value now minus the value that many hours before, so a drop is negative, and a missing hour in between leaves it blank. Precipitation in the hour is what fell between that hour and the next, as in each day’s table. The percentile ranks a temperature among all readings at that hour within a week of the date in the years loaded. Wind direction is blank in calm air. Conditions for the whole day apply to each of its hours.')}</details>` });
+      body: findWays(true) + `${bad ? prose('That search could not be opened, so an example is shown.') : ''}<div id="cnForm"></div><div id="cnOut"></div><details class="thr"><summary>How the search works</summary>${prose('Hours are the routine hourly reports in local clock time, after the quality checks. Temperatures are compared as whole degrees Fahrenheit, as the reports give them. A change is the value now minus the value that many hours before, so a drop is negative, and a missing hour in between leaves it blank. Precipitation in the hour is what fell between that hour and the next, as in each day’s table. The percentile ranks a temperature among all readings at that hour within a week of the date in the years loaded. Wind direction is blank in calm air. Conditions for the whole day apply to each of its hours.')}</details>` });
     draw(); run();
   }
   function find() {
@@ -9810,6 +9821,37 @@ const Pages3 = (() => {
     });
   }
 
+  /* ======================= Hourly climate ======================= */
+  /** One hour of one date in every year, and the whole day around it (hour-climate.js). Choices are kept in the address and travel between stations. */
+  function hours() {
+    const R = R_(), g = R.grid, meta = M_(), H = HourClimate, src = Pages.hourColumns(R), asked = new URLSearchParams(location.hash.split('?')[1] || ''), last = lastDataDay(R), end = g.dayY[last];
+    const MEASURES = [['T', 'Temperature', C.tU(), C.cT, 0], ['Td', 'Dew point', C.tU(), C.cT, 0], ['RH', 'Humidity', '%', (v) => v, 0], ['W', 'Wind', ` ${C.sU()}`, C.cS, 0], ['G', 'Gust, when reported', ` ${C.sU()}`, C.cS, 0], ['V', 'Visibility', ' mi', (v) => v, 1], ['SLP', 'Sea-level pressure', ' mb', (v) => v, 1], ['HI', 'Heat index', C.tU(), C.cT, 0], ['WC', 'Wind chill', C.tU(), C.cT, 0]];
+    const now = new Date(Date.now() + Astro.tzOffset(meta.tz || 'UTC', Date.now()) * 6e4), [am, ad] = (asked.get('date') || '').split('-').map(Number), st = { m: am >= 1 && am <= 12 ? am : now.getUTCMonth() + 1 };
+    st.d = Math.min(H.MD[st.m - 1], ad >= 1 && ad <= 31 ? ad : now.getUTCDate()); st.h = /^\d+$/.test(asked.get('hour') || '') && +asked.get('hour') < 24 ? +asked.get('hour') : now.getUTCHours();
+    const def = MEASURES.find((x) => x[0] === asked.get('show')) || MEASURES[0], [key, label, unit, conv, dec] = def, all = [g.y0, end], BASES = [all, ...(g.y0 <= 1991 && end >= 2020 && !(g.y0 === 1991 && end === 2020) ? [[1991, 2020]] : []), ...(end - g.y0 > 12 ? [[end - 9, end]] : [])], base = BASES.find((b) => b.join('-') === asked.get('years')) || all;
+    const by = (R._hourIndex ||= {})[base.join()] ||= H.index({ t0: g.t0, nDays: last + 1 }, ...base), col = src.get(key), slot = H.place(st.m, st.d), day = Array.from({ length: 24 }, (_, h) => H.hour(by, col, slot, h)), me = day[st.h];
+    const num = (v) => (+conv(v)).toFixed(dec), val = (v) => `${num(v)}${unit}`, hr = (h) => C.fClock(h).replace(':00', ''), pct = (a, n) => (n ? `${Math.round(a / n * 100)}%` : '–'), opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${t}</option>`).join('');
+    const dateName = `${C.MONTHS[st.m - 1]} ${st.d}`, possible = Array.from({ length: base[1] - base[0] + 1 }, (_, i) => base[0] + i).filter((y) => st.m !== 2 || st.d !== 29 || C.isLeap(y)).length, rec = (r) => `${val(r.v)} (${dayLink(r.d, String(r.y))})`;
+    const same = `${key}|${slot}`, seen = ui.state.hourSeen ||= [], curve = day.map((x) => x.usual && x.usual.map((v) => +conv(v))), mine = { id: meta.id, same, unit, name: `${meta.id}, ${base[0]}–${base[1]}`, usual: curve }, old = seen.find((x) => x.id !== meta.id && x.unit === unit);
+    if (!old || old.same !== same) seen.length = 0; const other = old && old.same === same ? old : null; seen.splice(0, seen.length, mine, ...(other ? [other] : []));
+    UI.reg('hcDay', () => Object.assign(Charts4.dayHours([mine, other].filter(Boolean), unit, dec, st.h), { axisNav: (p) => { const h = Math.round(p[0]); if (h >= 0 && h < 24) go({ hour: h }); } }));
+    const high = H.month(by, col, st.m, st.h), low = H.month(by, col, st.m, st.h, true), o = H.often(by, { wx: src.get('wx'), C: src.get('C'), V: src.get('V'), W: src.get('W'), D: src.get('D') }, slot, st.h), list = (a) => a.join(' · ');
+    const oft = [['Weather', o.reports, list([['Rain or drizzle', o.rain], ['snow', o.snow], ['fog', o.fog], ['thunder', o.thunder]].map(([t, a]) => `${t} ${pct(a, o.reports)}`))], ['Sky', o.skies, list(C.CLOUD_CATS.map((c, i) => `${i ? c.key : 'Clear'} ${pct(o.sky[i], o.skies)}`))], ['Visibility', o.seen, list([1, 3, 5].map((t, i) => `${i ? 'below' : 'Below'} ${t} mi ${pct(o.below[i], o.seen)}`))], ['Wind from', o.winds, list(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((t, i) => `${t} ${pct(o.from[i], o.winds)}`).concat(`calm ${pct(o.calm, o.winds)}`))]];
+    const years = by[slot].map(([d, y]) => [d, y, d * 24 + st.h]).filter(([, , i]) => Number.isFinite(col[i]) || Number.isFinite(g.T[i])).reverse();
+    const body = `<div class="ctl cn"><label class="tsel">Date <select id="hcM">${opts(C.MONTHS.map((t, i) => [i + 1, t]), st.m)}</select></label><select id="hcD" aria-label="Day">${opts(Array.from({ length: H.MD[st.m - 1] }, (_, i) => [i + 1, i + 1]), st.d)}</select><label class="tsel">Hour <select id="hcH">${opts(Array.from({ length: 24 }, (_, h) => [h, hr(h)]), st.h)}</select></label><label class="tsel">Measure <select id="hcV">${opts(MEASURES, key)}</select></label>${BASES.length > 1 ? `<label class="tsel">Years <select id="hcY">${opts(BASES.map((b) => [b.join('-'), b.join('–')]), base.join('-'))}</select></label>` : ''}</div>`
+      + prose(me.years ? `At ${hr(st.h)} on ${dateName}, ${label.replace(/,.*/, '').toLowerCase()} averages ${em(val(me.mean))}${me.usual ? ` and is usually between ${em(num(me.usual[0]))} and ${em(val(me.usual[2]))}` : ''}. The lowest was ${rec(me.low)} and the highest ${rec(me.high)}, from ${me.years} of ${possible} years.${high && low ? ` In any ${C.MONTHS[st.m - 1]} at this hour: ${val(low.v)} (${dayLink(low.d, shortDate(g, low.d))}) to ${val(high.v)} (${dayLink(high.d, shortDate(g, high.d))}).` : ''}` : `No ${label.toLowerCase()} readings at ${hr(st.h)} on ${dateName}.${g.sparse ? ' This station reports every 3 or 6 hours.' : ''}`)
+      + UI.h.figure('hcDay', `${label} through the day`, `The line is the middle reading within a week of ${dateName}, and the shading holds 8 in 10. Tap an hour to choose it.${other ? ` Orange is ${esc(other.name)}, the station you looked at before.` : ' Change station to add a second line for comparison.'}`, { height: 260 })
+      + `<div id="hcOften"><h3>At ${hr(st.h)}, within a week of ${dateName}</h3>${oft.map(([t, n, x]) => `<p class="pnote"><b>${t}:</b> ${n ? `${x} (${n.toLocaleString()} reports)` : 'no reports'}</p>`).join('')}</div>`
+      + `<h2>All 24 hours on ${dateName}</h2>` + table(['Hour', 'Average', 'Usual range', 'Lowest', 'Highest', 'Years'], day.map((x, h) => [`<a href="#" data-hour="${h}">${hr(h)}</a>`, x.years ? val(x.mean) : '–', x.usual ? `${num(x.usual[0])} to ${val(x.usual[2])}` : '–', x.low ? rec(x.low) : '–', x.high ? rec(x.high) : '–', x.years]))
+      + `<h2>Every year at ${hr(st.h)}</h2>` + table(['Year', ...(key === 'T' ? [] : [label]), 'Temperature', 'Dew point', 'Wind', 'Sky', 'Visibility (mi)', 'Weather'], years.map(([d, y, i]) => [dayLink(d, String(y)), ...(key === 'T' ? [] : [Number.isFinite(col[i]) ? val(col[i]) : '–']), C.fT(g.T[i]), C.fT(g.Td[i]), isNaN(g.W[i]) ? '–' : `${C.fS(g.W[i], 0)}${g.W[i] >= 1 && !isNaN(g.D[i]) ? ` ${C.compass16(g.D[i])}` : ''}`, isNaN(g.C[i]) ? '–' : C.CLOUD_CATS[g.C[i]].key, C.fVis(g.V[i], false), esc(g.wxs[i] || '')]))
+      + `<details class="thr"><summary>How these are counted</summary>${prose('Hours are local clock time, each from the routine report nearest the hour, after the quality checks. Averages and extremes use the exact date. The usual range and how often use every reading at that hour within a week of the date, with at least 30 needed for a range. Missing reports are not filled. Heat index applies from 80°F and wind chill at 50°F or colder with wind above 3 mph, so their averages cover only such hours, and gusts are only the ones reported. ')}</details><p><a href="${UI.link('now')}">Current reading and hourly forecast against these values ▸</a></p>`;
+    const go = (x) => { const p = new URLSearchParams({ date: `${st.m}-${st.d}`, hour: st.h, ...(key === 'T' ? {} : { show: key }), ...(base === all ? {} : { years: base.join('-') }), ...x }); if (p.get('show') === 'T') p.delete('show'); if (p.get('years') === all.join('-')) p.delete('years'); history.replaceState(history.state, '', `${location.hash.split('?')[0]}?${p}`); const y = window.scrollY; hours(); window.scrollTo({ top: y }); };
+    UI.page({ nav: 'hours', head: pageHead('Hourly climate', `One hour of one date in every year, ${base[0]} to ${base[1]}.`), body, title: `${meta.id} hourly climate` });
+    for (const [id, k] of [['#hcH', 'hour'], ['#hcV', 'show'], ['#hcY', 'years']]) $(id)?.addEventListener('change', (e) => go({ [k]: e.target.value }));
+    for (const id of ['#hcM', '#hcD']) $(id).addEventListener('change', () => go({ date: `${$('#hcM').value}-${$('#hcD').value}` }));
+    $$('[data-hour]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); go({ hour: a.dataset.hour }); }));
+  }
+
   /* ======================= Work windows ======================= */
   const workWays = (good) => `<div class="seg ways"><a class="tbtn" href="${UI.link('work')}"${good ? '' : ' aria-current="page"'}>Jobs</a><a class="tbtn" href="${UI.link('work?good=1')}"${good ? ' aria-current="page"' : ''}>Good days outside</a></div>`;
   /** Days with enough hours inside chosen feels-like, wind and rain limits (good-days.js). Choices are kept in the address and travel between stations. */
@@ -9837,7 +9879,7 @@ const Pages3 = (() => {
     const body = workWays(true) + ctl + (B.days.length && known ? prose(`${em(`${Math.round(year)} good days`)} in a typical year, most in ${em(C.MONTHS[best])} (${Math.round(typ[best].mid)}) and fewest in ${C.MONTHS[worst]} (${Math.round(typ[worst].mid)}).${known < 0.97 ? ` ${known < 0.8 ? em(`Only ${pct(known)}`) : pct(known)} of days have enough reports to judge.` : ''}`) + `<div class="ctl cn"><label class="tsel">Chance of <select id="gdShow">${opts([['day', 'a good day'], ...(q.run > 1 ? [['run', `${q.run} good days in a row`]] : []), ['hour', 'a good hour']], show)}</select></label><button type="button" class="tbtn" id="gdCsv">CSV of every day</button></div>`
         + UI.h.figure('gdCurve', 'Chance by date', `Averaged over a week on either side of each date. ${other ? `Orange is ${esc(other.name)}, the station you looked at before.` : 'Change station to add a second line for comparison.'}`, { height: 260 }) + table(cols, rows)
         + `<h2>One date, every year</h2><div class="ctl cn"><label class="tsel">Date <select id="gdM">${opts(C.MONTHS.map((t, i) => [i + 1, t]), pick.m)}</select></label><select id="gdD" aria-label="Day">${opts(Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]), pick.d)}</select></div><div id="gdDate"></div>` : prose('No day in the years loaded has enough hourly reports to judge.'))
-      + `<details class="thr"><summary>How good days are counted</summary>${prose('Hours are the routine hourly reports in local standard time, both ends included. Feels like is the heat index from 80°F, the wind chill at 50°F or colder with wind above 3 mph, and the air temperature in between, in whole degrees. It does not know about sun or shade. The wind limit is on the sustained wind, not gusts. A trace of rain counts as dry. The good hours of a day need not follow each other. A day counts only when its missing hours could not change the answer, and a run of days only when every day in it counts. The usual number of good days is the median year.')}</details>`;
+      + `<details class="thr"><summary>How good days are counted</summary>${prose('Hours are the routine hourly reports in local clock time, both ends included. Feels like is the heat index from 80°F, the wind chill at 50°F or colder with wind above 3 mph, and the air temperature in between, in whole degrees. It does not know about sun or shade. The wind limit is on the sustained wind, not gusts. A trace of rain counts as dry. The good hours of a day need not follow each other. A day counts only when its missing hours could not change the answer, and a run of days only when every day in it counts. The usual number of good days is the median year.')}</details>`;
     UI.page({ nav: 'work', head, body, title: `${meta.id} good days outside` });
     const address = () => { const p = new URLSearchParams({ good: 1 }), d = { low: 50, high: 100, h0: 6, h1: 18, need: 8, run: 3 }; for (const k in d) if (q[k] !== d[k]) p.set(k, +q[k].toFixed(2)); if (q.wind != null) p.set('wind', +q.wind.toFixed(2)); if (q.dry) p.set('dry', 1); if (air) p.set('air', 1); if (show !== 'day') p.set('show', show); if (asked.has('date') || pick.set) p.set('date', `${pick.m}-${pick.d}`); return p; };
     const keep = () => history.replaceState(history.state, '', `${location.hash.split('?')[0]}?${address()}`);
@@ -9895,7 +9937,7 @@ const Pages3 = (() => {
     $('#wkSchGo').addEventListener('click', () => { st.start = [+$('#wkSm').value, Math.max(1, Math.min(C.MDAYS[+$('#wkSm').value], +$('#wkSd').value))]; st.need = Math.max(1, +$('#wkNeed').value); rer(); });
   }
 
-  return { now, extremes, observationBadges, bestRecord, recordLabel, observedRecords, historyContext, forecastDay, periodTempF, hourPct, events, storms, stormLink, calendar, windres, work, state: ui.state };
+  return { now, extremes, observationBadges, bestRecord, recordLabel, observedRecords, historyContext, forecastDay, periodTempF, hourPct, events, storms, stormLink, calendar, windres, work, hours, state: ui.state };
 })();
 
 /* ---------------------------------------------------------------------------
@@ -9937,7 +9979,7 @@ const Pages4 = (() => {
   const GROUPS = { records: [['records', 'Records and extremes'], ['tables', 'Monthly tables'], ['longrec', 'Long record']], tables: null, longrec: null,
   };
   GROUPS.tables = GROUPS.longrec = GROUPS.records;
-  const AN_TABS = [['trends', 'Trends'], ['explore', 'Explore'], ['calendar', 'Calendar'], ['quality', 'Data quality'], ['wind1min', '1-minute wind']], APP_TABS = [['windres', 'Wind resource'], ['work', 'Work windows']];
+  const AN_TABS = [['trends', 'Trends'], ['hours', 'Hourly'], ['explore', 'Explore'], ['calendar', 'Calendar'], ['quality', 'Data quality'], ['wind1min', '1-minute wind']], APP_TABS = [['windres', 'Wind resource'], ['work', 'Work windows']];
   AN_TABS.forEach(([k]) => (GROUPS[k] = AN_TABS)); APP_TABS.forEach(([k]) => (GROUPS[k] = APP_TABS));
   function subtabs(nav) {
     if (UI.isHistory(nav)) return `<div class="subtabs"><a href="${UI.link('graphs')}" class="${nav === 'graphs' ? 'on' : ''}">Last 30 days</a>${UI.historyNow(nav)}<select data-nav class="subsel yrsel" aria-label="Open a year">${UI.historyOptions(nav)}</select></div>`;
@@ -11225,7 +11267,7 @@ const UI = (() => {
     // Regional view settings travel with the selected date, but station-specific searches do not.
     if (r.page === 'region') for (const k of ['archive','replay']) if (active.has(k)) targetQuery.set(k,active.get(k));
     if (r.page === 'find') for (const k of ['q','several','preset']) if (active.has(k)) targetQuery.set(k,active.get(k));
-    if (r.page === 'work' && active.get('good') === '1') active.forEach((v,k) => targetQuery.set(k,v));
+    if (r.page === 'work' && active.get('good') === '1' || r.page === 'hours') active.forEach((v,k) => targetQuery.set(k,v));
     const suffix = targetQuery.size ? '?' + targetQuery.toString() : '';
     return link([r.page,...args].join('/') + suffix,id,[r.requestedY0 ?? r.y0,r.requestedY1 ?? r.y1]);
   }
@@ -11276,7 +11318,7 @@ const UI = (() => {
   /* ---------- station navigation: one tree of pages, shown as a sidebar on wide screens and in the "More" sheet on small ones ---------- */
   const NAV_GROUPS = [
     ['Records', [['records', 'Station records'], ['extremes', 'Regional extremes'], ['tables', 'Monthly tables'], ['longrec', 'Long record (since the 1800s)']]],
-    ['Analysis', [['trends', 'Trends and variability'], ['explore', 'Explore conditions'], ['calendar', 'Climate calendar'], ['quality', 'Data quality and ERA5'], ['wind1min', '1-minute wind']]],
+    ['Analysis', [['trends', 'Trends and variability'], ['hours', 'Hourly climate'], ['explore', 'Explore conditions'], ['calendar', 'Climate calendar'], ['quality', 'Data quality and ERA5'], ['wind1min', '1-minute wind']]],
     ['Applications', [['windres', 'Wind resource'], ['work', 'Work windows']]]];
   const isHistory = (a) => !!a && (a === 'graphs' || /^(h|hw|hs)(\/|$)/.test(a));
   const EVENT_TABS = [['events', 'Overview'], ['storms', 'Storms here'], ['find', 'Find days'], ['analogs', 'Similar days']];
@@ -11297,7 +11339,7 @@ const UI = (() => {
       ${grp('Events', isEvents(active), `${EVENT_TABS.map(([k, t]) => L(k, t)).join('')}<a href="events/library.html">Famous storms</a>`)}
       ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
       ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Decades compared</a>` : '') + (label === 'Records' && (SnowHistory.has(m.id) || state.R?.grid?.snowFill) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : '') + (label === 'Records' && m.loadStats?.repo ? `<a href="checkup/?station=${encodeURIComponent(m.id)}">Station check-up</a>` : ''))).join('')}
-      <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a><a href="#/national">Weather leaderboard</a><a data-hourly="${C.esc(m.id)}" href="?hourly=${encodeURIComponent(m.id)}">Hourly climate</a></div>
+      <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a><a href="#/national">Weather leaderboard</a></div>
       <div class="nvg"><a href="visitors/">Visitor map by country</a></div>
       <button type="button" class="nv-jump" data-palette><span>Jump to a page or date</span><kbd>/</kbd></button>
     </nav>`;
@@ -11409,7 +11451,7 @@ const UI = (() => {
       ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'U.S. airports and the observers near them'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted']
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['records?dates=lastFrz', 'First and last dates: freezes, warm days, snow'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
-      ['analogs', 'Similar days'], ['find', 'Find days'], ['find?several=1', 'Search by conditions: several at once'], ['analogs?stretch=1', 'Similar stretches, hour by hour'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows'], ['work?good=1', 'Good days outside: comfortable hours by date']];
+      ['analogs', 'Similar days'], ['find', 'Find days'], ['find?several=1', 'Search by conditions: several at once'], ['analogs?stretch=1', 'Similar stretches, hour by hour'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['hours', 'Hourly climate: one hour of one date'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows'], ['work?good=1', 'Good days outside: comfortable hours by date']];
     if (m && R) {
       pages.forEach(([r, t]) => items.push({ t, sub: m.id, go: link(r) }));
       C.MONTHS.forEach((mn, i) => items.push({ t: `${mn} climate`, sub: m.id, go: link(`m/${i + 1}`) }));
@@ -11617,7 +11659,7 @@ const UI = (() => {
       ? `<p class="caveat"><strong>Quality checks off:</strong> charts and statistics may include suspect readings. <a href="${link('quality')}">Data quality</a></p>` : '';
     const wmoNote = nav != null && state.meta?.wmo && (state.meta.gap || state.meta.warnings)
       ? `<p class="pnote">${state.meta.gap ? `NOAA’s hourly files for this station have no reports from ${state.meta.gap.map((k) => new Date(k + 'T00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })).join(' to ')}. ` : ''}${(state.meta.warnings || []).map((w) => `Part of the record is missing: ${C.esc(w)}`).join(' ')}</p>` : '';
-    const exploreNext = nav != null && (isHistory(nav) || ['now','region','y','records','extremes'].includes(nav)) ? `<nav class="subtabs context-related" aria-label="Related views">${primaryNav(nav).tabs.filter(([k])=>k!=='now'&&k!==primaryNav(nav).active).map(([,label,href])=>`<a class="in-tabbar" href="${C.esc(href)}">${label}</a>`).join('')}${nav!=='extremes'&&nav!=='now'?`<a href="${link('extremes')}">Regional extremes</a>`:''}${['now','region'].includes(nav)?`<a href="#/national">Weather leaderboard</a><a data-hourly="${state.meta?.id}" href="?hourly=${state.meta?.id}">Hourly climate</a>`:''}</nav>` : '';
+    const exploreNext = nav != null && (isHistory(nav) || ['now','region','y','records','extremes'].includes(nav)) ? `<nav class="subtabs context-related" aria-label="Related views">${primaryNav(nav).tabs.filter(([k])=>k!=='now'&&k!==primaryNav(nav).active).map(([,label,href])=>`<a class="in-tabbar" href="${C.esc(href)}">${label}</a>`).join('')}${nav!=='extremes'&&nav!=='now'?`<a href="${link('extremes')}">Regional extremes</a>`:''}${['now','region'].includes(nav)?`<a href="#/national">Weather leaderboard</a><a href="${link('hours')}">Hourly climate</a>`:''}</nav>` : '';
     const inner = secs
       ? `<div class="layout"><nav class="toc" aria-label="Sections"><ol>${secs.map((x) => `<li><a href="#${x.id}" data-scroll>${x.nav}</a></li>`).join('')}</ol>
          <div class="toc-foot"><button type="button" class="linkbtn" id="permalink">Copy link to this page</button></div></nav>
@@ -12326,7 +12368,7 @@ const UI = (() => {
       <p class="hn-x">${x?C.esc(x.text):finds?'Open this page to see how it compares with past years.':'Checking the record…'}</p></div>${more.length?`<ul class="hn-more">${more.map((m)=>`<li><span>${C.esc(m.label)}</span> <a href="${at(m.path)}">${C.esc(m.brief||m.head)}</a></li>`).join('')}</ul>`:''}`;
     $$('[data-star]',box).forEach(paintStar);
     $$('[data-door]').forEach((a)=>{a.href=at(a.dataset.door);});
-    const hr=$('#homeHourly');hr.dataset.hourly=id;hr.href='?hourly='+encodeURIComponent(id);
+    
   }
   /** Findings for the listed stations, and for the lead even when tonight's file lacks it. */
   async function loadFinds(rs){
