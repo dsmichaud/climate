@@ -57,7 +57,9 @@ Built 2027-01-02 at the user's request, as part of making local features work fo
 
 - `station-moves.js` holds NOAA's notes on moves and nearby changes, read by hand for 2,964 U.S. stations. The Data quality page (`q-moves`), the daily page's station history, the check-up page and the cautions in `checkup/notes.js` all use it. Load it before `notes.js`.
 - It says when NOAA keeps no notes (most AWOS stations) or does not cover the station (outside the U.S.). Sources, limits and how to read them again: `checkup/README.md`, "Station moves".
-- Next, if wanted: mark the moves on temperature charts, and look for Canadian station histories.
+- Since 2027-01-02 (user's yes) `StationMoves.mark` draws a dashed "Station moved" line on yearly temperature charts: the temperature panels and high and low percentiles on Trends, and annual mean temperature on Long record (airport records only). Moves without a date are not drawn. Readings and trends are unchanged.
+- The user agreed to read NOAA's notes again every January; next in January 2028.
+- Next, if wanted: Canadian station histories.
 
 ## Faster builds for code changes
 

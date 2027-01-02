@@ -185,6 +185,19 @@
     if(s)say.push(`NOAA’s ${s.year?`notes from ${s.year}`:'notes'} say the automated station had not moved since ${s.moved?'':'it began in '}${onDay(s.since).slice(3)}.`);
     return say.join(' ')||(noted[id]?'NOAA’s notes on this station do not describe a move.':US.test(id)?'NOAA keeps no notes on this station, so any move is not known here.':'Station moves come from NOAA’s notes, which cover only U.S. stations. Any move of this one is not known here.');
   }
-  const api={moves,near:id=>NEAR[id]||[],sentence,history,ids:()=>Object.keys({...MOVES,...NEAR,...stayed,...noted})};
+  /** Draw a dashed line at the year of each dated move on a chart with one point per year (an ECharts option), and say whether there was one. */
+  function mark(option,id){
+    const years=(option.xAxis.data||[]).map(String),at=[...new Set((MOVES[id]||[]).filter(m=>m[0]&&!m[5]).map(m=>years.indexOf(m[0].slice(0,4))))].filter(i=>i>=0).sort((a,b)=>a-b);
+    if(!at.length)return false;
+    let named=-Infinity; // lines too close together share one label
+    const data=at.map(i=>{
+      const show=i-named>=years.length*.35;if(show)named=i;
+      return {xAxis:years[i],label:{show,formatter:'Station moved',position:'end',align:i>years.length/2?'right':'left',distance:3,color:'#5d6570',fontSize:10}};
+    });
+    option.series[0].markLine={symbol:'none',silent:true,animation:false,lineStyle:{color:'#5d6570',type:[4,4],width:1.2},data};
+    option.grid={...option.grid,top:(+option.grid?.top||0)+14};
+    return true;
+  }
+  const api={moves,mark,near:id=>NEAR[id]||[],sentence,history,ids:()=>Object.keys({...MOVES,...NEAR,...stayed,...noted})};
   globalThis.StationMoves=api;if(typeof module!=='undefined')module.exports=api;
 })();
