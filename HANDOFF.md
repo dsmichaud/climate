@@ -12,6 +12,16 @@ Verify the annual and monthly NZSP pages and the spatial filters after deploymen
 
 The old site queried IEM airports only. The downloaded feed decoded to 35,582 reports, 4,070 current sites at build time and 4,392 over the day before airport deduplication. National, regional and mixed-source Node tests passed. Regional radius queries remain airport-only. Newest matching METAR has priority in Current. Station times use UTC fallback. Mount Washington is included by default in both views.
 
+## Local pages for every station
+
+Approved by the user on 2027-01-02: fold or expand the pages that cover few stations, one at a time, in this order. Seasonal milestones, Search by conditions and Similar stretches, Outdoor comfort, Hourly climate, Coast vs. inland, Storm replays, Decades compared, Station check-up. Each old page goes only when its replacement is live and checked, and its address then forwards. Forecast accuracy stays as it is. Delete the `fast/` trial page (not its scripts).
+
+- **Seasonal milestones** is now "First and last dates" on every station's Records page (`milestones.js`, `firstDates` in `index.html`), with first highs of 60 to 100, one chosen year against the usual dates, and its place among all years. Address: `records?dates=t70&year=2026&usual=normal`. Years run from July south of the equator.
+- A year counts only if no reading is missing where its date could have fallen, judged by the earliest and latest dates of all years there. The old page let any missing day since January spoil a year, which would leave few years at small airports.
+- Freeze dates now use the low the pages show (reports first, then NOAA). They used NOAA's first, so Pease's first fall freeze of 2026 was October 18 here and October 17 on the old page. When only an hourly reading is left, NOAA's low still wins.
+- Evidence: against the old page's confirmed dates since 1991 at Pease, Boston, Plymouth, Boise and Denver, 900 match, 10 differ and 3 are now left out as unsure. Boise's late freeze of June 7, 1995 is real (31 in the official record); the old page used IEM's 33.
+- **Next action:** after the merge, check live, then make `seasons/` forward (`60` to `t60`, `spring` to `lastFrz`, `fall` to `firstFrz`), change the home page link, and drop `seasons/build.py` from the nightly build.
+
 ## Station moves on every Data quality page
 
 Built 2027-01-02 at the user's request, as part of making local features work for the whole network.

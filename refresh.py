@@ -149,6 +149,7 @@ APP_FILES = [
     'city-names.js',
     'noaa-names.js',
     'thresholds.js',
+    'milestones.js',
 ]
 
 
