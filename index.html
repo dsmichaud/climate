@@ -855,6 +855,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./stretch-match.js?v=1"></script>
 <script src="./good-days.js?v=1"></script>
 <script src="./hour-climate.js?v=1"></script>
+<script src="./hour-pairs.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-moves.js?v=1"></script>
 <script src="./station-history.js?v=3"></script>
@@ -886,7 +887,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
       <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="digest/">Unusual right now</a><a href="forecast-history/">Forecast accuracy</a></div>
       <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a data-door="hours" href="#/KPSM/1900-2026/hours">Hourly climate</a><a data-door="records?dates=lastFrz" href="#/KPSM/1900-2026/records?dates=lastFrz">First and last dates</a><a data-door="work?good=1" href="#/KPSM/1900-2026/work?good=1">Outdoor comfort</a><a href="then/">Decades compared</a></div>
       <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a href="stories/">Storm replays</a><a data-door="find?several=1" href="#/KPSM/1900-2026/find?several=1">Search by conditions</a></div>
-      <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="coast/">Coast vs. inland</a><a href="rankings/">Climate rankings</a></div>
+      <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="#/compare/1991-2026/KPSM,KMHT?hours=1">Two airports, hour by hour</a><a href="rankings/">Climate rankings</a></div>
     </nav>
     <div id="homeLists"></div>
     <details class="home-about"><summary>About the data</summary><div class="how">
@@ -7315,6 +7316,32 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Hour', ...names.map((n) => `${n}: ${label.toLowerCase()} (${unit.trim()})`)], rows: xs.map((x, i) => [x, d[0][i], d[1][i]]) }, height: 260 };
   }
 
+  /** Average difference between two stations in each month and hour. Orange: the second is higher. Blue: the first is. */
+  function pairHeat(cells, [a, b], unit, conv) {
+    const xs = Array.from({ length: 24 }, (_, h) => C.fClock(h).replace(':00', '')), v = (c) => (c.n < 10 ? null : r1(conv(c.sum / c.n), 1)), data = cells.map((c, i) => [i % 24, Math.floor(i / 24), v(c), c.n]), top = Math.max(1, Math.ceil(Math.max(...data.map((x) => Math.abs(x[2] || 0)))));
+    const option = base({ xAxis: catAxis(xs, { axisLabel: { color: MUTED, fontSize: 10, interval: (i) => i % 4 === 0 }, splitArea: { show: false } }), yAxis: catAxis(C.MON, { inverse: true, axisLabel: { color: MUTED, fontSize: 10, interval: 0 } }), legend: { show: false }, grid: { left: 6, right: 8, top: 8, bottom: 44, containLabel: true },
+      visualMap: { min: -top, max: top, dimension: 2, calculable: false, orient: 'horizontal', left: 'center', bottom: 0, itemHeight: 120, itemWidth: 10, text: [`${b} +${top}${unit}`, `${a} +${top}${unit}`], textStyle: { color: MUTED, fontSize: 10 }, inRange: { color: ['#0b57d0', '#8fb3ea', '#f3f4f6', '#eeb08c', '#c2541c'] } },
+      series: [{ type: 'heatmap', data: data.filter((x) => x[2] != null), itemStyle: { borderColor: '#fff', borderWidth: 1 } }],
+      tooltip: Object.assign(tipBase(), { trigger: 'item', formatter: (p) => tip.head(`${C.MONTHS[p.value[1]]}, ${xs[p.value[0]]}`) + tip.row(p.color, `${p.value[2] >= 0 ? b : a} higher by`, `${Math.abs(p.value[2])}${unit}`) + tip.note(`${p.value[3].toLocaleString()} hours`) }) });
+    return { option, table: { cols: ['Month', ...xs.map((x) => `${x} (${b} minus ${a}${unit})`)], rows: C.MONTHS.map((m, i) => [m, ...data.slice(i * 24, i * 24 + 24).map((x) => x[2])]) }, height: 300 };
+  }
+  /** Every pair of readings, as squares that darken with the number of hours. */
+  function pairScatter(bins, [a, b], unit, conv, step) {
+    const top = Math.max(...bins.map((x) => x[2])), all = bins.flatMap((x) => [x[0], x[1]]), lo = conv(Math.min(...all)), hi = conv(Math.max(...all) + step), pad = (hi - lo) * 0.02, min = Math.floor((lo - pad) / 10) * 10, max = Math.ceil((hi + pad) / 10) * 10;
+    const option = base({ xAxis: valAxis({ min, max, name: `${a} (${unit.trim()})`, nameLocation: 'middle', nameGap: 26, nameTextStyle: { color: MUTED, fontSize: 11 } }), yAxis: valAxis({ min, max, name: `${b} (${unit.trim()})`, nameTextStyle: { color: MUTED, fontSize: 11, align: 'left' } }), legend: { show: false }, grid: { left: 6, right: 14, top: 30, bottom: 30, containLabel: true },
+      series: [{ type: 'custom', data: bins.map((x) => [conv(x[0]), conv(x[1]), x[2], conv(x[0] + step), conv(x[1] + step)]), renderItem: (_, api) => { const p = api.coord([api.value(0), api.value(1)]), q = api.coord([api.value(3), api.value(4)]); return { type: 'rect', shape: { x: p[0], y: q[1], width: Math.max(1, q[0] - p[0]), height: Math.max(1, p[1] - q[1]) }, style: { fill: alpha('#0b57d0', 0.1 + 0.9 * Math.log1p(api.value(2)) / Math.log1p(top)) } }; },
+        markLine: { symbol: 'none', silent: true, lineStyle: { color: '#c2541c', type: 'solid', width: 1.2 }, label: { show: false }, data: [[{ coord: [min, min] }, { coord: [max, max] }]] } }],
+      tooltip: Object.assign(tipBase(), { trigger: 'item', formatter: (p) => tip.row('#0b57d0', a, `${r1(p.value[0], 0)} to ${r1(p.value[3], 0)}${unit}`) + tip.row('#c2541c', b, `${r1(p.value[1], 0)} to ${r1(p.value[4], 0)}${unit}`) + tip.note(`${p.value[2].toLocaleString()} hours`) }) });
+    return { option, table: { cols: [`${a} from (${unit.trim()})`, `${b} from (${unit.trim()})`, 'Hours'], rows: bins.slice().sort((x, y) => x[0] - y[0] || x[1] - y[1]).map((x) => [r1(conv(x[0]), 1), r1(conv(x[1]), 1), x[2]]) }, height: 300 };
+  }
+  /** One day at two stations, on the first one's clock. */
+  function pairDay(a, b, names, unit, conv, dec, at) {
+    const cols = ['#0b57d0', '#c2541c'], xs = Array.from({ length: 24 }, (_, h) => C.fClock(h).replace(':00', '')), d = [a, b].map((x) => x.map((v) => (isNaN(v) ? null : r1(conv(v), dec))));
+    const option = base({ xAxis: catAxis(xs, { axisLabel: { color: MUTED, fontSize: 10, interval: (i) => i % 4 === 0 } }), yAxis: valAxis({ scale: true, axisLabel: { color: MUTED, fontSize: 10, formatter: `{value}${unit}` } }),
+      series: d.map((v, j) => line(names[j], v, cols[j], { connectNulls: false, symbol: 'circle', symbolSize: 4, ...(j ? {} : { markLine: { symbol: 'none', silent: true, label: { show: false }, lineStyle: { color: alpha(INK, 0.5), type: [4, 3], width: 1 }, data: [{ xAxis: at }] } }) })),
+      tooltip: Object.assign(tipBase(), { formatter: (ps) => tip.head(xs[dataIdx(ps)]) + names.map((n, j) => tip.row(cols[j], n, d[j][dataIdx(ps)] == null ? '–' : `${d[j][dataIdx(ps)]}${unit}`)).join('') }) });
+    return { option, table: { cols: ['Hour', ...names.map((n) => `${n} (${unit.trim()})`)], rows: xs.map((x, i) => [x, d[0][i], d[1][i]]) }, height: 250 };
+  }
   /** One measure through the 24 hours near a date: the usual range and middle here, and the middle at the last station shown. `list` holds [low, middle, high] or null by hour. */
   function dayHours(list, unit, dec, at) {
     const cols = ['#0b57d0', '#d0662a'], xs = Array.from({ length: 24 }, (_, h) => C.fClock(h).replace(':00', '')), v = (u, k) => (u ? r1(u[k], dec) : null), main = list[0].usual;
@@ -7554,7 +7581,7 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Day', `Snowfall (${C.pU()})`, `Liquid in snow hours (${C.pU()})`, `Snow depth (${C.pU()})`], rows: days.map((d, k) => [A2.ymd(g, d), cli ? r1(C.cP(cli.snow[d]), 1) : null, r1(C.cP(liq[k]), 2), g.sd ? r1(C.cP(g.sd[d]), 0) : null]) }, dayList: days, height: 280 };
   }
 
-  return { daySnow, monthSnow, icingChart, analogProfiles, stretchLines, dayHours, goodCurve, shiftChart, yearBars, spiChart, spiColor, spiWord, usdmChart, ensoChart, ensoScatter, gevTrendChart, pfdsChart, longSeries, stripes, era5Ratio, era5Months, spcByYear, spcByMonth, regionBoard, regionTraces, TRACE_VARS, PH };
+  return { daySnow, monthSnow, icingChart, analogProfiles, stretchLines, pairHeat, pairScatter, pairDay, dayHours, goodCurve, shiftChart, yearBars, spiChart, spiColor, spiWord, usdmChart, ensoChart, ensoScatter, gevTrendChart, pfdsChart, longSeries, stripes, era5Ratio, era5Months, spcByYear, spcByMonth, regionBoard, regionTraces, TRACE_VARS, PH };
 })();
 
 /* ---------------------------------------------------------------------------
@@ -8595,7 +8622,56 @@ const Pages = (() => {
     const sets = entries.map((e) => new Set(e.R.coverage.filter((c) => c.T >= min).map((c) => c.year)));
     return [...sets[0]].filter((y) => sets.every((s2) => s2.has(y))).sort((a, b) => a - b);
   }
+  const pairWays = (r, ids, hourly) => { const base = UI.compareLink(ids, r.month, [r.y0, r.y1]); return `<div class="seg ways"><a class="tbtn" href="${base}"${hourly ? '' : ' aria-current="page"'}>Climate</a><a class="tbtn" href="${base}?hours=1"${hourly ? ' aria-current="page"' : ''}>Hour by hour</a></div>`; };
+  /** Two airports at the same moment in every hour of the record (hour-pairs.js). Choices are kept in the address. */
+  function comparePairs(entries, r, asked) {
+    const ids = entries.map((e) => e.id), at = (k, or) => { const i = ids.indexOf((asked.get(k) || '').toUpperCase()); return i < 0 ? or : i; }; let ia = at('a', 0), ib = at('b', 1); if (ia === ib) ib = ia ? 0 : 1;
+    const A = entries[ia], B = entries[ib], [na, nb] = [A.id, B.id], ga = A.R.grid, gb = B.R.grid, n = (k, lo, hi, or) => { const v = asked.get(k); return v != null && v !== '' && +v >= lo && +v <= hi ? +v : or; }, whole = (k, lo, hi, or) => Math.round(n(k, lo, hi, or));
+    // label, unit, to display units, a difference to display units, decimals, usual gap, usual level, bin, higher word
+    const MEASURES = { T: ['Temperature', C.tU(), C.cT, C.cdT, 0, 10, 70, 2, 'warmer'], Td: ['Dew point', C.tU(), C.cT, C.cdT, 0, 10, 60, 2, 'more humid'], W: ['Wind', ` ${C.sU()}`, C.cS, C.cS, 0, 10, 20, 2, 'windier'], V: ['Visibility', ' mi', (v) => v, (v) => v, 1, 5, 10, 1, 'clearer'] };
+    const key = MEASURES[asked.get('show')] ? asked.get('show') : 'T', [label, unit, conv, dconv, dec, gap0, level0, bin, word] = MEASURES[key];
+    const y0 = Math.max(ga.y0, gb.y0, r.y0), y1 = Math.min(ga.y1, gb.y1, r.y1), q = { m0: whole('m0', 1, 12, 1), m1: whole('m1', 1, 12, 12), h0: whole('h0', 0, 23, 0), h1: whole('h1', 0, 23, 23), wind: asked.get('wind') === '1', dir0: whole('dir0', 0, 359, 45), dir1: whole('dir1', 0, 359, 160), speed: n('speed', 0, 150, 3), gap: n('gap', 0.1, 200, gap0), level: n('level', -100, 200, level0), from: y0, to: y1, bin };
+    const head = (sub) => pageHead(`Compare ${esc(na)} and ${esc(nb)}`, sub) + pairWays(r, ids, true), title = `Compare ${na} and ${nb} hour by hour`;
+    if (y0 > y1) { UI.page({ nav: 'compare', head: head(''), body: prose('These two stations have no years in common in the period loaded.'), title }); return; }
+    const sa = hourColumns(A.R), sb = hourColumns(B.R), kept = A.R._pairs ||= {}, tzA = A.meta.tz || 'UTC', tzB = B.meta.tz || 'UTC';
+    const lag = tzA === tzB ? null : (() => { const memo = new Map(); return (d) => { let v = memo.get(d); if (v == null) { const t = d * 864e5 + 72e6; v = Math.round((Astro.tzOffset(tzB, t) - Astro.tzOffset(tzA, t)) / 60); memo.set(d, v); } return v; }; })(); // the clocks at about midday
+    const other = kept[`${nb}|${key}|${gb.nDays}`] ||= HourPairs.align(ga, gb, sb.get(key), lag), f = { t0: ga.t0, nDays: ga.nDays, a: sa.get(key), b: other, w: ga.W, d: sa.get('D') }, X = HourPairs.compare(f, q), N = X.paired;
+    const hr = (h) => C.fClock(h).replace(':00', ''), opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${t}</option>`).join(''), months = C.MON.map((t, i) => [i + 1, t]), hoursL = Array.from({ length: 24 }, (_, h) => [h, hr(h)]), shown = (v) => +(+v).toFixed(1), num = (id, v, lab) => `<input id="${id}" type="number" step="any" class="yr-in" style="width:4.6em" value="${v}" aria-label="${lab}">`;
+    const val = (v) => `${(+conv(v)).toFixed(dec)}${unit}`, dif = (v, d = dec) => `${Math.abs(dconv(v)).toFixed(d)}${unit}`, pct = (a, b) => (b ? C.fPct(a / b, 1) : '–'), dayText = (d) => `${C.MON[ga.dayM[d]]} ${ga.dayD[d]}, ${ga.dayY[d]}`, mean = X.sum / N;
+    const st = { pat: key === 'T' && asked.get('days') === 'split' ? 'split' : asked.get('days') === 'first' ? 'first' : 'second', day: asked.get('day') || '', many: 50 };
+    const ctl = `<div class="ctl cn"><label class="tsel">Stations <input id="hpIds" value="${esc(ids.join(', '))}" style="width:11em"></label>${ids.length > 2 ? `<label class="tsel">First <select id="hpA">${opts(ids.map((x) => [x, x]), na)}</select></label><label class="tsel">Second <select id="hpB">${opts(ids.map((x) => [x, x]), nb)}</select></label>` : ''}<label class="tsel">Measure <select id="hpShow">${opts(Object.entries(MEASURES).map(([k, v]) => [k, v[0]]), key)}</select></label><label class="tsel">Months <select id="hpM0">${opts(months, q.m0)}</select> to <select id="hpM1" aria-label="Last month">${opts(months, q.m1)}</select></label><label class="tsel">Hours <select id="hpH0">${opts(hoursL, q.h0)}</select> to <select id="hpH1" aria-label="Last hour">${opts(hoursL, q.h1)}</select></label></div>
+      <div class="ctl cn"><label class="tsel">Gap of at least ${num('hpGap', shown(dconv(q.gap)), 'Gap')} ${unit.trim()}</label><label class="tsel">Level ${num('hpLevel', shown(conv(q.level)), 'Level')} ${unit.trim()}</label><label class="chk"><input type="checkbox" id="hpWind"${q.wind ? ' checked' : ''}> Only when the wind at ${esc(na)} is from</label><span class="tsel">${num('hpD0', q.dir0, 'From bearing')}° to ${num('hpD1', q.dir1, 'To bearing')}° at ${num('hpSp', shown(C.cS(q.speed)), 'Least wind')} ${C.sU()} or more</span><button type="button" class="primary" id="hpGo">Update</button></div>`;
+    const shownN = (x) => x.toLocaleString();
+    const intro = !N ? prose(`No hours match. ${q.wind ? 'Try other wind directions or a lower speed.' : 'Try more months or hours.'}`) : prose(`${Math.abs(dconv(mean)) < 0.05 ? `On average the two were ${em('equal')}` : `${esc(mean > 0 ? nb : na)} was ${em(`${dif(mean, 1)} ${word}`)} on average`} over ${shownN(N)} hours with a reading at both, ${pct(N, X.possible)} of the hours chosen${q.wind ? ' (the wind limit leaves out the rest)' : ''}.`,
+      `${esc(nb)} was ${word} by ${dif(q.gap)} or more in ${em(pct(X.over, N))} of hours, and ${esc(na)} in ${em(pct(X.under, N))}.${X.reached ? ` When ${esc(nb)} reached ${val(q.level)}, ${esc(na)} was below it ${em(pct(X.missed, X.reached))} of the time (${shownN(X.missed)} of ${shownN(X.reached)} hours).` : ''}`);
+    UI.reg('hpHeat', () => Charts4.pairHeat(X.cells, [na, nb], unit, dconv)); if (N) UI.reg('hpDots', () => Charts4.pairScatter(X.bins, [na, nb], unit, conv, bin));
+    const list = () => X.days.map((x) => ({ day: x.day, ...(st.pat === 'split' ? x.split : x.peak) })).filter((x) => x.i != null && (st.pat === 'first' ? x.gap < 0 : x.gap > 0)).sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap) || y.day - x.day);
+    let days = [], pick = null;
+    UI.reg('hpDay', () => Charts4.pairDay(Array.from(f.a.slice(pick.day * 24, pick.day * 24 + 24)), Array.from(f.b.slice(pick.day * 24, pick.day * 24 + 24)), [na, nb], unit, conv, dec, pick.i % 24));
+    const body = ctl + intro + (N ? `<div class="two">${UI.h.figure('hpHeat', 'Average difference by month and hour', `Every month and hour${q.wind ? ' with the wind chosen' : ''}. Blank where fewer than 10 hours match.`, { height: 300 })}${UI.h.figure('hpDots', 'Every pair of readings', `Above the line, ${esc(nb)} was higher. Darker squares hold more hours.`, { height: 300 })}</div><h2>Dates with the largest gaps</h2><div class="ctl cn"><label class="tsel">Show <select id="hpPat">${opts([['second', `${nb} ${word}`], ['first', `${na} ${word}`], ...(key === 'T' ? [['split', `${na} cooling while ${nb} warms`]] : [])], st.pat)}</select></label><button type="button" class="tbtn" id="hpCsv">CSV of every hour</button></div><div id="hpDayBox">${UI.h.figure('hpDay', 'One day', '', { height: 250 })}</div><div id="hpRows"></div>` : '')
+      + `<details class="thr"><summary>How the hours are matched</summary>${prose(`Each pair is the routine report nearest the same hour at both airports, so the two can be some minutes apart.${lag ? ` Times are ${esc(na)}’s local clock, and ${esc(nb)} is read at the same moment, not the same clock time.` : ' Times are local clock time.'} Hours missing at either airport are left out. Readings have been through the quality checks. The gaps are what the thermometers and wind sensors showed: location, cloud, rain and passing fronts all play a part, and a wind direction alone does not prove a sea breeze. “Cooling while the other warms” means a fall of ${dif(5)} or more in three hours at ${esc(na)} while ${esc(nb)} rose.`)}</details>`;
+    UI.page({ nav: 'compare', head: head(`The same moment at both airports, ${y0} to ${y1}.`), body, title });
+    const args = () => { const p = new URLSearchParams({ hours: 1 }); if (ids.length > 2) { p.set('a', na); p.set('b', nb); } if (key !== 'T') p.set('show', key); for (const [k, or] of [['m0', 1], ['m1', 12], ['h0', 0], ['h1', 23], ['gap', gap0], ['level', level0]]) if (q[k] !== or) p.set(k, +q[k].toFixed(2)); if (q.wind) for (const k of ['wind', 'dir0', 'dir1', 'speed']) p.set(k, +(+q[k]).toFixed(2)); if (st.pat !== 'second') p.set('days', st.pat); if (st.day) p.set('day', st.day); return p; };
+    const keep = (p = args()) => history.replaceState(history.state, '', `${location.hash.split('?')[0]}?${p}`), redo = (p) => { keep(p); const y = window.scrollY; comparePairs(entries, r, p); window.scrollTo({ top: y }); };
+    const change = (fresh) => { const p = args(), put = (k, id, cur, shownNow, back) => { const v = $(id).value; if (v !== '' && +v !== shownNow) p.set(k, back(+v)); else if (v !== '') p.set(k, cur); };
+      p.delete('day'); for (const [k, id] of [['m0', '#hpM0'], ['m1', '#hpM1'], ['h0', '#hpH0'], ['h1', '#hpH1'], ['show', '#hpShow'], ...(ids.length > 2 ? [['a', '#hpA'], ['b', '#hpB']] : [])]) p.set(k, $(id).value);
+      if (fresh) { p.delete('gap'); p.delete('level'); } else { const u = kind => (v) => fromDisp(kind, v), k = key === 'W' ? 'S' : key === 'V' ? 'raw' : 'T'; put('gap', '#hpGap', q.gap, shown(dconv(q.gap)), k === 'T' ? (v) => v / C.cdT(1) : u(k)); put('level', '#hpLevel', q.level, shown(conv(q.level)), u(k)); }
+      if ($('#hpWind').checked) { p.set('wind', 1); p.set('dir0', ((+$('#hpD0').value % 360) + 360) % 360); p.set('dir1', ((+$('#hpD1').value % 360) + 360) % 360); put('speed', '#hpSp', q.speed, shown(C.cS(q.speed)), (v) => fromDisp('S', v)); } else for (const k of ['wind', 'dir0', 'dir1', 'speed']) p.delete(k);
+      const want = [...new Set($('#hpIds').value.split(/[\s,;]+/).filter(Boolean).map((x) => Data.classifyId(x).id).filter((x) => /^[A-Z0-9]{4}$/.test(x || '')))].slice(0, 4);
+      if (want.length > 1 && want.join() !== ids.join()) { p.delete('a'); p.delete('b'); UI.go(`${UI.compareLink(want, r.month, [r.y0, r.y1])}?${p}`); } else redo(p); };
+    $('#hpIds').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#hpGo').click(); });
+    $('#hpGo').addEventListener('click', () => change(false)); $('#hpShow').addEventListener('change', () => change(true)); for (const id of ['#hpA', '#hpB', '#hpM0', '#hpM1', '#hpH0', '#hpH1', '#hpWind']) $(id)?.addEventListener('change', () => change(false));
+    if (!N) return keep();
+    const rows = () => { $('#hpRows').innerHTML = days.length ? table(['Date', 'Hour', na, nb, 'Gap', ...(key === 'W' ? [] : [`Wind at ${na}`]), 'Open'], days.slice(0, st.many).map((x, k) => [`<a href="#" data-pair="${k}"${x === pick ? ' aria-current="true"' : ''}>${dayText(x.day)}</a>`, hr(x.i % 24), val(f.a[x.i]), val(f.b[x.i]), dif(x.gap), ...(key === 'W' ? [] : [ga.W[x.i] === 0 ? 'calm' : isNaN(ga.W[x.i]) ? '–' : `${C.fS(ga.W[x.i], 0)}${isNaN(ga.D[x.i]) ? '' : ` ${C.compass16(ga.D[x.i])}`}`]), [A, B].map((e) => `<a href="${UI.link(`h/${ga.dayY[x.day]}/${ga.dayM[x.day] + 1}/${ga.dayD[x.day]}`, e.id, [r.y0, r.y1])}">${esc(e.id)}</a>`).join(' ')])) + (days.length > st.many ? `<p><button type="button" class="tbtn" id="hpMany">Show 100 more of ${shownN(days.length)}</button></p>` : '') : prose('No date matches.');
+      $$('[data-pair]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); pick = days[+a.dataset.pair]; st.day = A2.ymd(ga, pick.day); rows(); one(); keep(); $('#hpDayBox').scrollIntoView({ block: 'nearest' }); })); $('#hpMany')?.addEventListener('click', () => { st.many += 100; rows(); }); };
+    const one = () => { $('#hpDayBox').hidden = !pick; if (!pick) return; const h = document.getElementById('fig-hpDay')?.querySelector('h3'); if (h) h.textContent = `${dayText(pick.day)}, hour by hour`; UI.redrawFigure('hpDay'); };
+    const fill = () => { days = list(); pick = days.find((x) => A2.ymd(ga, x.day) === st.day) || days[0] || null; rows(); one(); };
+    $('#hpPat').addEventListener('change', (e) => { st.pat = e.target.value; st.day = ''; st.many = 50; fill(); keep(); });
+    $('#hpCsv').addEventListener('click', () => csvDownload(`${na}-${nb}-hours.csv`, [`Date at ${na}`, 'Hour', `${na} (${unit.trim()})`, `${nb} (${unit.trim()})`, `${nb} minus ${na}`, `Wind at ${na} (${C.sU()})`, 'Wind from (degrees)'], X.picked.map((i) => [A2.ymd(ga, Math.floor(i / 24)), i % 24, +conv(f.a[i]).toFixed(1), +conv(f.b[i]).toFixed(1), +dconv(f.b[i] - f.a[i]).toFixed(1), isNaN(ga.W[i]) ? '' : +C.cS(ga.W[i]).toFixed(1), isNaN(f.d[i]) ? '' : f.d[i]])));
+    fill(); keep();
+  }
   function compare(entries0, r) {
+    const asked = new URLSearchParams(location.hash.split('?')[1] || ''); if (asked.get('hours') === '1' && entries0.length >= 2) return comparePairs(entries0, r, asked);
     const cmpSt = ui.state.cmp || (ui.state.cmp = UI.getState('cmp') || { common: false }); UI.setState('cmp', cmpSt);
     let entries = entries0, commonNote = '';
     if (cmpSt.common && entries0.length >= 2) {
@@ -8616,7 +8692,7 @@ const Pages = (() => {
          <label class="tsel">Years <select id="cmpYears"><option value="full" ${cmpSt.common ? '' : 'selected'}>Each station’s full record</option><option value="common" ${cmpSt.common ? 'selected' : ''}>Common years only</option></select></label>
          <button type="button" class="primary" id="cmpGo">Compare</button></div>` + commonNote
       + (r.failed?.length ? `<p class="caveat">Could not load ${r.failed.map(([id])=>esc(id)).join(', ')}. Available stations are still shown.</p>` : '')
-      + StationTimeCompare.html + '<div id="cmpWeather" aria-live="polite"></div>'
+      + (entries.length > 1 ? pairWays(r, ids, false) : '') + StationTimeCompare.html + '<div id="cmpWeather" aria-live="polite"></div>'
       + `<p class="legend-row">${entries.map((e, k) => `<span><i style="background:${cols[k]}"></i>${esc(e.id)} <span class="muted">${esc(e.meta.name || '')}</span> <a href="${UI.link('y', e.id, [r.y0, r.y1])}">climate</a></span>`).join('')}</p>`;
     if (entries.length < 2) {
       UI.page({ nav: 'compare', head, body: prose('Add at least one more station ID above, separated by commas, then select Compare.') });

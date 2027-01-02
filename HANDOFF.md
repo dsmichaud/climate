@@ -34,7 +34,10 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - **Hourly climate** is now a page under Analysis at every station (`hour-climate.js`, `hours` in `index.html`) instead of a dialog for the nightly ones. Address: `hours?date=7-4&hour=15&show=T&years=1991-2020`. It adds sea-level pressure, every year at the hour, and the usual range within a week of the date for every measure. The station seen before stays on the chart. Live readings and forecast records were left out because Now already compares both with the same hours.
 - Evidence: 1991 to 2020 at Boston (January 15) and Denver (July 4), at four hours each, the count, average, low, high and their years all equal the old files.
 - Live and checked on 2027-01-02, so `?hourly=ID` forwards to the page and `hourly.js` is deleted. `hourly.cjs` still writes its files each night: Coast vs. inland reads some of them.
-- **Next action:** Coast vs. inland, as an hour-by-hour comparison of any two airports in Compare.
+- **Coast vs. inland** is now "Hour by hour" in Compare (`hour-pairs.js`, `comparePairs` in `index.html`), for any two airports. Address: `#/compare/1991-2025/KPSM,KMHT?hours=1&m0=4&m1=6&h0=12&h1=17&gap=20&level=70&wind=1&dir0=45&dir1=160&speed=3&days=split&day=2022-05-21`, and `show=` Td, W or V. With three or four stations, `a=` and `b=` name the two. Values in the address are in °F, mph and miles.
+- Airports in different time zones are matched at the same moment, on the first one's clock. Months and hours may wrap. The old page listed only the second station's advantage; this one also lists the first's.
+- Evidence: 1991 to 2025, April to June, noon to 5 PM, Pease and Manchester: 18,281 pairs on both pages, 8,618 with the sea wind filter on both, and the same leading dates. "Reached 70 while the coast did not" is 1,771 of 7,549 hours here and 1,979 of 7,519 there, because temperatures are whole degrees here (21.1°C is 69.98°F, which the old page counted as below 70).
+- **Next action:** check it live, forward `coast/`, then the national storm list.
 
 ## Station moves on every Data quality page
 
