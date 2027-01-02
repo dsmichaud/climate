@@ -28,6 +28,14 @@ The first pilot adds Manchester, Plymouth, Beverly, Portland, Lebanon and Burlin
 
 Before widening coverage, compare pilot completeness and measured growth against the 800 MB Pages warning and 950 MB build stop. Check time zones, station aliases, source rights and variable availability before adding a cross-border hourly network. Prioritize regional clusters with both coastal and inland records.
 
+**Nightly updates for the stored national airports** (the user approved this order on 2027-01-01). Today these airports have finished years only. Their pages ask Iowa State for the current year when someone opens them, and rankings, record lists and the nightly steps leave them out.
+
+1. Finish the national download, then add 2026 to the airports stored before it was a finished year.
+2. Review the airports whose entry check found something to settle. Of the first 863 stored in the national run, 94 were ready, 245 partly checked and 524 had something to settle.
+3. Then update only the airports that pass each night, and let rankings and record lists use them. Airports that do not pass keep working as they do now.
+
+To decide before step 3: whether a partly checked airport (too few neighbors to compare) counts as passing, and how long a nightly download of that many airports takes at one Iowa State request at a time.
+
 ## 3. Coastal and inland comparisons
 
 [Coast vs. inland](https://dsmichaud.github.io/climate/coast/) compares matched Eastern clock hours for four coastal and seven inland New England airports. The 1991–2025 launch default uses April–June from noon through 5 PM. Filter on coastal wind direction and speed, compare thresholds, explore the month-by-hour heatmap and paired temperature plot, open individual days and export matched observations.
