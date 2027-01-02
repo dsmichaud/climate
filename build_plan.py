@@ -7,7 +7,7 @@ last build are kept beside the data, in data/built.json.
 
     python3 build_plan.py            lists the files behind each part
 """
-import datetime as dt, hashlib, json, os, re
+import datetime as dt, hashlib, json, os, re, urllib.request
 from pathlib import Path
 
 HOURS = 30                     # data older than this is downloaded again whatever changed
@@ -59,7 +59,19 @@ def hashes(root):
     return out
 
 
-def plan(root, data, event='', now=None):
+def canceled():
+    """When the last nightly or hand-started run that never ran was due, or None. GitHub keeps one run waiting, so a push that
+    arrives while another build is at work takes the waiting nightly run's place. That push then has to do its download."""
+    times = []
+    for event in ('schedule', 'workflow_dispatch'):
+        url = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/refresh.yml/runs?event={event}&status=cancelled&per_page=1"
+        ask = urllib.request.Request(url, headers={'Authorization': f"Bearer {os.environ['GITHUB_TOKEN']}", 'Accept': 'application/vnd.github+json'})
+        with urllib.request.urlopen(ask, timeout=30) as r:
+            times += [dt.datetime.fromisoformat(x['created_at'].replace('Z', '+00:00')) for x in json.load(r)['workflow_runs']]
+    return max(times, default=None)
+
+
+def plan(root, data, event='', now=None, canceled=lambda: None):
     """(parts to make again, why). Only a push may reuse saved data."""
     new, now = hashes(root), now or dt.datetime.now(dt.timezone.utc)
     everything = list(new)
@@ -67,12 +79,19 @@ def plan(root, data, event='', now=None):
         return everything, 'nightly or started by hand'
     try:
         old = json.loads((Path(data) / 'built.json').read_text())
-        age = (now - dt.datetime.fromisoformat(old['downloaded'])).total_seconds() / 3600
+        last = dt.datetime.fromisoformat(old['downloaded'])
+        age = (now - last).total_seconds() / 3600
         assert json.loads((Path(data) / 'index.json').read_text())['stations']
     except Exception:
         return everything, 'no saved data'
     if age > HOURS:
         return everything, f'saved data is {age:.0f} hours old'
+    try:
+        missed = canceled()
+    except Exception as e:
+        missed = None; print(f'Could not ask GitHub about canceled nightly runs: {type(e).__name__}: {e}', flush=True)
+    if missed and missed > last:
+        return everything, f'the nightly run of {missed:%Y-%m-%d %H:%M} UTC was canceled before it ran'
     changed = [p for p in new if old['parts'].get(p) != new[p]]
     if 'download' in changed:
         return everything, 'the download code or the station list changed'

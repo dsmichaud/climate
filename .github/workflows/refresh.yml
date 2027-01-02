@@ -1,6 +1,6 @@
 # Builds the Station Climate site with fresh station data every night and publishes it to GitHub Pages.
 # A push publishes its page files with the data already saved, and makes again only what its code makes (build_plan.py).
-# The nightly run and the "Run workflow" button download everything new.
+# The nightly run and the "Run workflow" button download everything new. So does a push that took a waiting nightly run's place.
 # One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
 name: Build Station Climate
 
@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read      # build_plan.py asks whether a nightly run was canceled
   pages: write
   id-token: write
 
@@ -40,6 +41,8 @@ jobs:
           restore-keys: station-data-
       - name: Download station data and assemble the site
         run: python refresh.py --out site --stations stations.txt --cache cache
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
