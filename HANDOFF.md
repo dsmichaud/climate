@@ -43,7 +43,8 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - The airport for each state comes from NOAA Storm Events (damage and deaths with a position), the hurricane track, or the most snow or rain at a ranked city; otherwise it is the state's main airport (about a third). Snowstorms from the index are listed under states where a ranked city measured 3 inches.
 - NOAA's list has wrong dates for Lili (2002) and Frances (1998), a month or two early by its own text, and starts Sandy after landfall. `FIX` in the tool corrects them. Every other hurricane was compared with its track; Alberto (1994) starts four days after landfall because the floods are what NOAA counted.
 - Nine disasters have no account, because NOAA's text lists two with the same name in one month.
-- **Next action:** check it live. Then forward `events/library.html`, and keep `stories/` only for the satellite loops.
+- Live and checked on 2027-01-02 (Pease, Missoula), so `events/library.html` forwards to it. `stories/` is now only the satellite loops and bulletins of six New England storms (`storm1993/` is the seventh); any other old replay link opens its days in Region. Saved (starred) storms were not carried over.
+- **Next action:** Decades compared for every U.S. station, inside Long record.
 
 ## Station moves on every Data quality page
 

@@ -47,6 +47,7 @@ const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);assert.ok(i>=0&&j>
     assert.equal(await go('index.html','?q='+encodeURIComponent('{"station":"KCON","compare":[],"mode":"day","rules":[["high","ge",90]]}')),'../#/KCON/Y/find?q={"mode":"day","rules":[["high","ge",90]]}');
     assert.equal(await go('index.html','?q=%7Bbad&station=<b>'),'../#/KPSM/Y/find?several=1');
     assert.equal(await go('analogs.html','?station=KBOS&event=custom&date=2017-03-14&hour=12&profile=wind'),'../#/KBOS/Y/analogs?stretch=1&date=2017-03-14&hour=12&like=wind');
+    assert.equal(await go('library.html','?type=Snow&airport=KBOS&find=blizzard&order=new'),'../#/KBOS/Y/famous?type=Snow&q=blizzard');
     assert.match(await go('analogs.html','?event=bob&station=KBOS'),/^\.\.\/#\/KBOS\/Y\/analogs\?stretch=1&date=1991-08-19&hour=\d+&like=storm$/);
   })().catch(e=>{console.error(e);process.exit(1)});
 }
