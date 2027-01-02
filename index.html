@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>{ // old addresses of Hourly climate, which was a dialog until 2027-01-02
+const id=new URLSearchParams(location.search).get('hourly');if(/^[a-z0-9]{3,4}$/i.test(id||''))location.replace(location.pathname+'#/'+id.toUpperCase()+'/1900-'+new Date().getFullYear()+'/hours')}</script>
 <title>Station Climate</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -905,7 +907,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
     <div id="loadMsg">Starting</div>
     <p id="loadNote" class="pnote" aria-live="polite"></p>
     <div id="loadCurrent" hidden aria-live="polite"></div>
-    <p><button type="button" class="ghost" id="cancel">Cancel</button> <a class="ghost" id="loadRecent" hidden>Open recent years instead</a> <a data-hourly id="hourFast" class="ghost">Hourly climate</a></p>
+    <p><button type="button" class="ghost" id="cancel">Cancel</button> <a class="ghost" id="loadRecent" hidden>Open recent years instead</a></p>
     <ol id="loadLog"></ol>
   </section>
 
@@ -11903,7 +11905,6 @@ const UI = (() => {
     const step = (p) => { if (!active()) return; if (quiet) { if (p.waiting) quietSay('The weather archive is busy. Trying again.'); } else progress(p); };
     const livePanel=quiet?$('#quietNow'):$('#loadCurrent'), known=Data.Stations.get(cls.id), recentLink=$('#loadRecent');
     const recentFrom=Math.max(y1-1,known?.y0||0);
-    $('#hourFast').dataset.hourly=cls.id; $('#hourFast').href='?hourly='+cls.id;
     recentLink.hidden=state.route?.kind!=='station'||y0>=recentFrom;
     if(!recentLink.hidden) recentLink.href=link('now',cls.id,[recentFrom,y1]);
     livePanel.hidden=true;livePanel.textContent='';
@@ -12640,7 +12641,6 @@ const UI = (() => {
 UI.init();
 </script>
 <script src="./bias.js"></script>
-<script src="./hourly.js?v=2"></script>
 <script defer src="./visitors/traffic.js?v=2"></script>
 </body>
 </html>
