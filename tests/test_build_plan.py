@@ -28,6 +28,10 @@ with tempfile.TemporaryDirectory() as tmp:
     B.save(root, data, ask(), ['nightly:city'], now); assert ask() == ['nightly:city'], 'one that failed is made again'
     assert json.loads((data / 'built.json').read_text())['downloaded'] == now.isoformat()
     B.save(root, data, ask(), now=now + dt.timedelta(hours=5)); assert ask() == [] and ask(hours=31) == every, 'the age is that of the download'
+    def broken(): raise OSError('no answer')
+    due = lambda hours: B.plan(root, data, 'push', now + dt.timedelta(hours=8), lambda: now + dt.timedelta(hours=hours))[0]
+    assert due(6) == every and due(-1) == [], 'a push does the download of a nightly run it pushed out, once'
+    assert B.plan(root, data, 'push', now + dt.timedelta(hours=8), broken)[0] == [], 'GitHub does not answer'
     (root / 'quality.js').write_text('2'); assert ask() == every[1:]
     B.save(root, data, ask(), now=now); (root / 'stations.txt').write_text('KCON'); assert ask() == every
 print('PASS: a code change makes again only what its code makes.')

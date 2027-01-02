@@ -18,6 +18,7 @@ Built 2027-01-01 at the user's request. Every merge used to download new data fo
 
 - A push now publishes with the saved data. `build_plan.py` hashes the files behind each part (station downloads, station files, each nightly step, feed, compact history) and makes again only the parts whose code changed. `python3 build_plan.py` lists them. A new line in `APP_FILES` does not count as a change.
 - The nightly run and the "Run workflow" button still download everything. So does a push when `stations.txt` or the download code in `refresh.py` changed, or when the saved data is over 30 hours old.
+- So does a push that took a nightly run's place (2027-01-01, at the user's request). GitHub keeps only one run waiting, so on 2027-01-01 a push that arrived 12 seconds after the nightly run, while another build was at work, canceled it and then reused the saved data. December 21 had a canceled nightly run too. `canceled` in `build_plan.py` asks GitHub for the last canceled nightly or hand-started run. If it is later than the saved download, the push downloads everything. If GitHub does not answer, the build goes on as before and says so in its log. Test: `tests/test_build_plan.py`.
 - A push that changes only notes, tests or `worker/` starts no build.
 - The plan is the first line of the build step's log ("Build plan: ...").
 

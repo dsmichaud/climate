@@ -966,7 +966,7 @@ def main():
     open(os.path.join(a.out, '.nojekyll'), 'w').write('')
     # A code change publishes with the saved data and makes again only what its code makes. See build_plan.py.
     import subprocess, build_plan
-    data = os.path.join(a.out, 'data'); make, why = build_plan.plan(root, data, os.environ.get('GITHUB_EVENT_NAME', '')); failed = []
+    data = os.path.join(a.out, 'data'); make, why = build_plan.plan(root, data, os.environ.get('GITHUB_EVENT_NAME', ''), canceled=build_plan.canceled); failed = []
     log('Build plan:', why, '| making', ', '.join(make) or 'pages only')
     if 'download' in make:
         idx = {'stations': {}}
