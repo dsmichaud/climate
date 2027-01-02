@@ -189,6 +189,7 @@ Built 2026-12-31 at the user's request: snow depth as a full variable on every s
 Built 2026-12-31 at the user's request: observers for every U.S. airport's missing snowfall, chosen and checked by rule, with no choices left to the user. Rules, evidence and results: [snow/README.md](snow/README.md), "How observers are chosen".
 
 - `snow.yml` makes the files each day and stores them under `snow/` in the bucket (about 45 MB). `worker/` serves them, so a change there must be deployed before the pages can read them. If they cannot be read, station pages show the airport's own snowfall only.
+- Region uses them too (2027-01-02, approved by the user, who asked why December 29, 1959 had no snowfall there): `regionDays`, `regionAverages` and `record` in `snow/snow.js`, fed by `snow/winters/` in the bucket. Why and how: "On Region" in snow/README.md. Check after the merge: `snow.yml` has written `winters/`, and Region shows snowfall for 1959-12-29 at KPSM.
 - Station pages now use the observers' days everywhere snowfall appears, also at the six airports picked by hand. Before, records and climate pages left them out.
 - **Decided** (the user, 2027-01-01): the 218 airports without a good observer in recent winters keep those winters blank. No farther observers and no estimates.
 - Canada was added on 2027-01-01. See the next section.

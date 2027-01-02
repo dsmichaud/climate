@@ -210,20 +210,102 @@
     return data.sources.filter(s=>n[s.id]&&!s.airport).sort((a,b)=>n[b.id]-n[a.id]);
   }
 
+  /* Many airports at once, for the Region pages. build.cjs writes winters/YEAR.json.gz, one file with every airport's days of
+     that winter, and winters/all.json.gz with everybody's totals. The stations picked by hand are added from their own files. */
+  /** One airport's file by winter: {end: [place or '' for the airport itself, miles, {MMDD: inches}, {MMDD: what a gap may hide}, last day measured if it is not over]},
+      null for a winter when the airport sent zeros through snow. */
+  function byWinter(data){
+    const out={},src=new Map(data.sources.map(s=>[s.id,s])),md=d=>d.slice(5,7)+d.slice(8);
+    for(const w of data.winters.concat(data.now||[])){const s=src.get(w.source);out[w.end]=[s.airport?'':s.at,s.airport?0:s.miles,{},{},...(w===data.now?[data.through]:[])]}
+    for(const [d,v] of Object.entries(data.days)){const w=out[winterOf(d)];if(w&&v>0)w[2][md(d)]=v}
+    for(const [d,v] of Object.entries(data.gaps)){const w=out[winterOf(d)];if(w)w[3][md(d)]=v}
+    for(const y of data.left||[])out[y]??=null;
+    return out;
+  }
+  /** Full winters only: [[[place, miles], ...], totals from `first` on, which place measured each]. */
+  function totals(data,first,last){
+    const by=new Map(data.winters.filter(w=>w.whole).map(w=>[w.end,w])),n=last-first+1,end=Array.from({length:n},(_,i)=>by.get(first+i));
+    return [data.sources.map(s=>[s.airport?'':s.at,s.airport?0:s.miles]),end.map(w=>w?w.total:null),end.map(w=>w?data.sources.findIndex(s=>s.id===w.source):null)];
+  }
+  /** Snowfall over `dates` at one airport. `winter(end)` gives its entry from byWinter, undefined when it has none, and
+      `own` is what the daily summaries say, date by date. {snow, from} with `from` naming a measurer who is not the airport. */
+  function event(winter,dates,own){
+    const blank={snow:NaN,from:null},places=new Map();let total=0,lost=0,known=0,held=false,past=false;
+    dates.forEach((d,i)=>{
+      const w=winter(winterOf(d)),k=d.slice(5,7)+d.slice(8);
+      if(w===undefined||w&&w[4]&&d>w[4]){if(w)past=true;if(finite(own[i])){total+=own[i];known++;places.set('',null)}return}
+      held=true;
+      if(!w){lost=Infinity;return}
+      places.set(w[0],w[0]?{name:w[0],miles:w[1]}:null);
+      if(k in w[3]){lost+=w[3][k]??Infinity;return}
+      total+=w[2][k]||0;known++;
+    });
+    // Later days than anybody has sent in, or amounts from the airport and from somebody else, do not make one total.
+    const all=own.every(finite)&&own.length?{snow:sum(own),from:null}:blank;
+    if(!held)return known?{snow:total,from:null}:blank;
+    if(!known||past&&known<dates.length||places.size>1&&places.has('')||lost>Math.max(.5,total*.1))return past?all:blank;
+    const names=[...places.values()].filter(Boolean);
+    return {snow:round(total),from:names.length?{name:names.map(x=>x.name).join(' and '),miles:Math.max(...names.map(x=>x.miles))}:null};
+  }
+  /** An average winter from `totals`, when at least six in ten of them were measured in full. */
+  function mean([places,t,who],first,y0,y1){
+    const at=[];for(let y=y0;y<=y1;y++)if(finite(t[y-first]??NaN))at.push(y-first);
+    if(at.length<Math.ceil((y1-y0+1)*.6))return {snow:NaN,from:null};
+    const names=[...new Set(at.map(i=>who[i]))].map(i=>places[i]).filter(p=>p[0]);
+    return {snow:sum(at.map(i=>t[i]))/at.length,from:names.length?{name:[...new Set(names.map(p=>p[0]))].join(', '),miles:Math.max(...names.map(p=>p[1])),mixed:at.some(i=>!places[who[i]][0])}:null};
+  }
+  const packs=new Map();
+  function pack(name){
+    if(!packs.has(name))packs.set(name,index().then(x=>{if(!x)throw Error('The list of airports did not load');return gz(`${FILES}winters/${name}.json.gz?v=${x.v}`)}).catch(e=>{packs.delete(name);throw e}));
+    return packs.get(name);
+  }
+  const byHand=(stations,fn)=>Promise.all(stations.filter(x=>Object.hasOwn(STATIONS,x.id)).map(async x=>fn(x.id,await load(x.id))));
+  /** Puts snowfall and who measured it on the stations of fetchRegionDays. Returns how many files did not load; those keep the daily summaries. */
+  async function regionDays(stations,dates){
+    const years=[...new Set(dates.map(winterOf))],got=new Map(),hand=new Map();let missed=0;
+    await Promise.all([...years.map(y=>pack(y).then(p=>got.set(y,p.airports)).catch(()=>missed++)),byHand(stations,(id,d)=>hand.set(id,byWinter(d))).catch(()=>missed++)]);
+    for(const x of stations){
+      const h=hand.get(x.id),e=event(y=>h?h[y]:got.get(y)?.[x.id],dates,x.snowDays||[]);
+      x.snow=e.snow;x.snowFrom=e.from;
+    }
+    return missed;
+  }
+  /** The same for an average winter, those ending y0 to y1. An airport in neither list hardly ever has snow and keeps its own average. */
+  async function regionAverages(stations,y0,y1){
+    const p=await pack('all'),hand=new Map();
+    await byHand(stations,(id,d)=>hand.set(id,totals(d,p.first,y1)));
+    return stations.map(x=>{const t=hand.get(x.id)||p.airports[x.id];if(!t)return x;const m=mean(t,p.first,y0,y1);return {...x,snow:m.snow,snowFrom:m.from}});
+  }
+  /** One airport's whole record for ranking a day: {d0, n, sn, years}, or null when it has no file. */
+  async function record(id){
+    const x=await index();
+    if(!Object.hasOwn(STATIONS,id)&&x&&!Object.hasOwn(x.airports,id))return null;
+    const W=byWinter(await load(id)),ends=Object.keys(W).filter(y=>W[y]).map(Number);if(!ends.length)return null;
+    const d0=Date.UTC(ends[0]-1,6,1)/DAY,n=Date.UTC(ends.at(-1),6,1)/DAY-d0,sn=new Float32Array(n).fill(NaN);
+    for(let i=0;i<n;i++){
+      const d=iso((d0+i)*DAY),w=W[winterOf(d)],k=d.slice(5,7)+d.slice(8);
+      if(w&&!(k in w[3])&&!(w[4]&&d>w[4]))sn[i]=w[2][k]||0;
+    }
+    return {d0,n,sn,years:ends.length};
+  }
+
   // Airports whose observers were chosen by pick.cjs. The files are on Cloudflare and are made again each day.
   const FILES='https://airports.station-climate.workers.dev/snow/';
   let list=null,asked=null;
   function index(){
     return asked||=fetch(FILES+'index.json',{signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>list=x).catch(()=>{asked=null;return null});
   }
+  async function gz(url){
+    const r=await fetch(url,{signal:AbortSignal.timeout(15000)});
+    if(!r.ok)throw Error(r.status);
+    const buf=new Uint8Array(await r.arrayBuffer());
+    return JSON.parse(buf[0]===31&&buf[1]===139?await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text():new TextDecoder().decode(buf));
+  }
   async function picked(id){
     const x=await index();
     if(!x)throw Error('The list of airports did not load');
     if(!Object.hasOwn(x.airports,id))return null;
-    const r=await fetch(`${FILES}${id}.json.gz?v=${x.v}`,{signal:AbortSignal.timeout(15000)});
-    if(!r.ok)throw Error(r.status);
-    const buf=new Uint8Array(await r.arrayBuffer());
-    return JSON.parse(buf[0]===31&&buf[1]===139?await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text():new TextDecoder().decode(buf));
+    return gz(`${FILES}${id}.json.gz?v=${x.v}`);
   }
   /** The record for an airport's own pages, or null when it measured everything itself. */
   async function fill(id){
@@ -244,6 +326,6 @@
     }
     return cache.get(station);
   }
-  const api={STATIONS,MONTHS,FEWEST,own:id=>STATIONS[id]?.own,has:id=>Object.hasOwn(STATIONS,id)||!!list&&Object.hasOwn(list.airports,id),index,fill,filler,series,places,fillers,build,assemble,period,usual,load,label,winterOf,inches,winter};
+  const api={STATIONS,MONTHS,FEWEST,own:id=>STATIONS[id]?.own,has:id=>Object.hasOwn(STATIONS,id)||!!list&&Object.hasOwn(list.airports,id),index,fill,filler,series,places,fillers,build,assemble,period,usual,load,label,byWinter,totals,event,mean,regionDays,regionAverages,record,winterOf,inches,winter};
   if(typeof module==='object'&&module.exports)module.exports=api;else window.SnowHistory=api;
 })();

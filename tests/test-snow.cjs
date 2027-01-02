@@ -114,7 +114,7 @@ const made=(edit)=>S.build('KPSM',store(edit)),at=(d,end)=>d.winters.find(w=>w.e
 }
 { // the main page
   const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  assert.ok(page.includes('src="./snow/snow.js?v=3"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./snow/snow.js?v=3'"));
+  assert.ok(page.includes('src="./snow/snow.js?v=4"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./snow/snow.js?v=4'"));
   assert.ok(page.includes("['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM')"));assert.ok(page.includes('if (!mSnow.some(Number.isFinite)) R.snowObs = null;'));
 }
 { // the main page: an airport's empty winters take the observer's days, its own winters keep its own, and a gap stays a gap
@@ -129,5 +129,20 @@ const made=(edit)=>S.build('KPSM',store(edit)),at=(d,end)=>d.winters.find(w=>w.e
   const r=S.series(g.snowFill,t=>g.officialDaily.get(iso(t*DAY))?.snow,Date.UTC(2021,2,2)/DAY),on=d=>r.data[Date.parse(d)/DAY-r.base];
   assert.deepEqual([on('2020-01-10'),on('2020-01-11'),on('2021-01-10'),on('2021-01-11'),on('2021-02-01')],[7,null,5,0,null]);
   assert.ok(Number.isNaN(c.snow[k(2021,2,1)]));assert.ok(Number.isNaN(c.snow[k(2021,3,2)]));
+}
+{ // many airports at once, for the Region pages
+  const data={sources:[{id:'own',at:'the airport',airport:true,miles:0},{id:'o1',at:'Greenland',miles:3.9}],left:[1963],through:'1964-01-10',
+    winters:[{end:1960,source:'own',total:9,whole:true},{end:1961,source:'o1',total:60,whole:true},{end:1962,source:'o1',total:30,whole:false}],now:{end:1964,source:'o1',total:2},
+    days:{'1959-12-29':6.1,'1959-12-30':0,'1961-01-20':10,'1961-01-21':2,'1964-01-09':2},gaps:{'1961-01-22':.4,'1961-02-04':8,'1961-02-05':null}};
+  const W=S.byWinter(data),at=y=>W[y],ev=(dates,own=dates.map(()=>NaN))=>S.event(at,dates,own);
+  assert.deepEqual(W[1960],['',0,{1229:6.1},{}]);assert.equal(W[1963],null);assert.equal(W[1964][4],'1964-01-10');
+  assert.deepEqual(ev(['1959-12-29']),{snow:6.1,from:null});assert.equal(ev(['1959-12-30']).snow,0,'no snow is zero, not blank');
+  assert.deepEqual(ev(['1961-01-20','1961-01-21','1961-01-22']),{snow:12,from:{name:'Greenland',miles:3.9}},'a gap that hides little');
+  for(const d of [['1961-02-04'],['1961-01-22'],['1961-02-03','1961-02-04'],['1961-02-05','1961-02-06'],['1963-01-05']])assert.ok(Number.isNaN(ev(d,d.map(()=>0)).snow),d[0]+': a gap stays blank, whatever zeros the summaries hold');
+  assert.deepEqual(ev(['1970-01-01'],[3]),{snow:3,from:null},'the daily summaries where there is no winter on file');
+  assert.ok(Number.isNaN(ev(['1970-01-01']).snow));
+  assert.ok(Number.isNaN(ev(['1964-01-09','1964-01-10','1964-01-11']).snow),'not yet sent in');assert.deepEqual(ev(['1964-01-10','1964-01-11'],[1,2]),{snow:3,from:null});
+  const t=S.totals(data,1960,1963);assert.deepEqual(t,[[['',0],['Greenland',3.9]],[9,60,null,null],[0,1,null,null]]);
+  assert.deepEqual(S.mean(t,1960,1960,1962),{snow:34.5,from:{name:'Greenland',miles:3.9,mixed:true}});assert.ok(Number.isNaN(S.mean(t,1960,1960,1963).snow));
 }
 console.log('PASS: snow by winter.');

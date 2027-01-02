@@ -52,5 +52,9 @@ jobs:
           base=https://airports.station-climate.workers.dev/snow v=$(jq -r .v "$RUNNER_TEMP/out/index.json")
           for i in $(seq 12); do code=$(curl -s -m 20 -o a.bin -w '%{http_code}' "$base/KASE.json.gz?v=$v" || true); [ "$code" = 200 ] && break; sleep 15; done
           echo "KASE: $code"; [ "$code" = 200 ]; gzip -dc a.bin | jq -c '{station, status, through, now: .now.total, winters: (.winters | length)}'
+          for y in 1960 all; do        # the worker may be deploying at the same time
+            for i in $(seq 12); do code=$(curl -s -m 20 -o w.bin -w '%{http_code}' "$base/winters/$y.json.gz?v=$v&try=$i" || true); [ "$code" = 200 ] && break; sleep 15; done
+            echo "winters/$y: $code, $(stat -c %s w.bin) bytes"; [ "$code" = 200 ]; gzip -dc w.bin | jq -e '.airports | length > 500'
+          done
           curl -sI "$base/index.json" | tr -d '\r' | grep -i 'access-control\|cache-control\|^HTTP'
           c=$(curl -s -o /dev/null -w '%{http_code}' "$base/report.json"); echo "report.json: $c"; [ "$c" = 404 ]
