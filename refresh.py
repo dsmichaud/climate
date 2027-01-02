@@ -137,6 +137,7 @@ APP_FILES = [
     'replay-lanes.css',
     'station-history.js',
     'station-model.js',
+    'station-moves.js',
     'station-place-search.js',
     'station-symbols-license.txt',
     'station-symbols.js',

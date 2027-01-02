@@ -30,9 +30,10 @@
     id = String(id || '').toUpperCase();
     const homr = 'https://www.ncei.noaa.gov/access/homr/services/station/search?qid=ICAO:' + encodeURIComponent(id);
     const notes = facts[id];
-    const documented = notes ? '<ul>' + notes.map(([date, v]) => '<li><strong>' + date + '</strong> · ' + v + '</li>').join('') + '</ul>' : '<p>No station-specific changes have been verified for this station here.</p>';
+    const documented = notes ? '<ul>' + notes.map(([date, v]) => '<li><strong>' + date + '</strong> · ' + v + '</li>').join('') + '</ul>' : '';
+    const moves = root.StationMoves ? '<p>' + root.StationMoves.history(id) + '</p>' : '';
     const coverageHtml = table(['Year', 'Days with reports', 'Hourly bins filled', 'Avg. hours per reporting day'], coverage(grid, throughDay).reverse().map(a => [a.year, a.coveredDays + ' / ' + a.days, a.pct + '%', a.perCoveredDay]));
-    return '<h3>Documented station history</h3>' + documented + '<p><a href="' + homr + '" target="_blank" rel="noopener">NOAA station metadata</a> · <a href="https://www.ncei.noaa.gov/access/homr/" target="_blank" rel="noopener">About the metadata archive</a></p>' +
+    return '<h3>Documented station history</h3>' + moves + documented + '<p><a href="' + homr + '" target="_blank" rel="noopener">NOAA station metadata</a> · <a href="https://www.ncei.noaa.gov/access/homr/" target="_blank" rel="noopener">About the metadata archive</a></p>' +
       '<details class="method"><summary>Reporting coverage inferred from loaded observations</summary><div><p>The archive is reduced to at most one report per hourly bin. A shift in coverage or hours per reporting day can flag a change in the loaded record, but does not prove a new reporting schedule or instrument: gaps, special reports, and the selected years can also affect these numbers. The last year is counted only through the last loaded day.</p>' + coverageHtml + '</div></details>';
   }
   const api = { coverage, render };

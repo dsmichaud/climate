@@ -45,14 +45,9 @@ const five=(...extra)=>[1,-2,3,0,-1].map((o,i)=>station(o,extra[i]));
   assert.equal(N.html({KPSM:note},'KBOS'),'');assert.match(N.html({KPSM:note},'KPSM',{base:'../'}),/<a href="\.\.\/checkup\/\?station=KPSM">/);
   const r={recent:{lo:{from:'2026-12-14',to:'2026-12-27',size:-6}}};assert.match(N.text(r,{from:'2026-12-20',to:'2026-12-20'}),/lows ran 6\.0°F cooler than usual/);assert.equal(N.text(r,{to:'2026-11-30'}),'');
 }
-{ // what the check-up page says about moves
-  assert.match(N.history('KGSP'),/moved about 1\.5 miles north-northeast on December 2, 2019\.$/);assert.match(N.history('KORH',true),/12 meters northwest in July 2008\.$/);
-  assert.match(N.history('KBOS'),/0\.3 miles south on May 13, 1987\. NOAA’s notes from 2022 say .* April 1996\.$/);
-  assert.match(N.history('KSFM'),/keeps no notes/);assert.match(N.history('KDEN'),/do not mention a move/);
-}
 { // a known move of the station is named beside the drift it explains, and nowhere else
-  const book={KMHT:{lo:{since:'2022-09',size:-1.65}},KPSM:{lo:{since:'2022-09',size:-1.65}}},said=/The weather station was moved about half a mile southeast on August 4, 2022\./;
-  assert.match(N.html(book,'KMHT'),said);assert.match(N.html(book,'KMHT',{metric:true}),/about 0\.9 km southeast/);
+  const book={KMHT:{lo:{since:'2022-09',size:-1.65}},KPSM:{lo:{since:'2022-09',size:-1.65}}},said=/The weather station was moved about 2,838 feet southeast on August 4, 2022\./;
+  assert.match(N.html(book,'KMHT'),said);assert.match(N.html(book,'KMHT',{metric:true}),/about 870 meters southeast/);
   assert.doesNotMatch(N.html(book,'KPSM'),said);assert.equal(N.html(book,'KMHT',{to:'2022-07-31'}),'');
   assert.doesNotMatch(N.html({KMHT:{lo:{since:'2025-05',size:-1.5}}},'KMHT'),said);
 }
@@ -76,7 +71,7 @@ const five=(...extra)=>[1,-2,3,0,-1].map((o,i)=>station(o,extra[i]));
     const near=plan[id]||plan['K'+id];assert.ok(near?.length>=4,id);assert.ok(near.every(n=>n.id!==id&&n.miles>0&&n.name));
   }
   const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  assert.ok(page.includes('src="./checkup/notes.js?v=3"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./checkup/notes.js?v=3'"));
+  assert.ok(page.includes('src="./checkup/notes.js?v=4"'));assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./checkup/notes.js?v=4'"));
   assert.equal(page.split('data-station-note="').length-1,2);
   console.log('PASS: station check-up.');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -1,6 +1,6 @@
 # Station Climate development handoff
 
-Updated 2027-01-01 · [Development instructions](AGENTS.md) · [Application guide](README.md)
+Updated 2027-01-02 · [Development instructions](AGENTS.md) · [Application guide](README.md)
 
 ## Resume here
 
@@ -21,6 +21,14 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - Freeze dates now use the low the pages show (reports first, then NOAA). They used NOAA's first, so Pease's first fall freeze of 2026 was October 18 here and October 17 on the old page. When only an hourly reading is left, NOAA's low still wins.
 - Evidence: against the old page's confirmed dates since 1991 at Pease, Boston, Plymouth, Boise and Denver, 900 match, 10 differ and 3 are now left out as unsure. Boise's late freeze of June 7, 1995 is real (31 in the official record); the old page used IEM's 33.
 - **Next action:** after the merge, check live, then make `seasons/` forward (`60` to `t60`, `spring` to `lastFrz`, `fall` to `firstFrz`), change the home page link, and drop `seasons/build.py` from the nightly build.
+
+## Station moves on every Data quality page
+
+Built 2027-01-02 at the user's request, as part of making local features work for the whole network.
+
+- `station-moves.js` holds NOAA's notes on moves and nearby changes, read by hand for 2,964 U.S. stations. The Data quality page (`q-moves`), the daily page's station history, the check-up page and the cautions in `checkup/notes.js` all use it. Load it before `notes.js`.
+- It says when NOAA keeps no notes (most AWOS stations) or does not cover the station (outside the U.S.). Sources, limits and how to read them again: `checkup/README.md`, "Station moves".
+- Next, if wanted: mark the moves on temperature charts, and look for Canadian station histories.
 
 ## Faster builds for code changes
 
