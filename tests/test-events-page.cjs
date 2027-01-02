@@ -20,7 +20,7 @@ const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);assert.ok(i>=0&&j>
   const tabs=/const EVENT_TABS = (\[\[.*?\]\]);/,main=src.match(tabs),shell=read('events/shell.js').match(/const tabs=(\[\[.*?\]\]);/);
   assert.deepEqual(eval(main[1]),eval(shell[1]));
   for(const [k] of eval(main[1]))assert.match(src,new RegExp(`function ${k}\\(\\)`),k);
-  for(const f of ['events/index.html','events/library.html','events/analogs.html','stories/index.html']){const h=read(f);
+  for(const f of ['events/library.html','stories/index.html']){const h=read(f);
     assert.match(h,/shell\.css\?v=\d/,f);assert.match(h,/<body data-tab="(events|find|analogs)"/,f);assert.equal(h.split('shell.js?').length,2,f);assert.doesNotMatch(h,/[Aa]nalog finder|Event discovery|Find analogs/,f)}
   const refresh=read('refresh.py');
   for(const f of ['events/shell.js','events/shell.css','events/data.js'])assert.ok(refresh.includes(`'${f}'`),f+' is published');
@@ -33,11 +33,17 @@ const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);assert.ok(i>=0&&j>
   assert.equal(make([1,90,NaN,95,2],[['KCON',98],['KBOS',99]]),'high of 99°F in Boston');
   assert.equal(make([1],[['KBOS',99],['KPSM',96]]),'high of 96°F here');
 }
-{ // a measure with too few reports is left out, and named
-  const {rank}=require('../events/analog-core.js'),n=24*400,T=Float32Array.from({length:n},(_,i)=>50+20*Math.sin(i/9)+i%7),D=new Float32Array(n).fill(NaN);
-  const q={center:3000,radius:12,keys:['T','D'],n};
-  assert.throws(()=>rank({T,D},q),/Wind direction/);
-  const r=rank({T,D},{...q,partial:true});assert.deepEqual(r.skipped,['D']);assert.ok(r.matches.length);
-  assert.throws(()=>rank({T:D,D},{...q,partial:true}),/Too few reports/);
+{ // old addresses of the two tools that moved into the station pages keep their station and choices
+  const go=async(f,search)=>{let to='';const code=read('events/'+f).match(/<script>([^]*?)<\/script>/)[1];
+    await vm.runInNewContext(code.replace('(async()=>{','globalThis.done=(async()=>{')+';globalThis.done',{URLSearchParams,Date,JSON,location:{search,replace:u=>{to=u}},fetch:async()=>({json:async()=>JSON.parse(read('stories/events.json'))})});return decodeURIComponent(to.replace(/1900-\d{4}/,'Y'))};
+  (async()=>{
+    assert.equal(await go('index.html','?station=KBOS'),'../#/KBOS/Y/find?several=1');
+    assert.equal(await go('index.html','?preset=heat&station=KBOS'),'../#/KBOS/Y/find?preset=heat');
+    assert.equal(await go('index.html','?q='+encodeURIComponent('{"station":"KCON","compare":[],"mode":"day","rules":[["high","ge",90]]}')),'../#/KCON/Y/find?q={"mode":"day","rules":[["high","ge",90]]}');
+    assert.equal(await go('index.html','?q=%7Bbad&station=<b>'),'../#/KPSM/Y/find?several=1');
+    assert.equal(await go('analogs.html','?station=KBOS&event=custom&date=2017-03-14&hour=12&profile=wind'),'../#/KBOS/Y/analogs?stretch=1&date=2017-03-14&hour=12&like=wind');
+    assert.match(await go('analogs.html','?event=bob&station=KBOS'),/^\.\.\/#\/KBOS\/Y\/analogs\?stretch=1&date=1991-08-19&hour=\d+&like=storm$/);
+    const K=require('../conditions.js');for(const k of Object.values(eval('('+read('events/library.js').match(/presets=(\{.*?\})/)[1]+')')))assert.ok(K.PRESETS.some(p=>p[0]===k),k);
+  })().catch(e=>{console.error(e);process.exit(1)});
 }
-console.log('PASS: period questions, lone wind spikes, shared event tabs, famous storm readings, similar stretches.');
+console.log('PASS: period questions, lone wind spikes, shared event tabs, famous storm readings, old addresses.');

@@ -57,7 +57,7 @@ function render(){
   if(e.key==='rain')details.append(make('p','Hourly amounts are from airport reports. Replay opens on visibility.','obs'));
   details.append(link(e.credit+' ↗',e.source,'obs'));
   const footer=make('footer','');
-  footer.append(link('▶ Replay',replay(e,site?peak:null),'go'),link('Find similar','analogs.html?event='+e.id+'&station='+(site||'KPSM')),link('Search by conditions','./?preset='+presets[e.category]+'&station='+(site||'KPSM')));
+  footer.append(link('▶ Replay',replay(e,site?peak:null),'go'),link('Find similar','analogs.html?event='+e.id+'&station='+(site||'KPSM')),link('Search by conditions','../#/'+(site||'KPSM')+'/1900-'+new Date().getFullYear()+'/find?preset='+presets[e.category]));
   card.append(top,make('h2',e.name),make('small',span(e.from,e.to)),box,details,footer);cards.append(card)
  }
 }

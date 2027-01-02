@@ -57,7 +57,7 @@ grid.T[39]=77;
 assert.equal(choose().radius,2);
 assert.equal(choose().hour,15);
 assert.equal(choose().keys.length,5);
-assert.ok(read('events/analogs.html').includes('value="2">±2 hours'));
+assert.ok(/RADII_H = \[2, 6, 12, 24/.test(html),'every length the link can ask for is offered');
 for(const k of ['T','Td','W','V','SLP'])grid[k].fill(1);
 grid.T[39]=77;
 assert.equal(choose().radius,24);
