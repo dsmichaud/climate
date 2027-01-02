@@ -64,8 +64,6 @@ APP_FILES = [
     'stories/events.json',
     'stories/borders.json',
     'coast/index.html',
-    'coast/compare.js',
-    'coast/app.js',
     'seasons/index.html',
     'forecast-history/index.html',
     'events/narrative.js',
