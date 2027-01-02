@@ -39,7 +39,7 @@ A sudden fault is a difference 5°F or more from the same weeks of the last five
 The page lists each station's known moves and marks those inside the chart. They are typed by hand in `notes.js` (`MOVES`, `STAYED`, `UNKNOWN`) from the remarks in NOAA's station history, `https://www.ncei.noaa.gov/access/homr/services/station/search?qid=ICAO:KMHT&date=all`. Read the remarks and not only the coordinates: Manchester's mapped position never changed, and many stations' coordinates were only made more precise in 2021.
 
 - Moves found: Manchester 2022, Greenville-Spartanburg 2019 (1.5 miles), Worcester 2008 (40 feet), Lebanon 1998 (1,500 feet, when the ASOS began), Boston 1987 (0.3 miles). Moves from a city office to the airport are in `tools/station-changes.py`.
-- Pease, Sanford and Plymouth are not ASOS and have no remarks. The FAA's 28-day airport data has an AWOS file with each station's type, start date and surveyed position. Comparing old issues could show a move; this has not been tried.
+- Pease, Sanford and Plymouth are not ASOS and have no remarks. The FAA's 28-day airport data has an AWOS file with each station's type, start date and surveyed position. All 64 issues from March 2022 (the oldest online) to January 2027 were compared on 2027-01-02: type, start date and position never changed for these three. That does not rule out a move, because the same files still give Greenville-Spartanburg's position from before its 2019 move, and Manchester's never changed in 2022. Pease is listed as a USAF AN/FMQ-19.
 - NOAA can add a move months late. Look again each January, and when a station is newly flagged.
 
 ## Next
