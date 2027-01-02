@@ -851,6 +851,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./milestones.js?v=1"></script>
 <script src="./conditions.js?v=1"></script>
 <script src="./stretch-match.js?v=1"></script>
+<script src="./good-days.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-moves.js?v=1"></script>
 <script src="./station-history.js?v=3"></script>
@@ -880,7 +881,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
     <p class="pnote" id="homeSearchHint">Try Durham, NH or KPSM. Save a station and it leads this page.</p>
     <nav class="doors" aria-label="Start here">
       <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="digest/">Unusual right now</a><a href="forecast-history/">Forecast accuracy</a></div>
-      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a id="homeHourly" href="?hourly=KPSM" data-hourly>Hourly climate</a><a data-door="records?dates=lastFrz" href="#/KPSM/1900-2026/records?dates=lastFrz">First and last dates</a><a href="comfort/">Outdoor comfort</a><a href="then/">Decades compared</a></div>
+      <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a id="homeHourly" href="?hourly=KPSM" data-hourly>Hourly climate</a><a data-door="records?dates=lastFrz" href="#/KPSM/1900-2026/records?dates=lastFrz">First and last dates</a><a data-door="work?good=1" href="#/KPSM/1900-2026/work?good=1">Outdoor comfort</a><a href="then/">Decades compared</a></div>
       <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a href="stories/">Storm replays</a><a data-door="find?several=1" href="#/KPSM/1900-2026/find?several=1">Search by conditions</a></div>
       <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="coast/">Coast vs. inland</a><a href="rankings/">Climate rankings</a></div>
     </nav>
@@ -7311,6 +7312,15 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Hour', ...names.map((n) => `${n}: ${label.toLowerCase()} (${unit.trim()})`)], rows: xs.map((x, i) => [x, d[0][i], d[1][i]]) }, height: 260 };
   }
 
+  /** Chance of a good day on each date of the year, here and at the last station shown with the same limits. */
+  function goodCurve(list, label) {
+    const cols = ['#0b57d0', '#d0662a'], xs = Array.from({ length: 366 }, (_, i) => { const t = new Date(Date.UTC(2000, 0, 1 + i)); return `${C.MON[t.getUTCMonth()]} ${t.getUTCDate()}`; }), pct = (v) => (isNaN(v) ? null : r1(v * 100, 0));
+    const option = base({ xAxis: catAxis(xs, { boundaryGap: false, axisLabel: { color: MUTED, fontSize: 10, interval: (i, v) => / 15$/.test(v), formatter: (v) => v.slice(0, 3) } }), yAxis: valAxis({ min: 0, max: 100, axisLabel: { color: MUTED, fontSize: 10, formatter: '{value}%' } }), legend: { show: list.length > 1 },
+      series: list.map((x, j) => line(x.name, x.curve.map(pct), cols[j], { connectNulls: false, areaStyle: j ? undefined : { color: alpha(cols[0], 0.08) } })),
+      tooltip: Object.assign(tipBase(), { formatter: (ps) => tip.head(xs[dataIdx(ps)]) + ps.map((p) => tip.row(p.color, p.seriesName, p.value == null ? '–' : `${p.value}%`)).join('') }) });
+    return { option, table: { cols: ['Date', ...list.map((x) => `${x.name}: ${label} (%)`)], rows: xs.map((x, i) => [x, ...list.map((y) => pct(y.curve[i]))]) }, height: 260 };
+  }
+
   /* ---------- distribution shifts ---------- */
   function shiftChart(sh, kind) {
     const rows = sh.rows, xs = rows.map((r) => r.y), keys = kind === 'hi' ? ['hi95', 'hi50', 'hi05'] : ['lo95', 'lo50', 'lo05'], cols = kind === 'hi' ? ['#a3242b', '#d8643c', '#f0a048'] : ['#86b3e2', '#3a6fb8', '#1d2b6e'];
@@ -7531,7 +7541,7 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Day', `Snowfall (${C.pU()})`, `Liquid in snow hours (${C.pU()})`, `Snow depth (${C.pU()})`], rows: days.map((d, k) => [A2.ymd(g, d), cli ? r1(C.cP(cli.snow[d]), 1) : null, r1(C.cP(liq[k]), 2), g.sd ? r1(C.cP(g.sd[d]), 0) : null]) }, dayList: days, height: 280 };
   }
 
-  return { daySnow, monthSnow, icingChart, analogProfiles, stretchLines, shiftChart, yearBars, spiChart, spiColor, spiWord, usdmChart, ensoChart, ensoScatter, gevTrendChart, pfdsChart, longSeries, stripes, era5Ratio, era5Months, spcByYear, spcByMonth, regionBoard, regionTraces, TRACE_VARS, PH };
+  return { daySnow, monthSnow, icingChart, analogProfiles, stretchLines, goodCurve, shiftChart, yearBars, spiChart, spiColor, spiWord, usdmChart, ensoChart, ensoScatter, gevTrendChart, pfdsChart, longSeries, stripes, era5Ratio, era5Months, spcByYear, spcByMonth, regionBoard, regionTraces, TRACE_VARS, PH };
 })();
 
 /* ---------------------------------------------------------------------------
@@ -9801,7 +9811,49 @@ const Pages3 = (() => {
   }
 
   /* ======================= Work windows ======================= */
+  const workWays = (good) => `<div class="seg ways"><a class="tbtn" href="${UI.link('work')}"${good ? '' : ' aria-current="page"'}>Jobs</a><a class="tbtn" href="${UI.link('work?good=1')}"${good ? ' aria-current="page"' : ''}>Good days outside</a></div>`;
+  /** Days with enough hours inside chosen feels-like, wind and rain limits (good-days.js). Choices are kept in the address and travel between stations. */
+  function goodDays(asked) {
+    const R = R_(), g = R.grid, meta = M_(), C4 = Charts4, n = (k, lo, hi, def) => { const v = asked.get(k); return v != null && v !== '' && +v >= lo && +v <= hi ? +v : def; };
+    const head = pageHead('Good days outside', 'How often enough hours of the day feel right, by date, and for several days in a row.');
+    if (g.sparse) { UI.page({ nav: 'work', head, body: workWays(true) + prose('This needs a report every hour. This station reports every 3 or 6 hours.'), title: `${meta.id} good days outside` }); return; }
+    const q = { low: n('low', -100, 180, 50), high: n('high', -100, 180, 100), wind: n('wind', 0, 150, null), dry: asked.get('dry') === '1', h0: Math.round(n('h0', 0, 23, 6)), h1: Math.round(n('h1', 0, 23, 18)), need: Math.round(n('need', 1, 24, 8)), run: Math.round(n('run', 1, 14, 3)) }, air = asked.get('air') === '1';
+    if (q.h1 < q.h0) [q.h0, q.h1] = [q.h1, q.h0]; if (q.high < q.low) [q.low, q.high] = [q.high, q.low]; q.need = Math.min(q.need, q.h1 - q.h0 + 1);
+    const feel = () => R._feels ||= Float32Array.from(g.T, (t, h) => (t <= 50 && isNaN(g.W[h]) || t >= 80 && isNaN(g.Td[h]) ? NaN : Math.round(C.feelsLike(t, g.Td[h], g.W[h])))), sh = g.precipShift || 0;
+    let last = g.nDays; const now = lastDataDay(R) + 1; if (now < last) last = now;
+    const G = GoodDays, B = G.build({ t0: g.t0, nDays: last, T: air ? (R._whole ||= Float32Array.from(g.T, Math.round)) : feel(), W: g.W, P: q.dry ? g.P.subarray(sh) : g.P }, q), typ = G.typical(B);
+    const today = new Date(), [dm, dd] = (asked.get('date') || '').split('-').map(Number), pick = { m: dm >= 1 && dm <= 12 ? dm : today.getMonth() + 1, d: dd >= 1 && dd <= 31 ? dd : today.getDate() };
+    const SHOW = { day: 'a good day', run: q.run > 1 ? `${q.run} good days in a row` : 'a good day', hour: 'a good hour' }; let show = SHOW[asked.get('show')] ? asked.get('show') : 'day';
+    const limits = JSON.stringify([q, air]), seen = ui.state.goodSeen ||= [], mine = { id: meta.id, limits, name: `${meta.id}, ${R.period[0]}–${R.period[1]}`, B, typ }, at = seen.findIndex((x) => x.id === meta.id); if (at >= 0) seen.splice(at, 1);
+    const other = seen.find((x) => x.limits === limits); seen.unshift({ ...mine, B: { months: B.months, dates: B.dates } }); seen.length = Math.min(seen.length, 4);
+    const pct = (v) => (isNaN(v) ? '–' : `${Math.round(v * 100)}%`), hr = (h) => C.fClock(h).replace(':00', ''), opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${t}</option>`).join(''), hours = Array.from({ length: 24 }, (_, h) => [h, hr(h)]);
+    const num = (id, v, lab) => `<input id="${id}" type="number" step="any" class="yr-in" style="width:4.6em" value="${v}" aria-label="${lab}">`, tp = (v) => +C.cT(v).toFixed(0);
+    const ctl = `<div class="ctl cn"><label class="tsel"><select id="gdAir" aria-label="Temperature measure">${opts([[0, 'Feels like'], [1, 'Air temperature']], +air)}</select></label><span class="tsel">${num('gdLow', tp(q.low), 'Lowest temperature')} to ${num('gdHigh', tp(q.high), 'Highest temperature')} ${C.tU()}</span><label class="tsel">Wind up to ${num('gdWind', q.wind == null ? '' : +C.cS(q.wind).toFixed(0), 'Wind limit')} ${C.sU()}</label><label class="chk"><input type="checkbox" id="gdDry"${q.dry ? ' checked' : ''}> Dry hours only</label></div>
+      <div class="ctl cn"><label class="tsel">From <select id="gdH0">${opts(hours, q.h0)}</select></label><label class="tsel">through <select id="gdH1">${opts(hours, q.h1)}</select></label><label class="tsel">A good day has <input id="gdNeed" type="number" min="1" max="24" class="yr-in" style="width:3.6em" value="${q.need}"> such hours</label><label class="tsel">Days in a row <select id="gdRun">${opts(Array.from({ length: 14 }, (_, i) => [i + 1, i + 1]), q.run)}</select></label><button type="button" class="primary" id="gdGo">Update</button></div>`;
+    const year = typ.reduce((a, m) => a + (m.mid || 0), 0), best = C.argmax(typ.map((m) => m.mid)), worst = C.argmin(typ.map((m) => m.mid)), known = B.days.filter((x) => x.good !== null).length / Math.max(1, B.days.length);
+    UI.reg('gdCurve', () => C4.goodCurve([mine, other].filter(Boolean).map((x) => ({ name: x.name, curve: G.curve(x.B, show) })), `chance of ${SHOW[show]}`));
+    const cols = ['Month', 'Good days, usual', '1 year in 10 each way', `${q.run} in a row`, 'Good hours', ...(other ? [`${other.id} good days`, `${other.id} ${q.run} in a row`] : [])];
+    const rows = typ.map((t, m) => [C.MONTHS[m], isNaN(t.mid) ? '–' : Math.round(t.mid), isNaN(t.mid) ? '–' : `${Math.round(t.low)} to ${Math.round(t.high)}`, pct(G.share(B.months[m], 'run')), pct(G.share(B.months[m], 'hour')), ...(other ? [isNaN(other.typ[m].mid) ? '–' : Math.round(other.typ[m].mid), pct(G.share(other.B.months[m], 'run'))] : [])]);
+    const body = workWays(true) + ctl + (B.days.length && known ? prose(`${em(`${Math.round(year)} good days`)} in a typical year, most in ${em(C.MONTHS[best])} (${Math.round(typ[best].mid)}) and fewest in ${C.MONTHS[worst]} (${Math.round(typ[worst].mid)}).${known < 0.97 ? ` ${known < 0.8 ? em(`Only ${pct(known)}`) : pct(known)} of days have enough reports to judge.` : ''}`) + `<div class="ctl cn"><label class="tsel">Chance of <select id="gdShow">${opts([['day', 'a good day'], ...(q.run > 1 ? [['run', `${q.run} good days in a row`]] : []), ['hour', 'a good hour']], show)}</select></label><button type="button" class="tbtn" id="gdCsv">CSV of every day</button></div>`
+        + UI.h.figure('gdCurve', 'Chance by date', `Averaged over a week on either side of each date. ${other ? `Orange is ${esc(other.name)}, the station you looked at before.` : 'Change station to add a second line for comparison.'}`, { height: 260 }) + table(cols, rows)
+        + `<h2>One date, every year</h2><div class="ctl cn"><label class="tsel">Date <select id="gdM">${opts(C.MONTHS.map((t, i) => [i + 1, t]), pick.m)}</select></label><select id="gdD" aria-label="Day">${opts(Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]), pick.d)}</select></div><div id="gdDate"></div>` : prose('No day in the years loaded has enough hourly reports to judge.'))
+      + `<details class="thr"><summary>How good days are counted</summary>${prose('Hours are the routine hourly reports in local standard time, both ends included. Feels like is the heat index from 80°F, the wind chill at 50°F or colder with wind above 3 mph, and the air temperature in between, in whole degrees. It does not know about sun or shade. The wind limit is on the sustained wind, not gusts. A trace of rain counts as dry. The good hours of a day need not follow each other. A day counts only when its missing hours could not change the answer, and a run of days only when every day in it counts. The usual number of good days is the median year.')}</details>`;
+    UI.page({ nav: 'work', head, body, title: `${meta.id} good days outside` });
+    const address = () => { const p = new URLSearchParams({ good: 1 }), d = { low: 50, high: 100, h0: 6, h1: 18, need: 8, run: 3 }; for (const k in d) if (q[k] !== d[k]) p.set(k, +q[k].toFixed(2)); if (q.wind != null) p.set('wind', +q.wind.toFixed(2)); if (q.dry) p.set('dry', 1); if (air) p.set('air', 1); if (show !== 'day') p.set('show', show); if (asked.has('date') || pick.set) p.set('date', `${pick.m}-${pick.d}`); return p; };
+    const keep = () => history.replaceState(history.state, '', `${location.hash.split('?')[0]}?${address()}`);
+    $('#gdGo').addEventListener('click', () => { const p = address(), T = (id, k) => { const v = $(id).value; if (v !== '' && +v !== tp(q[k])) p.set(k, C.units().temp === 'C' ? +v * 1.8 + 32 : +v); }; T('#gdLow', 'low'); T('#gdHigh', 'high');
+      const w = $('#gdWind').value; if (w === '') p.delete('wind'); else if (q.wind == null || +w !== +C.cS(q.wind).toFixed(0)) p.set('wind', +w / C.cS(1)); for (const [k, id] of [['h0', '#gdH0'], ['h1', '#gdH1'], ['need', '#gdNeed'], ['run', '#gdRun']]) p.set(k, $(id).value);
+      for (const [k, on] of [['dry', $('#gdDry').checked], ['air', $('#gdAir').value === '1']]) if (on) p.set(k, 1); else p.delete(k); const y = window.scrollY; seen.shift(); goodDays(p); window.scrollTo({ top: y }); });
+    if (!$('#gdShow')) return keep();
+    $('#gdShow').value = show; $('#gdShow').addEventListener('change', (e) => { show = e.target.value; UI.redrawFigure('gdCurve'); keep(); });
+    $('#gdCsv').addEventListener('click', () => { const ymd = (x) => A2.ymd(g, x.d), yes = (v) => (v == null ? '' : v ? 'yes' : 'no'); UI.download(`${meta.id}_good_days.csv`, new Blob([['Date,Hours reported,Good hours,Good day,' + `Starts ${q.run} good days in a row`, ...B.days.map((x) => [ymd(x), x.n, x.fit, yes(x.good), yes(x.run)].join(','))].join('\n')], { type: 'text/csv' })); });
+    const date = () => { const slot = Math.round((Date.UTC(2000, pick.m - 1, pick.d) - Date.UTC(2000, 0, 1)) / 864e5), all = B.days.filter((x) => x.slot === slot && x.m === pick.m - 1).reverse(), b = B.dates[slot], word = (v) => (v == null ? 'not enough reports' : v ? 'yes' : 'no');
+      $('#gdDate').innerHTML = !all.length ? prose('That date has no reports.') : prose(`${em(`${b.good} of ${b.days} years`)} had a good day on ${C.MONTHS[pick.m - 1]} ${pick.d}${q.run > 1 ? `, and ${em(`${b.runs} of ${b.starts}`)} began ${q.run} good days in a row` : ''}.`) + table(['Year', 'Good hours', 'Good day', ...(q.run > 1 ? [`${q.run} in a row`] : [])], all.map((x) => [dayLink(x.d, String(x.y)), x.n ? `${x.fit} of ${x.n}` : '–', word(x.good), ...(q.run > 1 ? [word(x.run)] : [])])); };
+    for (const [id, k] of [['#gdM', 'm'], ['#gdD', 'd']]) $(id).addEventListener('change', (e) => { pick[k] = +e.target.value; pick.set = 1; date(); keep(); });
+    date(); keep();
+  }
   function work() {
+    const asked = new URLSearchParams(location.hash.split('?')[1] || ''); if (asked.get('good') === '1') return goodDays(asked);
     const R = R_(), g = R.grid, meta = M_(), P = UI.place();
     const st = ui.state.wk || (ui.state.wk = { ...A3.PRESETS[0], preset: 'blade', alpha: 0.143, start: [3, 1], need: 20 });
     const crit = { height: st.height, alpha: st.alpha, wind: st.wind, gust: st.gust, precip: st.precip, lightning: st.lightning, tmin: st.tmin, tmax: st.tmax, vis: st.vis, ceil: st.ceil, daylight: st.daylight, h0: st.h0, h1: st.h1, window: st.window };
@@ -9812,7 +9864,7 @@ const Pages3 = (() => {
     const startLabel = `${C.MONTHS[st.start[0]]} ${st.start[1]}`;
     const finish = (days) => { if (isNaN(days)) return '–'; const t = new Date(Date.UTC(2001, st.start[0], st.start[1] + Math.round(days) - 1)); return `${C.MON[t.getUTCMonth()]} ${t.getUTCDate()}`; };
     const head = pageHead(`Work windows`, `How often the weather allows a given job, by month and hour, what usually stops work, and how long a campaign that needs a set number of good days takes when started on a given date. Each of the ${R.period[1] - R.period[0] + 1} years of the record is replayed in turn.`);
-    if (g.sparse) { UI.page({ nav: 'work', head, body: prose('Work windows need a report every hour. This station reports every 3 or 6 hours, so unbroken windows can’t be worked out.'), title: `${meta.id} work windows` }); return; }
+    if (g.sparse) { UI.page({ nav: 'work', head, body: workWays(false) + prose('Work windows need a report every hour. This station reports every 3 or 6 hours, so unbroken windows can’t be worked out.'), title: `${meta.id} work windows` }); return; }
     const num = (id, val, step = 'any') => `<input id="${id}" type="number" step="${step}" class="yr-in" value="${val}">`;
     const ctl = `<div class="ctl wkctl"><label class="tsel">Preset <select id="wkPreset">${A3.PRESETS.map((p) => `<option value="${p.key}" ${p.key === st.preset ? 'selected' : ''}>${p.label}</option>`).join('')}<option value="custom" ${st.preset === 'custom' ? 'selected' : ''}>Custom</option></select></label></div>
       <div class="ctl wkctl"><label class="tsel">Work height ${num('wkH', st.height)} m</label><label class="tsel">Shear exponent ${num('wkA', st.alpha)}</label>
@@ -9824,7 +9876,7 @@ const Pages3 = (() => {
     UI.reg('wkHeat', () => C3.workHeat(R, wk)); UI.reg('wkMon', () => C3.workMonthly(wk)); UI.reg('wkFail', () => C3.workFail(wk));
     UI.reg('wkSched', () => C3.schedulePlot(sch, st.need, startLabel));
     const secs = [
-      sec('wk-set', 'Criteria', 'Criteria', ctl + prose(`Winds and gusts are scaled from the ${R.meta.anemH || 10} m anemometer to the work height with the shear exponent (×${wk.f.toFixed(2)}). A day counts as workable when it has at least one unbroken ${st.window}-hour window inside the work hours that meets every limit. Hours without a report are left out rather than counted as good or bad.`)
+      sec('wk-set', 'Criteria', 'Criteria', workWays(false) + ctl + prose(`Winds and gusts are scaled from the ${R.meta.anemH || 10} m anemometer to the work height with the shear exponent (×${wk.f.toFixed(2)}). A day counts as workable when it has at least one unbroken ${st.window}-hour window inside the work hours that meets every limit. Hours without a report are left out rather than counted as good or bad.`)
         + tiles([['Workable days in a typical year', Math.round(yearDays), 'sum of the monthly medians'], ['Best month', C.MONTHS[best], `${(wk.monthly[best].p50 || 0).toFixed(0)} workable days`], ['Worst month', C.MONTHS[worst], `${(wk.monthly[worst].p50 || 0).toFixed(0)} workable days`],
           ['Campaign finish, typical year', finish(sch.p50), `${st.need} workable days from ${startLabel}`], ['Campaign finish, 1 year in 10', finish(sch.p90), `P90 of ${sch.runs.length} historical starts`]])),
       sec('wk-heat', 'When', 'When the weather allows the work', UI.h.figure('wkHeat', 'Share of years each hour is workable', 'Green where the hour usually meets every limit; pale where it rarely does. Night shading and sunrise and sunset lines are drawn for reference.', { height: 360 })),
@@ -11173,6 +11225,7 @@ const UI = (() => {
     // Regional view settings travel with the selected date, but station-specific searches do not.
     if (r.page === 'region') for (const k of ['archive','replay']) if (active.has(k)) targetQuery.set(k,active.get(k));
     if (r.page === 'find') for (const k of ['q','several','preset']) if (active.has(k)) targetQuery.set(k,active.get(k));
+    if (r.page === 'work' && active.get('good') === '1') active.forEach((v,k) => targetQuery.set(k,v));
     const suffix = targetQuery.size ? '?' + targetQuery.toString() : '';
     return link([r.page,...args].join('/') + suffix,id,[r.requestedY0 ?? r.y0,r.requestedY1 ?? r.y1]);
   }
@@ -11356,7 +11409,7 @@ const UI = (() => {
       ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'U.S. airports and the observers near them'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted']
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['records?dates=lastFrz', 'First and last dates: freezes, warm days, snow'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
-      ['analogs', 'Similar days'], ['find', 'Find days'], ['find?several=1', 'Search by conditions: several at once'], ['analogs?stretch=1', 'Similar stretches, hour by hour'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
+      ['analogs', 'Similar days'], ['find', 'Find days'], ['find?several=1', 'Search by conditions: several at once'], ['analogs?stretch=1', 'Similar stretches, hour by hour'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows'], ['work?good=1', 'Good days outside: comfortable hours by date']];
     if (m && R) {
       pages.forEach(([r, t]) => items.push({ t, sub: m.id, go: link(r) }));
       C.MONTHS.forEach((mn, i) => items.push({ t: `${mn} climate`, sub: m.id, go: link(`m/${i + 1}`) }));
