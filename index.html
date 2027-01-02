@@ -346,6 +346,10 @@ dialog::backdrop { background: rgba(23,35,43,.45); }
 .legend-row { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; }
 .legend-row i, .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .dt-wrap.tall { max-height: 640px; }
+.ways { margin: 0 0 10px; display: flex; } .ways .tbtn { text-decoration: none; } .ways .tbtn[aria-current] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.ctl.cn-rule { margin: 0 0 6px; gap: 6px; flex-wrap: nowrap; } .cn-rule .yr-in { width: 4.6em; } #cnOut .dt td, #shOut .dt td { white-space: nowrap; } .ctl.cn-rule select:first-child { flex: 0 1 auto; min-width: 0; } .ctl.cn { margin: 0 0 8px; } .cn-more { margin: 0 0 8px; } .cn-more .ctl { margin: 6px 0 0; }
+#cnOut td a + a, #shList td a + a { margin-left: 8px; } #cnRows th:first-child, #shList th:first-child, #shDiff th:first-child { text-align: left; white-space: nowrap; } #shList button, #shDiff button { all: unset; cursor: pointer; color: var(--blue, #0b57d0); min-height: 30px; } #shList tr.hi > *, #shDiff tr.hi > * { background: #eaf1fd; } #shList button:focus-visible, #shDiff button:focus-visible { outline: 2px solid #0b57d0; }
+@media (max-width: 640px) { .ways .tbtn { min-height: 40px; display: inline-flex; align-items: center; padding: 0 12px; } .cn-rule select:first-child { flex: 1 1 0; } .cn-rule select, .cn-rule input, .cn-rule .tbtn, .ctl.cn .tbtn, .ctl.cn .primary, .ctl.cn select, .ctl.cn input:not([type=checkbox]) { min-height: 40px; font-size: 16px; } }
 #r-dates { scroll-margin-top: 70px; } #dtRows .dt-wrap { max-height: none; } #dtRows th:first-child { text-align: left; } #dtRows tr.hi > * { background: #eaf1fd; } #dtRows [data-dates] { all: unset; cursor: pointer; color: var(--blue, #0b57d0); min-height: 30px; } #dtRows [data-dates]:focus-visible { outline: 2px solid #0b57d0; outline-offset: 2px; }
 .rec-t td { white-space: nowrap; line-height: 1.3; }
 .rec-t small a { font-weight: 400; }
@@ -845,6 +849,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 <script src="./quality.js?v=7"></script>
 <script src="./thresholds.js?v=1"></script>
 <script src="./milestones.js?v=1"></script>
+<script src="./conditions.js?v=1"></script>
+<script src="./stretch-match.js?v=1"></script>
 <script src="./station-place-search.js?v=1"></script>
 <script src="./station-moves.js?v=1"></script>
 <script src="./station-history.js?v=3"></script>
@@ -875,7 +881,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
     <nav class="doors" aria-label="Start here">
       <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="digest/">Unusual right now</a><a href="forecast-history/">Forecast accuracy</a></div>
       <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a id="homeHourly" href="?hourly=KPSM" data-hourly>Hourly climate</a><a data-door="records?dates=lastFrz" href="#/KPSM/1900-2026/records?dates=lastFrz">First and last dates</a><a href="comfort/">Outdoor comfort</a><a href="then/">Decades compared</a></div>
-      <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a href="stories/">Storm replays</a><a href="events/">Search by conditions</a></div>
+      <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a href="stories/">Storm replays</a><a data-door="find?several=1" href="#/KPSM/1900-2026/find?several=1">Search by conditions</a></div>
       <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="coast/">Coast vs. inland</a><a href="rankings/">Climate rankings</a></div>
     </nav>
     <div id="homeLists"></div>
@@ -7288,6 +7294,23 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Hour', ...se.map((x) => x.name)], rows: xs.map((x, k) => [x, ...se.map((s2) => s2.data[k])]) }, height: 320 };
   }
 
+  /** One measure through two stretches of hours, lined up on their middle hours. `from` is the local hour of the first point of each. */
+  function stretchLines(key, label, unit, a, b, names, radius, conv, dec) {
+    const xs = a.map((_, i) => { const k = i - radius; return k ? `${k > 0 ? '+' : '−'}${Math.abs(k)} h` : 'Middle'; }), cols = ['#0b57d0', '#d0662a'], say = (v) => (v == null ? '–' : `${(+v).toFixed(dec)}${unit}`);
+    const tt = (f) => Object.assign(tipBase(), { formatter: (ps) => tip.head(xs[dataIdx(ps)]) + [a, b].map((v, j) => tip.row(cols[j], names[j], f(v[dataIdx(ps)]))).join('') });
+    const xAxis = catAxis(xs, { axisLabel: { color: MUTED, fontSize: 10, interval: (i) => (i - radius) % Math.max(1, Math.round(radius / 3)) === 0 } });
+    if (key === 'wx') {
+      const rows = Conditions.WX.slice(0, 7), on = (v, k) => v != null && !!(v & (1 << k)) && !(k === 0 && v & 16), codes = (v) => (v == null ? 'no report' : rows.filter((_, k) => on(v, k)).join(', ') || 'none of these');
+      const option = base({ xAxis, yAxis: valAxis({ min: -0.5, max: 6.5, interval: 0.5, splitLine: { show: false }, axisLabel: { color: MUTED, fontSize: 10, formatter: (v) => (Number.isInteger(v) ? rows[6 - v] : '') } }),
+        series: [a, b].map((v, j) => ({ name: names[j], type: 'scatter', symbol: 'rect', symbolSize: [5, 7], itemStyle: { color: cols[j] }, data: v.flatMap((x, i) => rows.map((_, k) => (on(x, k) ? [i, 6 - k + (j ? -0.16 : 0.16)] : null)).filter(Boolean)) })), tooltip: Object.assign(tt(codes), { trigger: 'axis' }) });
+      return { option, table: { cols: ['Hour', ...names], rows: xs.map((x, i) => [x, codes(a[i]), codes(b[i])]) }, height: 260 };
+    }
+    const data = (v) => v.map((x) => (x == null ? null : r1(conv(x), dec))), d = [data(a), data(b)], dots = key === 'D';
+    const option = base({ xAxis, yAxis: valAxis(Object.assign({ scale: true, axisLabel: { color: MUTED, fontSize: 10, formatter: `{value}${unit}` } }, dots ? { min: 0, max: 360, interval: 90 } : {})),
+      series: d.map((v, j) => line(names[j], v, cols[j], { symbol: dots ? 'circle' : 'none', symbolSize: 5, connectNulls: false, lineStyle: { width: dots ? 0 : 2.2, color: cols[j], type: j ? [6, 3] : 'solid' } })), tooltip: tt((v) => say(v == null ? null : conv(v))) });
+    return { option, table: { cols: ['Hour', ...names.map((n) => `${n}: ${label.toLowerCase()} (${unit.trim()})`)], rows: xs.map((x, i) => [x, d[0][i], d[1][i]]) }, height: 260 };
+  }
+
   /* ---------- distribution shifts ---------- */
   function shiftChart(sh, kind) {
     const rows = sh.rows, xs = rows.map((r) => r.y), keys = kind === 'hi' ? ['hi95', 'hi50', 'hi05'] : ['lo95', 'lo50', 'lo05'], cols = kind === 'hi' ? ['#a3242b', '#d8643c', '#f0a048'] : ['#86b3e2', '#3a6fb8', '#1d2b6e'];
@@ -7508,7 +7531,7 @@ const Charts4 = (() => {
     return { option, table: { cols: ['Day', `Snowfall (${C.pU()})`, `Liquid in snow hours (${C.pU()})`, `Snow depth (${C.pU()})`], rows: days.map((d, k) => [A2.ymd(g, d), cli ? r1(C.cP(cli.snow[d]), 1) : null, r1(C.cP(liq[k]), 2), g.sd ? r1(C.cP(g.sd[d]), 0) : null]) }, dayList: days, height: 280 };
   }
 
-  return { daySnow, monthSnow, icingChart, analogProfiles, shiftChart, yearBars, spiChart, spiColor, spiWord, usdmChart, ensoChart, ensoScatter, gevTrendChart, pfdsChart, longSeries, stripes, era5Ratio, era5Months, spcByYear, spcByMonth, regionBoard, regionTraces, TRACE_VARS, PH };
+  return { daySnow, monthSnow, icingChart, analogProfiles, stretchLines, shiftChart, yearBars, spiChart, spiColor, spiWord, usdmChart, ensoChart, ensoScatter, gevTrendChart, pfdsChart, longSeries, stripes, era5Ratio, era5Months, spcByYear, spcByMonth, regionBoard, regionTraces, TRACE_VARS, PH };
 })();
 
 /* ---------------------------------------------------------------------------
@@ -7897,7 +7920,7 @@ const Pages = (() => {
     const head = pageHead(`${dateText(d)}`, isToday ? 'Today so far, from station reports. These numbers can still change.' : '')
       + `<p class="pnav dayNav">${prev != null ? near(prev, (t) => `◀ ${t}`) : '<span></span>'}<a href="${UI.link(`region/${y}/${m + 1}/${dd}`)}">This day across the region</a>${next != null ? near(next, (t) => `${t} ▶`) : '<span></span>'}</p>`
       + `<p class="pnav"><a href="${UI.link(`h/${y}/${m + 1}`)}">${C.MONTHS[m]} ${y}</a><a href="${UI.link(`m/${m + 1}`)}">${C.MONTHS[m]} climate</a><a href="${UI.link(`h/${y}`)}">${y}</a></p>`
-      + `<nav id="dayActions" class="pnav" aria-label="Related analyses"><a id="returnChart" hidden></a><a id="similarDay" hidden>Find similar weather ↗</a>${isToday ? `<a href="${UI.link('now')}">Current weather and forecast</a>` : ''}</nav>`
+      + `<nav id="dayActions" class="pnav" aria-label="Related analyses"><a id="returnChart" hidden></a><a id="similarDay" hidden>Find similar weather</a>${isToday ? `<a href="${UI.link('now')}">Current weather and forecast</a>` : ''}</nav>`
       + (isPast || isToday ? Unusual.box : '') + `<div id="hdDailyRanks"><div id="hdStats"${isToday ? ' aria-live="polite"' : ''}>${isToday ? prose('Loading today’s reports…') : stats(archived)}</div>`
       + (isPast ? '<div class="rankNote" data-rank-note></div><p class="rankNote" data-station-note="'+dayKey+'" hidden></p>'+HistoryRanks.help
         : isToday ? '<div class="rankNote" data-rank-note></div>' : '') + '</div>'
@@ -7956,16 +7979,11 @@ const Pages = (() => {
     if(isPast){
       if(query.has('check'))recordCheck();
       const similar=$('#similarDay');
-      if(y>=1991)fetch('./data/hourly.json').then(r=>r.json()).then(manifest=>{
-        if(!similar?.isConnected||!manifest.stations[meta.id]?.eventYears?.includes(y)||dayKey>manifest.eventThrough)return;
-        const fit=analogWindow(g,d,dayKey,manifest.eventThrough);
-        if(!fit)return;
-        const {hour,radius,keys}=fit;
-        const p=new URLSearchParams({event:'custom',station:meta.id,date:dayKey,hour,radius,keys:keys.join(',')});
-        similar.textContent='Find similar weather ↗';
-        similar.href='./events/analogs.html?'+p;similar.target='_blank';similar.rel='noopener';
-        similar.title='Compares the '+(2*radius+1)+' hours around the warmest observed hour. Adjust the time and variables in the finder.';similar.hidden=false;
-      }).catch(()=>{});
+      const fit=similar&&analogWindow(g,d,dayKey,A2.ymd(g,lastDataDay(R)));
+      if(fit){
+        similar.href=UI.link('analogs?'+new URLSearchParams({stretch:1,date:dayKey,hour:fit.hour,radius:fit.radius,clock:1,keys:fit.keys.join(',')}));
+        similar.title='Compares the '+(2*fit.radius+1)+' hours around the warmest hour. The time and measures can be changed there.';similar.hidden=false;
+      }
     }
     if(isPast)compare(rec.precipArr);
     EventReplay.mount(document, meta);
@@ -8308,7 +8326,80 @@ const Pages = (() => {
         + `<p class="pnote">From ${res.total.toLocaleString()} with at least 85% of days reported, ${R.period[0]} to ${R.period[1]}.${/snow/i.test(res.title) ? UI.snowLine(res.title).replace(/^<p[^>]*>/, ' ').replace(/<\/p>$/, '') : ''}</p>`;
     });
   }
+  /** The station's columns for searches by condition and for matching stretches, kept with the loaded record. */
+  const hourColumns = (R) => R._columns ||= (() => {
+    const X = A2.dailyX(R), v = (k) => A2.eventValue(R, k);
+    return Conditions.source(R.grid, { high: v('tmax'), low: v('tmin'), precip: v('precip'), snow: R.grid.cli ? v('snow') : undefined, depth: R.grid.sd ? v('depth') : undefined, minvis: v('vis'),
+      maxwind: Float32Array.from(X.gust, (x, d) => (isNaN(x) ? X.wmax[d] : Math.max(x, isNaN(X.wmax[d]) ? 0 : X.wmax[d]))) }, { rh: C.rhFromTTd, hi: C.heatIndexF, wc: C.windChillF });
+  })();
+  const findWays = (several) => `<div class="seg ways"><a class="tbtn" href="${UI.link('find')}"${several ? '' : ' aria-current="page"'}>One condition</a><a class="tbtn" href="${UI.link('find?several=1')}"${several ? ' aria-current="page"' : ''}>Several conditions</a></div>`;
+  const SAVED = 'station-climate.events.2';
+  /** Find days, several conditions: stretches of hours or days that meet them all (conditions.js). The search is kept in the address. */
+  function findSeveral(params) {
+    const R = R_(), g = R.grid, K = Conditions, src = hourColumns(R), hourSign = (h) => C.fClock(h).replace(':00', '');
+    let q = null, bad = false;
+    if (params.has('q')) { try { q = K.clean(JSON.parse(params.get('q'))); } catch { /* not a search */ } bad = !q; }
+    if (!q) q = K.preset(K.PRESETS.some((p) => p[0] === params.get('preset')) ? params.get('preset') : 'muggy');
+    const has = (k) => !(k === 'snow' && !g.cli || k === 'depth' && !g.sd), kind = (k) => K.VARS[k].unit, n2 = (v, d = 2) => +(+v).toFixed(d);
+    const UNIT = { T: () => C.tU(), dT: () => C.tU(), S: () => ` ${C.sU()}`, P: () => ` ${C.pU()}`, '%': () => '%', '°': () => '°', mi: () => ' mi', mb: () => ' mb', pct: () => '', n: () => ' hours' };
+    const show = (k, v) => (kind(k) === 'dT' ? C.cdT(v) : toDisp(kind(k), v)), back = (k, v) => (kind(k) === 'dT' ? v / C.cdT(1) : fromDisp(kind(k), v));
+    const cats = (k) => (k === 'wx' ? K.WX : k === 'C' ? C.CLOUD_CATS.map((c) => c.key) : null), value = (k, v) => (cats(k) ? cats(k)[v] ?? '–' : `${n2(show(k, v), kind(k) === 'T' || kind(k) === 'dT' || k === 'RH' ? (v % 1 ? 1 : 0) : 2)}${UNIT[kind(k)]()}`);
+    const seen = (k, v) => (['T', 'dT', 'S'].includes(kind(k)) ? `${n2(show(k, v), 0)}${UNIT[kind(k)]()}` : value(k, v)), say = ([k, op, v]) => `${K.VARS[k].label.toLowerCase()} ${k === 'wx' ? 'is' : K.OPS[op]} ${value(k, v).toLowerCase().replace(/°[fc]/g, (x) => x.toUpperCase())}`;
+    const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${t}</option>`).join('');
+    const vars = (cur) => (q.mode === 'hour' ? `<optgroup label="Each hour">${opts(Object.entries(K.HOUR).map(([k, x]) => [k, x.label]), cur)}</optgroup>` : '') + `<optgroup label="The whole day">${opts(Object.entries(K.DAY).filter(([k]) => has(k)).map(([k, x]) => [k, x.label]), cur)}</optgroup>`;
+    const rule = ([k, op, v], i) => `<div class="ctl cn-rule" data-rule="${i}"><select data-f="k" aria-label="Condition ${i + 1}: measure">${vars(k)}</select>${k === 'wx' ? '' : `<select data-f="op" aria-label="Condition ${i + 1}: comparison">${opts(Object.entries(K.OPS), op)}</select>`}${cats(k) ? `<select data-f="v" aria-label="Condition ${i + 1}: value">${opts(cats(k).map((t, j) => [j, t]), v)}</select>` : `<input data-f="v" type="number" step="any" class="yr-in" value="${n2(show(k, v))}" aria-label="Condition ${i + 1}: value"><span>${UNIT[kind(k)]().trim()}</span>`}${q.rules.length > 1 ? `<button type="button" class="tbtn" data-drop="${i}" aria-label="Remove condition ${i + 1}">×</button>` : ''}</div>`;
+    const saved = () => { try { const a = JSON.parse(localStorage.getItem(SAVED) || '[]'); return Array.isArray(a) ? a.filter((x) => x && typeof x.name === 'string' && K.clean(x.query)).slice(0, 30) : []; } catch { return []; } };
+    const form = () => { const keep = saved(), limited = q.months.length < 12 || q.h0 || q.h1 !== 23 || q.from || q.to, hours = Array.from({ length: 24 }, (_, h) => [h, hourSign(h)]);
+      return `<div class="ctl cn"><label class="tsel">Example <select id="cnPre"><option value="">Choose…</option>${opts(K.PRESETS.map((p) => [p[0], p[1]]))}</select></label>${keep.length ? `<label class="tsel">Saved <select id="cnSaved"><option value="">Choose…</option>${keep.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join('')}</select></label>` : ''}</div>
+      <div class="ctl cn"><label class="tsel">Look for <select id="cnMode">${opts([['hour', 'hours'], ['day', 'days']], q.mode)}</select></label><label class="tsel">when <select id="cnJoin">${opts([['all', 'all are met'], ['any', 'any is met']], q.join)}</select></label><label class="tsel">for at least <input id="cnLong" class="yr-in" style="width:4em" type="number" min="1" max="999" step="1" value="${q.duration}"> ${q.mode === 'hour' ? 'hours' : 'days'} in a row</label></div>
+      ${q.rules.map(rule).join('')}
+      <details class="cn-more"${limited ? ' open' : ''}><summary>Months${q.mode === 'hour' ? ', hours' : ''} and dates</summary><div class="ctl">${C.MON.map((mn, m) => `<label class="chk"><input type="checkbox" data-month="${m + 1}"${q.months.includes(m + 1) ? ' checked' : ''}>${mn}</label>`).join('')}</div>
+      <div class="ctl">${q.mode === 'hour' ? `<label class="tsel">Hours <select id="cnH0">${opts(hours, q.h0)}</select> to <select id="cnH1">${opts(hours, q.h1)}</select></label>` : ''}<label class="tsel">From <input type="date" id="cnFrom" value="${q.from}"></label><label class="tsel">To <input type="date" id="cnTo" value="${q.to}"></label></div></details>
+      <div class="ctl cn"><button type="button" class="tbtn" id="cnAdd"${q.rules.length > 7 ? ' disabled' : ''}>+ Add a condition</button><button type="button" class="primary" id="cnGo">Search</button><button type="button" class="tbtn" id="cnSave">Save</button></div>`; };
+    const read = () => { q.mode = $('#cnMode').value; q.join = $('#cnJoin').value; q.duration = Math.min(999, Math.max(1, Math.round(+$('#cnLong').value) || 1)); q.months = $$('[data-month]:checked').map((c) => +c.dataset.month); if (!q.months.length) q.months = K.preset('heat').months;
+      if ($('#cnH0')) { q.h0 = +$('#cnH0').value; q.h1 = +$('#cnH1').value; } q.from = $('#cnFrom').value; q.to = $('#cnTo').value;
+      $$('[data-rule]').forEach((el, i) => { const f = (k) => el.querySelector(`[data-f="${k}"]`), r = q.rules[i], k = f('k').value; if (k !== r[0]) { q.rules[i] = [k, 'ge', k === 'C' ? 4 : cats(k) ? 0 : { T: 50, dT: 10, S: 30, P: 0.1, mi: 1, mb: k === 'SLP' ? 1000 : 3, '°': 180, n: 20 }[kind(k)] ?? 90]; return; }
+        const v = f('v').value; r[1] = f('op') ? f('op').value : 'eq'; if (v !== '' && (cats(k) || +v !== n2(show(k, r[2])))) r[2] = cats(k) ? +v : back(k, +v); }); };
+    const draw = () => { $('#cnForm').innerHTML = form();
+      $$('#cnForm select[data-f="k"], #cnMode').forEach((x) => x.addEventListener('change', () => { read(); if (q.mode === 'day') { q.rules = q.rules.filter((r) => K.isDay(r[0])); if (!q.rules.length) q.rules = [['high', 'ge', 80]]; } draw(); }));
+      $$('[data-drop]').forEach((b) => b.addEventListener('click', () => { read(); q.rules.splice(+b.dataset.drop, 1); draw(); }));
+      $('#cnAdd').addEventListener('click', () => { read(); q.rules.push(q.mode === 'day' ? ['low', 'le', 32] : ['T', 'ge', 50]); draw(); });
+      $('#cnPre').addEventListener('change', (e) => { if (!e.target.value) return; const k = e.target.value; q = K.preset(k); draw(); $('#cnPre').value = k; run(); });
+      $('#cnSaved')?.addEventListener('change', (e) => { const x = saved()[+e.target.value]; if (e.target.value === '' || !x) return; q = K.clean(x.query); draw(); run(); });
+      $('#cnGo').addEventListener('click', () => { read(); draw(); run(); });
+      $('#cnSave').addEventListener('click', () => { read(); const name = prompt('Name this search. It is kept on this device.', q.rules.map(say).join(q.join === 'any' ? ' or ' : ' and '))?.trim(); if (!name) return; try { localStorage.setItem(SAVED, JSON.stringify([{ name, query: q }, ...saved().filter((x) => x.name !== name)].slice(0, 30))); } catch { /* storage is off; the address still holds the search */ } draw(); }); };
+    let res = null, order = 'new', many = 100;
+    const hour = () => q.mode === 'hour', dayOf = (i) => (hour() ? Math.floor(i / 24) : i), when = (i) => `${C.MON[g.dayM[dayOf(i)]]} ${g.dayD[dayOf(i)]}, ${g.dayY[dayOf(i)]}${hour() ? `, ${hourSign(i % 24)}` : ''}`, long = (n) => `${n.toLocaleString()} ${hour() ? 'hour' : 'day'}${n === 1 ? '' : 's'}`;
+    const list = () => { const low = /^l/.test(q.rules[0][1]) ? 1 : -1, v = (r) => (isNaN(r[2]) ? Infinity : low * r[2]); return res.list.slice().sort((a, b) => (order === 'old' ? a[0] - b[0] : order === 'long' ? b[1] - b[0] - (a[1] - a[0]) : order === 'most' ? (v(a) === v(b) ? 0 : v(a) - v(b)) : 0) || (order === 'old' ? 0 : b[0] - a[0])); };
+    const similar = ([a, b, , at]) => { const c = hour() ? (at < 0 ? a : at) : (at < 0 ? a : at) * 24 + 12, f = q.rules[0][0]; return UI.link(`analogs?${new URLSearchParams({ stretch: 1, date: A2.ymd(g, Math.floor(c / 24)), hour: c % 24, like: /^(T|high|low|HI|WC|pct|range|prev)/.test(f) ? 'thermal' : /^(W|G|D|wind|maxwind|SLP)/.test(f) ? 'wind' : 'storm' })}`); };
+    const rows = () => { const all = list(), k = q.rules[0][0], plain = k === 'wx'; $('#cnRows').innerHTML = table(['Began', 'Lasted', ...(hour() ? ['Ended'] : []), ...(plain ? [] : [`${/^l/.test(q.rules[0][1]) ? 'Lowest' : 'Highest'} ${K.VARS[k].label.toLowerCase()}`]), 'More'], all.slice(0, many).map((r) => [dayLink(dayOf(r[0]), when(r[0])), long(r[1] - r[0] + 1), ...(hour() ? [when(r[1])] : []), ...(plain ? [] : [isNaN(r[2]) ? '–' : `${seen(k, r[2])}${r[1] > r[0] && r[3] >= 0 ? ` <small>${hour() ? `${g.dayM[dayOf(r[3])] + 1}/${g.dayD[dayOf(r[3])]} ${hourSign(r[3] % 24)}` : when(r[3])}</small>` : ''}`]), `<a href="${similar(r)}">Similar</a> <a href="${UI.contextLink('region', A2.ymd(g, dayOf(r[0])))}">Region</a>`])) + (all.length > many ? `<p><button type="button" class="tbtn" id="cnMany">Show 200 more of ${all.length.toLocaleString()}</button></p>` : '');
+      $('#cnMany')?.addEventListener('click', () => { many += 200; rows(); }); };
+    const run = () => {
+      const [path] = location.hash.split('?'); history.replaceState(history.state, '', `${path}?${new URLSearchParams({ q: JSON.stringify({ ...q, rules: q.rules.map(([k, op, v]) => [k, op, +v.toFixed(4)]) }) })}`);
+      const out = $('#cnOut');
+      if (hour() && q.rules.every((r) => K.isDay(r[0]))) { out.innerHTML = prose('These conditions are all for whole days. Look for days, or add a condition for each hour.'); return; }
+      out.innerHTML = prose('Searching…');
+      setTimeout(() => { if (!out.isConnected) return;
+        res = K.search(src, q); many = 100;
+        const n = res.list.length, years = Math.max(1, (res.to - res.from + 1) / 365.25), none = q.rules.filter((_, i) => !res.valid[i]).map((r) => K.VARS[r[0]].label.toLowerCase()), share = res.known / Math.max(1, res.eligible), word = hour() ? 'hours' : 'days', y0 = g.dayY[Math.max(0, res.from)], y1 = g.dayY[Math.max(0, res.to)];
+        const head = prose(`${em(`${n.toLocaleString()} ${n === 1 ? 'time' : 'times'}`)} from ${y0} to ${y1}${n ? `, ${em(`${(n / years).toFixed(n / years < 1 ? 2 : 1)} a year`)} on average, ${long(res.hits)} in all` : ''}: ${q.rules.map((r) => esc(say(r))).join(q.join === 'any' ? ' or ' : ' and ')}${q.duration > 1 ? `, for ${q.duration} ${word} or longer` : ''}.`,
+          none.length ? `This station has no readings of ${none.join(' or ')}.` : share < 0.995 ? `${share < 0.8 ? em(`Only ${C.fPct(share)}`) : C.fPct(share)} of the ${word} searched have every reading needed. ${hour() ? 'Hours' : 'Days'} with a reading missing end a stretch${g.sparse && hour() ? ', and this station reported every three hours for much of its record, so longer stretches are missed' : ''}.` : '');
+        if (!n) { out.innerHTML = head + prose('Try a shorter stretch or easier limits.'); return; }
+        const ys = Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i), byM = C.MON.map((_, m) => res.list.filter((r) => g.dayM[dayOf(r[0])] === m).length);
+        UI.reg('cnYear', () => C2.countsBar(ys.map(String), ys.map((y) => res.byYear[y] || 0), 'Times', '#2f6db3')); UI.reg('cnMonth', () => C2.countsBar(C.MON, byM, 'Times', '#9c2a6e'));
+        out.innerHTML = head + `<div class="two">${UI.h.figure('cnYear', 'Times by year', '', { height: 200 })}${UI.h.figure('cnMonth', 'Times by month', '', { height: 200 })}</div><div class="ctl"><label class="tsel">Sort by <select id="cnSort">${opts([['new', 'newest'], ['old', 'oldest'], ['long', 'longest'], ...(q.rules[0][0] === 'wx' ? [] : [['most', 'most extreme']])], order)}</select></label><button type="button" class="tbtn" id="cnCsv">CSV</button></div><div id="cnRows"></div>`;
+        if ($('#cnSort').value !== order) order = $('#cnSort').value = 'new';
+        UI.mount(out); rows();
+        $('#cnSort').addEventListener('change', (e) => { order = e.target.value; many = 100; rows(); });
+        $('#cnCsv').addEventListener('click', () => { const k = q.rules[0][0], iso = (i) => (i < 0 ? '' : A2.ymd(g, dayOf(i)) + (hour() ? ` ${String(i % 24).padStart(2, '0')}:00` : '')); csvDownload(`${M_().id}_search.csv`, ['Began (local)', 'Ended (local)', `Length (${word})`, `${K.VARS[k].label}${cats(k) ? '' : ` (${UNIT[kind(k)]().trim()})`}`, 'Time of extreme'], list().map((r) => [iso(r[0]), iso(r[1]), r[1] - r[0] + 1, isNaN(r[2]) ? '' : cats(k) ? cats(k)[r[2]] : n2(show(k, r[2])), iso(r[3])])); });
+      }, 20);
+    };
+    UI.page({ nav: 'find', head: pageHead('Find days', `Every time in ${R.period[0]} to ${R.period[1]} that met several conditions at once.`), title: `${M_().id} find days`,
+      body: findWays(true) + `${bad ? prose('That search could not be opened, so an example is shown.') : ''}<div id="cnForm"></div><div id="cnOut"></div><details class="thr"><summary>How the search works</summary>${prose('Hours are the routine hourly reports in local standard time, after the quality checks. Temperatures are compared as whole degrees Fahrenheit, as the reports give them. A change is the value now minus the value that many hours before, so a drop is negative, and a missing hour in between leaves it blank. Precipitation in the hour is what fell between that hour and the next, as in each day’s table. The percentile ranks a temperature among all readings at that hour within a week of the date in the years loaded. Wind direction is blank in calm air. Conditions for the whole day apply to each of its hours.')}</details>` });
+    draw(); run();
+  }
   function find() {
+    const asked = new URLSearchParams(location.hash.split('?')[1] || ''); if (['q', 'several', 'preset'].some((k) => asked.has(k))) return findSeveral(asked);
     const R = R_(), g = R.grid, P = place(), st = ui.state.ev || { key: 'gust', op: '>=', thr: 50, months: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] };
     const vars = A2.EVENT_VARS.filter((v) => (!v.cli || g.cli) && (!v.sd || g.sd)), def = vars.find((v) => v.key === st.key) || vars[0];
     const ul = C2.unitLabel(def.unit);
@@ -8330,10 +8421,9 @@ const Pages = (() => {
     const rows = hits.slice(0, 1000).map((d) => [dayLink(d, dateText(d)), fmtV(vals[d]), C.fT(D.Tmax[d]), C.fT(D.Tmin[d]), C.fP(rec.precipArr[d], 2), C.fS(X2.gust[d], 0), esc([...new Set(Array.from({ length: 24 }, (_, k) => g.wxs[d * 24 + k]).filter(Boolean).join(' ').split(/\s+/).filter(Boolean))].slice(0, 8).join(' ')), associations(d)]);
     UI.reg('evYear', () => C2.countsBar(yrs.map(String), byY, 'Days', '#2f6db3'));
     UI.reg('evMonth', () => C2.countsBar(C.MON, byM, 'Days per year', '#9c2a6e', (v) => `${v} days per year`));
-    let body = form + prose(`${em(`${hits.length} days`)} met the condition (${def.label.toLowerCase()} ${st.op === '>=' ? 'of at least' : 'of at most'} ${fmtV(st.thr)}), ${em(`${(hits.length / yrs.length).toFixed(1)} per year`)} on average.`)
+    let body = findWays(false) + form + prose(`${em(`${hits.length} days`)} met the condition (${def.label.toLowerCase()} ${st.op === '>=' ? 'of at least' : 'of at most'} ${fmtV(st.thr)}), ${em(`${(hits.length / yrs.length).toFixed(1)} per year`)} on average.`)
       + `<div class="two">${UI.h.figure('evYear', 'Days by year', '', { height: 230 })}${UI.h.figure('evMonth', 'Average days per year by month', '', { height: 230 })}</div>`
       + `<p><button type="button" class="tbtn" id="evCsv">CSV of matching days</button></p>` + table(['Date', def.label, 'High', 'Low', 'Precip.', 'Peak gust', 'Weather', 'Associated storms'], rows) + (hits.length > 1000 ? prose('Showing the first 1,000 days; the CSV has them all.') : '');
-    body += `<p><a href="events/?station=${encodeURIComponent(M_().id)}">Combine several conditions, or set how long they last ▸</a></p>`;
     UI.page({ nav: 'find', head, body, title: `${M_().id} find days` });
     const run = () => {
       const k = $('#evVar').value, d2 = vars.find((v) => v.key === k);
@@ -8998,7 +9088,7 @@ const Pages = (() => {
   const fromThr = (v, x) => (v.unit === 'T' ? fromDisp('T', x) : v.unit === 'P' ? fromDisp('P', x) : x);
   const mix2 = (a, b, t) => { const p = (h) => parseInt(h.slice(1), 16), A = p(a), B = p(b), ch = (s3) => Math.round(((A >> s3) & 255) * (1 - t) + ((B >> s3) & 255) * t); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
 
-  return { yearExtraSections, month, historyYear, historyMonth, historyDay, records, trends, quality, find, mountFinder, explore, wind1min, compare, graphs, tables, zoomMonth, parseHomr, accumulation, monthlyTable, TABLE_VARS, stationNormals, basisRoute, periodNote, unusual, unusualNames, state: ui.state };
+  return { yearExtraSections, month, historyYear, historyMonth, historyDay, records, trends, quality, find, hourColumns, mountFinder, explore, wind1min, compare, graphs, tables, zoomMonth, parseHomr, accumulation, monthlyTable, TABLE_VARS, stationNormals, basisRoute, periodNote, unusual, unusualNames, state: ui.state };
 })();
 
 /* ---------------------------------------------------------------------------
@@ -9822,7 +9912,66 @@ const Pages4 = (() => {
   const ord = (n) => { const s2 = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s2[(v - 20) % 10] || s2[v] || s2[0]); };
 
   /* ======================= analog days ======================= */
+  const analogWays = (stretch) => `<div class="seg ways"><a class="tbtn" href="${UI.link('analogs')}"${stretch ? '' : ' aria-current="page"'}>Whole days</a><a class="tbtn" href="${UI.link('analogs?stretch=1')}"${stretch ? ' aria-current="page"' : ''}>Hour by hour</a></div>`;
+  /** Similar days, hour by hour: the stretches whose readings ran most like the chosen one (stretch-match.js). Choices are kept in the address. */
+  function stretches(asked) {
+    const R = R_(), g = R.grid, meta = M_(), SM = StretchMatch, F = SM.fields, src = Pages.hourColumns(R), lastD = lastDataDay(R), iso = (h) => A2.ymd(g, Math.floor(h / 24)), clockText = (h) => C.fClock(h % 24).replace(':00', '');
+    const when = (h) => `${shortDate(g, Math.floor(h / 24))}, ${clockText(h)}`, PROFILES = [['storm', 'Storm'], ['thermal', 'Heat or cold'], ['wind', 'Wind and pressure'], ['wet', 'Rain, snow and visibility'], ['general', 'General weather']], RADII_H = [2, 6, 12, 24, 36, 48, 72];
+    // this station's strongest events, each centered on its own peak
+    const best = (e, f, sign) => { let at = (e.h0 + e.h1) >> 1, v = -Infinity; for (let h = e.h0; h <= e.h1; h++) if (sign * f[h] > v) { v = sign * f[h]; at = h; } return at; };
+    const centerOf = (e) => (e.type === 'wind' ? e.peakH : e.type === 'heat' || e.type === 'warm' ? best(e, g.T, 1) : e.type === 'cold' || e.type === 'chill' ? best(e, g.T, -1) : best(e, g.SLP, -1));
+    const all = Analysis3.events(R), groups = ['wind', 'snow', 'ice', 'rain', 'heat', 'cold'].map((t) => ({ t, label: Analysis3.EVENT_TYPES.find((x) => x.key === t).label, list: all.filter((e) => e.type === t && Number.isFinite(e.primary)).sort((a, b) => (t === 'cold' ? a.primary - b.primary : b.primary - a.primary)).slice(0, 6) })).filter((x) => x.list.length);
+    const first = groups[0]?.list[0], st = { keys: null, metric: asked.get('metric'), at: +asked.get('at') || 0 };
+    const pick = (e) => { const c = centerOf(e); st.date = iso(c); st.hour = c % 24; st.like = e.type === 'heat' || e.type === 'cold' ? 'thermal' : e.type === 'wind' ? 'wind' : e.type === 'rain' ? 'wet' : 'storm'; st.clock = st.like === 'thermal'; st.keys = SM.profiles[st.like].slice(); };
+    st.radius = RADII_H.includes(+asked.get('radius')) ? +asked.get('radius') : 24; st.season = asked.has('season') && [0, 30, 60, 90].includes(+asked.get('season')) ? +asked.get('season') : 60;
+    if (/^\d{4}-\d\d-\d\d$/.test(asked.get('date') || '')) { st.date = asked.get('date'); st.hour = Math.min(23, Math.max(0, Math.round(+(asked.get('hour') ?? 12)) || 0)); st.like = SM.profiles[asked.get('like')] ? asked.get('like') : 'general'; st.clock = asked.has('clock') ? asked.get('clock') === '1' : st.like === 'thermal'; st.keys = (asked.get('keys') || '').split(',').filter((k) => F[k]); if (!st.keys.length) st.keys = SM.profiles[st.like].slice(); } else if (first) pick(first);
+    else { st.date = iso(lastD * 24); st.hour = 12; st.like = 'general'; st.keys = SM.profiles.general.slice(); }
+    const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${t}</option>`).join('');
+    const form = () => `<div class="ctl cn">${groups.length ? `<label class="tsel">Strongest here <select id="shEvent"><option value="">Choose…</option>${groups.map((x, i) => `<optgroup label="${x.label}">${x.list.map((e, j) => `<option value="${i}.${j}">${x.label}, ${shortDate(g, e.d0)}</option>`).join('')}</optgroup>`).join('')}</select></label>` : ''}<label class="tsel">Day <input type="date" id="shDate" value="${st.date}" min="${g.y0}-01-01" max="${iso(lastD * 24)}"></label><label class="tsel">Middle hour <select id="shHour">${opts(Array.from({ length: 24 }, (_, h) => [h, clockText(h)]), st.hour)}</select></label><label class="tsel">Length <select id="shRadius">${opts(RADII_H.map((r) => [r, `${r} hours each side`]), st.radius)}</select></label></div>
+      <div class="ctl cn"><label class="tsel">Compare by <select id="shLike"><option value="">Your choice</option>${opts(PROFILES, Object.keys(SM.profiles).find((k) => SM.profiles[k].join() === st.keys.join()) || '')}</select></label><label class="tsel">Time of year <select id="shSeason">${opts([[30, 'within 30 days'], [60, 'within 60 days'], [90, 'within 90 days'], [0, 'any time of year']], st.season)}</select></label><label class="chk"><input type="checkbox" id="shClock"${st.clock ? ' checked' : ''}> Same time of day</label></div>
+      <div class="ctl cn">${Object.entries(F).map(([k, [t]]) => `<label class="chip" style="--c:#2f6db3"><input type="checkbox" data-key="${k}"${st.keys.includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}<button type="button" class="primary" id="shGo">Find similar stretches</button></div>`;
+    const read = () => { st.date = $('#shDate').value || st.date; st.hour = +$('#shHour').value; st.radius = +$('#shRadius').value; st.season = +$('#shSeason').value; st.clock = $('#shClock').checked; st.keys = $$('[data-key]:checked').map((c) => c.dataset.key); };
+    const draw = () => { $('#shForm').innerHTML = form();
+      $('#shEvent')?.addEventListener('change', (e) => { if (!e.target.value) return; const v = e.target.value, [i, j] = v.split('.'); read(); pick(groups[i].list[j]); draw(); $('#shEvent').value = v; run(); });
+      $('#shLike').addEventListener('change', (e) => { if (!e.target.value) return; read(); st.like = e.target.value; st.keys = SM.profiles[st.like].slice(); draw(); });
+      $('#shGo').addEventListener('click', () => { read(); draw(); run(); }); };
+    const UNIT = { T: [C.tU(), C.cT, 0, C.cdT], Td: [C.tU(), C.cT, 0, C.cdT], SLP: [' mb', (v) => v, 1], wind: [` ${C.sU()}`, C.cS, 0], D: ['°', (v) => v, 0], V: [' mi', (v) => v, 2] };
+    let worker = null, turn = 0;
+    const match = (job) => new Promise((done, fail) => { // in the background where the browser allows it
+      const here = () => { try { done(SM.rank(job.data, job)); } catch (e) { fail(e); } };
+      try { worker?.terminate(); worker = new Worker('./stretch-match.js?v=1'); worker.onmessage = ({ data: r }) => { worker?.terminate(); worker = null; r.error ? fail(Error(r.error)) : done(r.result); }; worker.onerror = (e) => { e.preventDefault?.(); worker = null; here(); }; worker.postMessage(job); } catch (e) { here(); }
+    });
+    const address = () => { const [path] = location.hash.split('?'); history.replaceState(history.state, '', `${path}?${new URLSearchParams({ stretch: 1, date: st.date, hour: st.hour, radius: st.radius, season: st.season, clock: +st.clock, keys: st.keys.join(','), ...(st.metric ? { metric: st.metric } : {}), ...(st.at ? { at: st.at } : {}) })}`); };
+    async function run(keep = false) {
+      const out = $('#shOut'), mine = ++turn, say = (t) => { out.innerHTML = prose(t); };
+      if (!keep) st.at = 0;
+      if (!st.keys.length) return say('Choose at least one measure.');
+      const [Y, Mo, Dd] = st.date.split('-').map(Number), d = Data.dayIndex(g, Y, Mo - 1, Dd), center = d * 24 + st.hour, n = (lastD + 1) * 24;
+      if (!(d >= 0 && d <= lastD)) return say(`Choose a day from ${g.y0} to ${g.dayY[lastD]}, the years loaded.`);
+      address(); say('Comparing every stretch in the record…');
+      let res; try { await new Promise((f) => setTimeout(f, 20)); res = await match({ data: Object.fromEntries(st.keys.map((k) => [k, src.get(k)])), center, radius: st.radius, keys: st.keys, season: st.season, clock: st.clock, partial: true, n, t0: g.t0 }); } catch (e) { if (mine === turn && out.isConnected) say(esc(e.message)); return; }
+      if (mine !== turn || !out.isConnected) return;
+      const keys = st.keys.filter((k) => !res.skipped.includes(k)), ms = res.matches;
+      if (!ms.length) return say(`No other stretch has enough reports to compare.${g.sparse ? ' This station reported every three hours for much of its record.' : ''} Try fewer measures, or any time of year.`);
+      if (!keys.includes(st.metric)) st.metric = keys.includes('SLP') ? 'SLP' : keys[0];
+      let m = ms.find((x) => x.at === st.at) || ms[0];
+      const dayAt = (h) => dayLink(Math.floor(h / 24), when(h)), gap = (k) => { const v = m.fields[k].mae; return k === 'wx' ? `${Math.round(v * 100)}% of codes differ` : `${(UNIT[k][3] || UNIT[k][1])(v).toFixed(UNIT[k][2] || 1)}${UNIT[k][0]}`; };
+      UI.reg('shChart', () => { const [u, conv, dec] = UNIT[st.metric] || ['', (v) => v, 0]; return C4.stretchLines(st.metric, F[st.metric][0], u, res.reference[st.metric], m.series[st.metric], [when(center), when(m.at)], st.radius, conv, dec); });
+      const listHtml = () => `<div class="dt-wrap"><table class="dt"><thead><tr><th scope="col">Closest stretches, by middle hour</th><th scope="col">Distance</th><th scope="col">Open</th></tr></thead><tbody>${ms.map((x, i) => `<tr${x === m ? ' class="hi"' : ''}><th scope="row"><button type="button" data-m="${i}" aria-pressed="${x === m}">${i + 1}. ${when(x.at)}</button></th><td>${x.score.toFixed(2)}</td><td>${dayLink(Math.floor(x.at / 24), 'Day')} <a href="${UI.contextLink('region', iso(x.at))}">Region</a></td></tr>`).join('')}</tbody></table></div>`;
+      const diffHtml = () => `<div class="dt-wrap"><table class="dt"><thead><tr><th scope="col">Measure</th><th scope="col">Average difference</th><th scope="col">Hours compared</th></tr></thead><tbody>${keys.map((k) => `<tr${k === st.metric ? ' class="hi"' : ''}><th scope="row"><button type="button" data-k="${k}" aria-pressed="${k === st.metric}">${F[k][0]}</button></th><td>${gap(k)}</td><td>${m.fields[k].pairs} of ${2 * st.radius + 1}</td></tr>`).join('')}</tbody></table></div>`;
+      const title = () => `${F[st.metric][0]}, hour by hour`;
+      out.innerHTML = prose(`The ${2 * st.radius + 1} hours around ${em(dayAt(center))} against ${res.count.toLocaleString()} other stretches. The closest is ${em(dayAt(ms[0].at))}.${res.skipped.length ? ` Left out for too few reports: ${res.skipped.map((k) => F[k][0].toLowerCase()).join(', ')}.` : ''}`)
+        + `<div id="shList">${listHtml()}</div>` + UI.h.figure('shChart', title(), 'Blue is the chosen stretch and orange is the match picked above. Gaps are missing reports.', { height: 260 }) + `<div id="shDiff">${diffHtml()}</div>`;
+      const bind = () => { $$('[data-m]').forEach((b) => b.addEventListener('click', () => { m = ms[+b.dataset.m]; st.at = m.at; update(`[data-m="${b.dataset.m}"]`); })); $$('[data-k]').forEach((b) => b.addEventListener('click', () => { st.metric = b.dataset.k; update(`[data-k="${b.dataset.k}"]`); })); };
+      const update = (focus) => { $('#shList').innerHTML = listHtml(); $('#shDiff').innerHTML = diffHtml(); bind(); $(focus)?.focus({ preventScroll: true }); const h = document.getElementById('fig-shChart')?.querySelector('h3'); if (h) h.textContent = title(); UI.redrawFigure('shChart'); address(); };
+      UI.mount(out); bind();
+    }
+    UI.page({ nav: 'analogs', head: pageHead('Similar days', 'The past hours that ran most like the ones you pick.'), title: `${meta.id} similar stretches`,
+      body: analogWays(true) + `<div id="shForm"></div><div id="shOut"></div><details class="thr"><summary>How matching works</summary>${prose('Every stretch of the same length in the years loaded is compared with the chosen one, hour by hour. Each measure counts equally: differences are divided by 8°F for temperature and dew point, 8 mb for pressure, 12 mph for wind or gust and 90° for direction, visibility is compared by ratio, and weather codes by the share that differ. The distance is the root-mean-square of those, so 0 is identical and lower is closer. Missing hours add to the distance, and a stretch missing more than about a fifth of the hours is left out. Matches are at least three days apart.')}</details>` });
+    draw(); run(true);
+  }
   function analogs() {
+    const asked = new URLSearchParams(location.hash.split('?')[1] || ''); if (asked.has('stretch')) return stretches(asked);
     const R = R_(), g = R.grid, D = R.daily, meta = M_(), lastD = lastDataDay(R);
     const s2 = S('an', () => ({ date: `${g.dayY[lastD]}-${String(g.dayM[lastD] + 1).padStart(2, '0')}-${String(g.dayD[lastD]).padStart(2, '0')}`, window: 30, features: Object.fromEntries(A4.ANALOG_FEATURES.map((f) => [f.key, f.on])) }));
     if (!s2.features) s2.features = Object.fromEntries(A4.ANALOG_FEATURES.map((f) => [f.key, f.on])); if (!s2.window) s2.window = 30;
@@ -9833,10 +9982,10 @@ const Pages4 = (() => {
     const ctl = `<div class="ctl"><label class="tsel">Day <input type="date" id="anDate" value="${s2.date}" min="${g.y0}-01-02" max="${maxD}"></label>
       <label class="tsel">Time of year <select id="anWin">${[[7, 'within a week'], [15, 'within 2 weeks'], [30, 'within a month'], [60, 'within 2 months'], [365, 'any time of year']].map(([w, t]) => `<option value="${w}" ${w === s2.window ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <div class="ctl anfeat">${A4.ANALOG_FEATURES.map((f) => `<label class="chip" style="--c:#2f6db3"><input type="checkbox" value="${f.key}" ${s2.features[f.key] ? 'checked' : ''}> ${f.label}</label>`).join('')}<button type="button" class="primary" id="anGo">Find similar days</button></div>`;
-    let body = ctl;
+    let body = analogWays(false) + ctl;
     const an = d > 0 && d < g.nDays ? A4.analogs(R, d, 15, { window: s2.window, features: s2.features }) : null;
     const chosen = A4.ANALOG_FEATURES.filter((f) => s2.features[f.key] && f.key !== 'prev').map((f) => f.label.toLowerCase());
-    const how = `<p><a href="events/analogs.html?${new URLSearchParams({ station: meta.id, event: 'custom', date: s2.date, hour: 12 })}">Match a longer stretch, hour by hour ▸</a></p><details class="thr"><summary>How matching works</summary>` + prose(`Every candidate day ${s2.window >= 183 ? 'in the record' : `within ${s2.window} days of the same date in other years`} is compared with the chosen day on ${chosen.length ? chosen.join(', ') : 'nothing yet (choose at least one measure)'}${s2.features.prev ? ', with the day before each counted at half weight' : ''}. Each measure is divided by its usual spread among the candidates so that degrees, inches and percentages count equally, yes or no measures count one full spread when they disagree, precipitation and snowfall use logarithms so a dry day and a trace are closer than a trace and an inch, and the hour-by-hour curve compares every hour’s temperature. The similarity score is the root-mean-square of these differences: 0 is identical, around 0.5 is a close match, and above 1 is loosely similar. Consecutive days of the same event are counted once.`) + '</details>';
+    const how = `<details class="thr"><summary>How matching works</summary>` + prose(`Every candidate day ${s2.window >= 183 ? 'in the record' : `within ${s2.window} days of the same date in other years`} is compared with the chosen day on ${chosen.length ? chosen.join(', ') : 'nothing yet (choose at least one measure)'}${s2.features.prev ? ', with the day before each counted at half weight' : ''}. Each measure is divided by its usual spread among the candidates so that degrees, inches and percentages count equally, yes or no measures count one full spread when they disagree, precipitation and snowfall use logarithms so a dry day and a trace are closer than a trace and an inch, and the hour-by-hour curve compares every hour’s temperature. The similarity score is the root-mean-square of these differences: 0 is identical, around 0.5 is a close match, and above 1 is loosely similar. Consecutive days of the same event are counted once.`) + '</details>';
     if (!chosen.length) body += how;
     else if (!an) body += prose('That day has no complete record for the chosen measures. Choose another day or fewer measures.') + how;
     else {
@@ -11023,6 +11172,7 @@ const UI = (() => {
     const args = r.args || [], active = hashQuery(), targetQuery = new URLSearchParams();
     // Regional view settings travel with the selected date, but station-specific searches do not.
     if (r.page === 'region') for (const k of ['archive','replay']) if (active.has(k)) targetQuery.set(k,active.get(k));
+    if (r.page === 'find') for (const k of ['q','several','preset']) if (active.has(k)) targetQuery.set(k,active.get(k));
     const suffix = targetQuery.size ? '?' + targetQuery.toString() : '';
     return link([r.page,...args].join('/') + suffix,id,[r.requestedY0 ?? r.y0,r.requestedY1 ?? r.y1]);
   }
@@ -11203,10 +11353,10 @@ const UI = (() => {
       ['Storm replays','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
       ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
       ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
-      ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'U.S. airports and the observers near them'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted'],['Search by conditions','events/?station='+encodeURIComponent(m?.id||'KPSM')]
+      ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'U.S. airports and the observers near them'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted']
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['records?dates=lastFrz', 'First and last dates: freezes, warm days, snow'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
-      ['analogs', 'Similar days'], ['find', 'Find days'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
+      ['analogs', 'Similar days'], ['find', 'Find days'], ['find?several=1', 'Search by conditions: several at once'], ['analogs?stretch=1', 'Similar stretches, hour by hour'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows']];
     if (m && R) {
       pages.forEach(([r, t]) => items.push({ t, sub: m.id, go: link(r) }));
       C.MONTHS.forEach((mn, i) => items.push({ t: `${mn} climate`, sub: m.id, go: link(`m/${i + 1}`) }));
