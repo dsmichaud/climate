@@ -38,7 +38,12 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - Airports in different time zones are matched at the same moment, on the first one's clock. Months and hours may wrap. The old page listed only the second station's advantage; this one also lists the first's.
 - Evidence: 1991 to 2025, April to June, noon to 5 PM, Pease and Manchester: 18,281 pairs on both pages, 8,618 with the sea wind filter on both, and the same leading dates. "Reached 70 while the coast did not" is 1,771 of 7,549 hours here and 1,979 of 7,519 there, because temperatures are whole degrees here (21.1°C is 69.98°F, which the old page counted as below 70).
 - Live and checked on 2027-01-02 (Pease and Manchester, Missoula and Phoenix), so `coast/` only forwards old links now. No page reads the event files or `events/engine.js` any more.
-- **Next action:** one national storm list that opens storms in Region, replacing Storm replays and Famous storms.
+- **Famous storms** is now a tab in every station's Events (`famous`, `stormRow` in `index.html`; data in `storms/storms.json`, about 60 KB compressed). Address: `famous?where=us&type=Tropical&order=deaths&q=florida`. Each storm gives NOAA's account, deaths and cost, what this station reported, and links that open its days in Region at an airport in each affected state.
+- `tools/storm-list.py CACHE` makes the list: NOAA's billion-dollar disasters (1980 to 2024, NOAA has stopped adding to it), every snowstorm rated 3 or more by NOAA's Regional Snowfall Index since 1948, and the 30 New England events in `stories/events.json`. Run it each summer for new snowstorms. Storms since 2024 other than snow need another source.
+- The airport for each state comes from NOAA Storm Events (damage and deaths with a position), the hurricane track, or the most snow or rain at a ranked city; otherwise it is the state's main airport (about a third). Snowstorms from the index are listed under states where a ranked city measured 3 inches.
+- NOAA's list has wrong dates for Lili (2002) and Frances (1998), a month or two early by its own text, and starts Sandy after landfall. `FIX` in the tool corrects them. Every other hurricane was compared with its track; Alberto (1994) starts four days after landfall because the floods are what NOAA counted.
+- Nine disasters have no account, because NOAA's text lists two with the same name in one month.
+- **Next action:** check it live. Then forward `events/library.html`, and keep `stories/` only for the satellite loops.
 
 ## Station moves on every Data quality page
 
