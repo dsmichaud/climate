@@ -74,7 +74,6 @@ APP_FILES = [
     'digest/app.js',
     'digest.js',
     'then/index.html',
-    'then/app.js',
     'decades.js', 'decades-view.js', 'then/network.json',
     'then/stations.json',
     'atlas/index.html',

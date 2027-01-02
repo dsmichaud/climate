@@ -77,8 +77,9 @@ const plain=(y,m,d)=>{const warm=y>=2017?3:0,cold=m<3||m===12,hot=m>5&&m<9,up=wo
 }
 { // shipped, linked and asking for the same script versions as the main page
   const refresh=read('refresh.py'),page=read('then/index.html'),main=read('index.html');
-  for(const f of ['index.html','app.js','stations.json','network.json'])assert.ok(refresh.includes(`'then/${f}'`),f);
-  for(const f of ['history-ranks.js','city-names.js'])assert.equal(page.match(new RegExp(f+'\\?v=\\d+'))[0],main.match(new RegExp(f+'\\?v=\\d+'))[0],f);
+  for(const f of ['index.html','stations.json','network.json'])assert.ok(refresh.includes(`'then/${f}'`),f);
+  let to='';require('node:vm').runInNewContext(page.match(/<script>([^]*?)<\/script>/)[1],{URLSearchParams,Date,location:{search:'?station=KBOS&show=cold0&then=1957',replace:u=>{to=u}}});
+  assert.match(to,/^\.\.\/#\/KBOS\/1900-\d{4}\/longrec\?decades=1&show=cold0&then=1957$/);
   for(const f of ['decades.js','decades-view.js']){assert.ok(refresh.includes(`'${f}'`),f);assert.ok(main.includes(`./${f}?v=`),f);assert.ok(read('sw.js').includes(`./${f}?v=`),f)}
   assert.ok(main.includes("L('longrec?decades=1', 'Decades compared')"),'station menu');assert.ok(!/["'`]then\/["'`?]/.test(main),'no link to the old page');
 }
