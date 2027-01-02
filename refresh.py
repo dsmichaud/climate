@@ -31,6 +31,7 @@ APP_FILES = [
     'bias.js',
     'events/index.html',
     'events/analogs.html',
+    'storms/storms.json',
     'events/library.html',
     'events/library.js',
     'events/shell.js',

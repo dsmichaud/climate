@@ -776,8 +776,8 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
 .evsec{margin:30px 0 0} .evsec h2{font-size:24px;margin:0 0 6px} .evsec>p,#famousList>p{font-size:14px;margin:12px 0 0}
 .evl{list-style:none;margin:8px 0 0;padding:0;max-width:860px;border-top:1px solid var(--rule)}
 .evl li{display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:2px 14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--rule)}
-.evl .evtag{justify-self:start} .evl-t{font-size:16px;font-weight:700} .evl-m{grid-column:2;font-size:14px;color:var(--muted)}
-@media (max-width:600px){.evl li{grid-template-columns:minmax(0,1fr) auto;padding:12px 0} .evl .evtag{grid-column:2;grid-row:1;justify-self:end} .evl-t{grid-column:1;grid-row:1} .evl-m{grid-column:1 / -1} .evl a{padding-block:3px}}
+.fs summary{display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:2px 14px;align-items:baseline;list-style:none;cursor:pointer} .fs summary::-webkit-details-marker{display:none} .evl li:has(>.fs){display:block} .fs-b{max-width:70ch;padding-top:6px} .fs-b p{margin:8px 0;font-size:15px} .evl .evtag{justify-self:start} .evl-t{font-size:16px;font-weight:700} .evl-m{grid-column:2;font-size:14px;color:var(--muted)}
+@media (max-width:600px){.fs summary{grid-template-columns:minmax(0,1fr) auto} .evl li{grid-template-columns:minmax(0,1fr) auto;padding:12px 0} .evl .evtag{grid-column:2;grid-row:1;justify-self:end} .evl-t{grid-column:1;grid-row:1} .evl-m{grid-column:1 / -1} .evl a{padding-block:3px}}
 .unusual {margin:14px 0 18px;padding:12px 16px 10px;border-left:4px solid var(--rule);background:var(--surface);border-radius:0 8px 8px 0;max-width:760px}
 .unusual[data-level=unusual] {border-color:#d08a2e} .unusual[data-level=rare] {border-color:var(--accent)}
 .unusual .un-k {margin:0;font-size:13px;color:var(--muted)}
@@ -886,7 +886,7 @@ header.bar #headerEvents[aria-current=page]{font-weight:700;text-decoration:unde
     <nav class="doors" aria-label="Start here">
       <div><a class="door" data-door="now" href="#/KPSM/1900-2026/now"><b>Now</b><span>Reports, radar, forecast</span></a><a href="#/national">Weather leaderboard</a><a href="digest/">Unusual right now</a><a href="forecast-history/">Forecast accuracy</a></div>
       <div><a class="door" data-door="y" href="#/KPSM/1900-2026/y"><b>Climate</b><span>What’s normal, records</span></a><a data-door="hours" href="#/KPSM/1900-2026/hours">Hourly climate</a><a data-door="records?dates=lastFrz" href="#/KPSM/1900-2026/records?dates=lastFrz">First and last dates</a><a data-door="work?good=1" href="#/KPSM/1900-2026/work?good=1">Outdoor comfort</a><a href="then/">Decades compared</a></div>
-      <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a href="stories/">Storm replays</a><a data-door="find?several=1" href="#/KPSM/1900-2026/find?several=1">Search by conditions</a></div>
+      <div><a class="door" data-door="events" href="#/KPSM/1900-2026/events"><b>Events</b><span>Storms, records, rare days</span></a><a data-door="famous?where=us" href="#/KPSM/1900-2026/famous?where=us">Famous storms</a><a data-door="find?several=1" href="#/KPSM/1900-2026/find?several=1">Search by conditions</a></div>
       <div><a class="door" id="homeCompare" href="#/compare/1991-2026"><b>Compare</b><span>Stations by date</span></a><a href="#/compare/1991-2026/KPSM,KMHT?hours=1">Two airports, hour by hour</a><a href="rankings/">Climate rankings</a></div>
     </nav>
     <div id="homeLists"></div>
@@ -4555,7 +4555,7 @@ const Analysis4 = (() => {
     });
   }
   const TOPICS = { now: ['T', 'P'], y: ['T', 'P', 'W', 'C'], m: ['T', 'P', 'W', 'C'], h: ['T', 'P'], graphs: ['T', 'P'], records: ['T', 'P', 'W'], tables: ['T', 'P'], storms: ['W', 'P'], events: ['T', 'P', 'W'], find: ['T', 'P', 'W'],
-    analogs: ['T', 'W'], calendar: ['T', 'P'], trends: ['T', 'P', 'W'], explore: ['T', 'W', 'C'], quality: ['T', 'P', 'W', 'C'], wind1min: ['W'], windres: ['W'], work: ['W', 'P', 'T'], hours: ['T', 'W', 'C'], longrec: [], region: [], compare: ['T', 'P'] };
+    analogs: ['T', 'W'], famous: ['T', 'P', 'W'], calendar: ['T', 'P'], trends: ['T', 'P', 'W'], explore: ['T', 'W', 'C'], quality: ['T', 'P', 'W', 'C'], wind1min: ['W'], windres: ['W'], work: ['W', 'P', 'T'], hours: ['T', 'W', 'C'], longrec: [], region: [], compare: ['T', 'P'] };
   function confidence(R, page) {
     const key = String(page || 'y').split('/')[0], topics = TOPICS[key] || ['T'];
     return memo(R, `_conf_${key}`, () => {
@@ -9704,55 +9704,69 @@ const Pages3 = (() => {
   }
 
   /* ======================= Events: overview ======================= */
-  const NEW_ENGLAND = ['ME', 'NH', 'VT', 'MA', 'RI', 'CT'];
-  const REPLAY_SITES = { KPSM: 'Portsmouth', KDAW: 'Rochester', KCON: 'Concord', KMHT: 'Manchester', K1P1: 'Plymouth', KLEB: 'Lebanon', KBTV: 'Burlington', KALB: 'Albany', KSFM: 'Sanford', KPWM: 'Portland', KBVY: 'Beverly', KBOS: 'Boston', KORH: 'Worcester' };
   const FAMOUS_COLORS = { Snow: '#2e4a9e', Tropical: '#006960', Wind: '#46525b', Ice: '#4a78c8', Heat: '#c8423b', Cold: '#1d2b6e', Flooding: '#2f8a55', Severe: '#d98a2b' };
+  const STORM_LOOPS = { storm93: 'storm1993/', ...Object.fromEntries(['bob', 'blizzard96', 'ice98', 'march01', 'ice08', 'feb13'].map((id) => [id, `stories/?event=${id}`])) };
   let famousFile = null;
-  const famousStorms = () => famousFile || (famousFile = fetch('stories/events.json').then((r) => { if (!r.ok) throw Error('Storm list'); return r.json(); }).catch((e) => { famousFile = null; throw e; }));
-  /** The storm's main measure at this station; if it has no reports for those days, the strongest reading from the other airports. */
-  function famousReading(R, e) {
-    const g = R.grid, idx = (s) => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5) - g.t0; };
-    const [key, pick, say] = { g: ['gust', 'max', (v) => `gust of ${C.fS(v, 0)}`], v: ['vis', 'min', (v) => `visibility down to ${C.fVis(v)}`], p: ['slp', 'min', (v) => `pressure down to ${v.toFixed(0)} mb`],
-      t: ['tmax', 'max', (v) => `high of ${C.fT(v)}`], cold: ['tmin', 'min', (v) => `low of ${C.fT(v)}`], rain: ['precip', 'sum', (v) => `${C.fP(v, 2)} of rain`] }[e.key];
-    const d0 = idx(e.from), d1 = idx(e.to);
-    if (d0 >= 0 && d1 < g.nDays) {
-      const vals = Array.from(A2.eventValue(R, key).slice(d0, d1 + 1)).filter(Number.isFinite);
-      if (vals.length === d1 - d0 + 1) return `${say(pick === 'sum' ? vals.reduce((a, b) => a + b, 0) : Math[pick](...vals))} here`;
-    }
-    const low = pick === 'min', here = M_().id, best = e.peaks.find((p) => p[0] === here) || e.peaks.slice().sort((a, b) => (low ? a[1] - b[1] : b[1] - a[1]))[0];
-    return `${e.key === 'rain' ? `${C.fP(best[1], 2)} in an hour` : say(e.key === 'g' ? best[1] * 1.150779 : best[1])} ${best[0] === here ? 'here' : `in ${REPLAY_SITES[best[0]] || best[0]}`}`;
+  /** storms/storms.json, made by tools/storm-list.py: newest first, with the airport to open in each affected state. */
+  const famousStorms = () => famousFile || (famousFile = fetch('storms/storms.json?v=1').then((r) => { if (!r.ok) throw Error('Storm list'); return r.json(); }).catch((e) => { famousFile = null; throw e; }));
+  /** What this station reported over the storm's days, or nothing when a day is missing. */
+  function famousReading(R, s) {
+    const g = R.grid, idx = (x) => Math.round(Date.parse(x) / 864e5) - g.t0, d0 = idx(s.from), d1 = idx(s.to); if (d0 < 0 || d1 >= g.nDays) return '';
+    const cut = (key) => Array.from(A2.eventValue(R, key).slice(d0, d1 + 1)), whole = (a) => a.every(Number.isFinite), known = whole(cut('wavg'));
+    const gust = () => { const v = cut('gust').filter(Number.isFinite); return known && v.length ? `gust of ${C.fS(Math.max(...v), 0)}` : ''; }, sum = (key, say, least = 0.01) => { const v = cut(key), t = whole(v) ? v.reduce((a, b) => a + b, 0) : 0; return t >= least - 1e-6 ? say(t) : ''; };
+    const rain = () => sum('precip', (v) => `${C.fP(v, 2)} of ${s.type === 'Snow' || s.type === 'Ice' ? 'rain and melted snow' : 'rain'}`), one = (key, pick, word) => { const v = cut(key); return whole(v) ? `${word} of ${C.fT(Math[pick](...v))}` : ''; };
+    const list = { Tropical: () => [gust(), rain()], Severe: () => [gust()], Wind: () => [gust()], Snow: () => [sum('snow', (v) => `${C.fP(v, 1)} of snow`, 0.1) || rain()], Flooding: () => [rain()], Ice: () => [rain()], Cold: () => [one('tmin', 'min', 'low')], Heat: () => [one('tmax', 'max', 'high')] }[s.type]().filter(Boolean);
+    return list.length ? `${list.join(' and ')} here` : '';
   }
-  function famousRow(R, e) {
-    const id = M_().id, [y, m, d] = e.from.split('-').map(Number), [y2, m2, d2] = e.to.split('-').map(Number), n = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y, m - 1, d)) / 864e5) + 1;
-    const when = `${C.MON[m - 1]} ${d}–${m2 === m ? '' : C.MON[m2 - 1] + ' '}${d2}, ${y}`, name = e.name.replace(/^The /, '');
-    const replay = e.id === 'storm93' ? 'storm1993/' : `stories/?event=${e.id}${REPLAY_SITES[id] ? `&station=${id}` : ''}`;
-    return `<li><span class="evtag" style="--c:${FAMOUS_COLORS[e.category] || '#46525b'}">${esc(e.category)}</span><a class="evl-t" href="${replay}">${esc(name)}</a>
-      <span class="evl-m"><a href="${UI.link(`region/${y}/${m}/${d}/${Math.min(7, n)}`)}">${when}</a> · ${esc(famousReading(R, e))}</span></li>`;
+  const stormDays = (s) => Math.round((Date.parse(s.to) - Date.parse(s.from)) / 864e5) + 1;
+  const stormRegion = (s, id) => { const [y, m, d] = s.from.split('-').map(Number), n = Math.min(7, stormDays(s)); return `#/${id}/1900-${new Date().getFullYear()}/region/${y}/${m}/${d}${n > 1 ? `/${n}` : ''}`; };
+  function stormSpan(s) { const [y, m, d] = s.from.split('-').map(Number), [y2, m2, d2] = s.to.split('-').map(Number); return s.from === s.to ? `${C.MON[m - 1]} ${d}, ${y}` : `${C.MON[m - 1]} ${d}${y2 === y ? '' : `, ${y}`} to ${m2 === m ? '' : `${C.MON[m2 - 1]} `}${d2}, ${y2}`; }
+  const stormCost = (s) => (s.cost >= 1 ? `$${s.cost >= 10 ? Math.round(s.cost) : s.cost} billion` : s.cost ? 'about $1 billion' : ''), stormDeaths = (s) => (s.deaths ? `${s.deaths.toLocaleString()} ${s.deaths === 1 ? 'death' : 'deaths'}` : '');
+  function stormRow(R, s) {
+    const meta = M_(), here = !!s.at[meta.state], link = (href, t) => `<a href="${href}"${/^http/.test(href) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`, top = s.snow && Math.max(...s.snow.map((x) => x[1]));
+    const facts = [here ? famousReading(R, s) : '', [stormDeaths(s), stormCost(s)].filter(Boolean).join(', '), top ? `snowfall category ${top} of 5` : ''].filter(Boolean);
+    const loop = s.ne && STORM_LOOPS[s.ne.id];
+    return `<li><details class="fs"><summary><span class="evtag" style="--c:${FAMOUS_COLORS[s.type]}">${esc(s.type)}</span><b class="evl-t">${esc(s.name)}</b><span class="evl-m">${stormSpan(s)}${facts.length ? ` · ${esc(facts.join(' · '))}` : ''}</span></summary><div class="fs-b">
+      ${s.text ? `<p>${esc(s.text)}</p>` : ''}${s.ne ? `<p>${s.text ? '<b>In New England.</b> ' : ''}${esc(s.ne.text)}</p>` : ''}
+      ${s.snow ? `<p>Snowfall index (1 to 5): ${s.snow.map(([r, c]) => `${esc(r)} ${c}`).join(', ')}.${s.most ? ` Most snow at a ranked city: ${s.most.map(([c, st, v]) => `${esc(c)}, ${st} ${C.fP(v, 1)}`).join('; ')}.` : ''}</p>` : ''}
+      <p>${here ? `${link(stormRegion(s, meta.id), '<b>Maps and reports near here</b>')}<br>${link(UI.link(`analogs?stretch=1&date=${s.from}`), 'Similar stretches here')}<br>` : ''}${here ? 'Or open it in' : 'Maps and reports in'} ${Object.entries(s.at).filter(([st]) => st !== meta.state).map(([st, id]) => link(stormRegion(s, id), st)).join(' · ')}${stormDays(s) > 7 ? '. These show its first seven days.' : ''}</p>
+      <p class="muted">${[loop ? link(loop, s.ne.id === 'storm93' ? 'March 1993 archive with satellite loop' : 'Satellite loop and bulletins') : '', s.cost ? link('https://www.ncei.noaa.gov/access/billions/events', 'NOAA disaster list') : '', s.snow ? link('https://www.ncei.noaa.gov/access/monitoring/rsi/', 'NOAA snowfall index') : '', s.ne ? link(esc(s.ne.source), esc(s.ne.credit)) : ''].filter(Boolean).join(' · ')}</p></div></details></li>`;
+  }
+  /** Every storm on the list, from any station. Choices are kept in the address. */
+  function famous() {
+    const R = R_(), meta = M_(), asked = new URLSearchParams(location.hash.split('?')[1] || '');
+    UI.page({ nav: 'famous', head: pageHead('Famous storms', 'Hurricanes, blizzards, tornado outbreaks, floods and cold across the country, each with maps and station reports.'), body: `<div id="famousList">${prose('Loading…')}</div>`, title: 'Famous storms' });
+    famousStorms().then((list) => {
+      if (!$('#famousList') || M_() !== meta) return;
+      const local = list.some((s) => s.at[meta.state]), types = [...new Set(list.map((s) => s.type))].sort(), ORDER = { new: 'Latest first', old: 'Oldest first', cost: 'Costliest', deaths: 'Deadliest', snow: 'Snowfall category' };
+      const st = { where: local && asked.get('where') !== 'us' ? 'here' : 'us', type: types.includes(asked.get('type')) ? asked.get('type') : '', order: ORDER[asked.get('order')] ? asked.get('order') : 'new', q: asked.get('q') || '' }; let many = 30;
+      const opts = (rows, cur) => rows.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
+      $('#famousList').innerHTML = `<div class="ctl cn">${local ? `<label class="tsel">Where <select id="fsWhere">${opts([['here', `Affected ${esc(meta.state)}`], ['us', 'Whole country']], st.where)}</select></label>` : ''}<label class="tsel">Type <select id="fsType">${opts([['', 'All'], ...types.map((t) => [t, t])], st.type)}</select></label><label class="tsel">Order <select id="fsOrder">${opts(Object.entries(ORDER), st.order)}</select></label><label class="tsel">Find <input id="fsQ" type="search" value="${esc(st.q)}" placeholder="Name, year or place" style="width:11em"></label></div><p class="pnote" id="fsCount"></p><ul class="evl" id="fsRows"></ul><p id="fsMore"></p>
+        <details class="thr"><summary>Where the list comes from</summary>${prose('NOAA’s list of weather disasters that each cost a billion dollars or more, 1980 to 2024, with its own descriptions, deaths and costs in 2024 dollars. NOAA stopped adding to that list after 2024. Droughts, wildfires and anything longer than 15 days are left out.', 'NOAA’s Regional Snowfall Index adds every snowstorm since 1948 rated 3 or more in one of six regions. It counts people as well as snow, and does not cover the western states. Those storms are listed under the states where a ranked city measured 3 inches or more.', 'New England also has events this site described before, including heat waves and windstorms. Each state link opens an airport where the storm did the most damage or brought the most snow or rain, where that is known, or else the state’s main airport.', 'Where NOAA’s list gave dates its own text and the storm tracks contradict (Lili in 2002, Frances in 1998, Sandy in 2012), the dates here are corrected.')}</details>`;
+      const draw = () => {
+        const want = st.q.trim().toLowerCase().split(/\s+/).filter(Boolean), num = { cost: (s) => s.cost || 0, deaths: (s) => s.deaths || 0, snow: (s) => (s.snow ? Math.max(...s.snow.map((x) => x[1])) : 0) }[st.order];
+        let rows = list.filter((s) => (st.where === 'us' || s.at[meta.state]) && (!st.type || s.type === st.type) && (!num || num(s) > 0) && (!want.length || (() => { const t = [s.name, s.type, s.from, stormSpan(s), s.text, s.ne?.text, (s.most || []).map((x) => x[0]).join(' '), Object.keys(s.at).join(' ')].join(' ').toLowerCase(); return want.every((w) => t.includes(w)); })()));
+        if (num) rows = rows.slice().sort((a, b) => num(b) - num(a)); else if (st.order === 'old') rows = rows.slice().reverse();
+        $('#fsCount').textContent = rows.length ? `${rows.length} of ${list.length} storms.` : 'No storms match.'; $('#fsRows').innerHTML = rows.slice(0, many).map((s) => stormRow(R, s)).join('');
+        $('#fsMore').innerHTML = rows.length > many ? '<button type="button" class="tbtn">Show 50 more</button>' : ''; $('#fsMore button')?.addEventListener('click', () => { many += 50; draw(); });
+        const p = new URLSearchParams(); if (local && st.where === 'us') p.set('where', 'us'); if (st.type) p.set('type', st.type); if (st.order !== 'new') p.set('order', st.order); if (st.q.trim()) p.set('q', st.q.trim()); history.replaceState(history.state, '', location.hash.split('?')[0] + (String(p) ? `?${p}` : ''));
+      };
+      for (const [id, k] of [['#fsWhere', 'where'], ['#fsType', 'type'], ['#fsOrder', 'order']]) $(id)?.addEventListener('change', (e) => { st[k] = e.target.value; many = 30; draw(); });
+      $('#fsQ').addEventListener('input', (e) => { st.q = e.target.value; many = 30; draw(); }); draw();
+    }).catch((e) => { console.error(e); const box = $('#famousList'); if (box) box.innerHTML = prose('The storm list could not be loaded. Reload the page to try again.'); });
   }
   function events() {
-    const R = R_(), g = R.grid, meta = M_(), st = ui.state.famous || (ui.state.famous = { type: '', all: false }), near = NEW_ENGLAND.includes(meta.state);
+    const R = R_(), g = R.grid, meta = M_();
     const all = A3.events(R, ui.state.st?.thr || {}), tops = A3.EVENT_TYPES.map((t) => [t, all.find((e) => e.type === t.key && e.rank === 1)]).filter(([, e]) => e);
     const worst = `<section class="evsec"><h2>Worst here since ${R.period[0]}</h2><ul class="evl">${tops.map(([t, e]) => `<li><span class="evtag" style="--c:${t.color}">${esc(t.label)}</span><a class="evl-t" href="${stormLink(g, e)}">${esc(stormWhen(g, e))}</a><span class="evl-m">${esc(stormMetric(e))}</span></li>`).join('')}</ul>
       <p><a href="${UI.link('storms')}">All ${all.length.toLocaleString()} storms, ${R.period[0]} to ${R.period[1]} ▸</a></p></section>`;
-    const famous = near ? `<section class="evsec" id="famous"><h2>Famous storms</h2><p class="pnote">Replay each with station reports, radar or satellite, and NWS text where archived.</p><div id="famousList">${prose('Loading…')}</div></section>`
-      : `<section class="evsec"><h2>Famous storms</h2><p><a href="events/library.html">Replay 30 New England storms, heat waves and cold outbreaks ▸</a></p></section>`;
-    UI.page({ nav: 'events', head: pageHead('Events'), body: RecordFinder.panel() + (tops.length && !near ? worst + famous : famous + (tops.length ? worst : '')), title: `${meta.id} events` });
+    const famous = `<section class="evsec" id="famous"><h2>Famous storms</h2><div id="famousList">${prose('Loading…')}</div></section>`;
+    UI.page({ nav: 'events', head: pageHead('Events'), body: RecordFinder.panel() + (tops.length ? worst : '') + famous, title: `${meta.id} events` });
     Pages.mountFinder(R);
-    if (!near) return;
     famousStorms().then((list) => {
-      const draw = () => {
-        const box = $('#famousList'); if (!box || M_() !== meta) return;
-        const types = [...new Set(list.map((e) => e.category))].sort();
-        // the first view holds the storms with a full written account
-        const rows = list.filter((e) => (st.type ? e.category === st.type : st.all || !e.onDemand || e.id === 'storm93')).sort((a, b) => b.from.localeCompare(a.from));
-        box.innerHTML = `<div class="ctl"><label class="tsel">Type <select id="famousType"><option value="">All</option>${types.map((t) => `<option${t === st.type ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-          ${st.type ? '' : `<button type="button" class="tbtn" id="famousAll">${st.all ? 'Show fewer' : `Show all ${list.length}`}</button>`}</div>
-          <ul class="evl">${rows.map((e) => famousRow(R, e)).join('')}</ul><p><a href="events/library.html">Sort, search and save them ▸</a></p>`;
-        $('#famousType').addEventListener('change', (ev) => { st.type = ev.target.value; draw(); });
-        $('#famousAll')?.addEventListener('click', () => { st.all = !st.all; draw(); });
-      };
-      draw();
-    }).catch(() => { const box = $('#famousList'); if (box) box.innerHTML = prose('The storm list could not be loaded.', '<p><a href="events/library.html">Open the storm library</a></p>'); });
+      const box = $('#famousList'), mine = list.filter((s) => s.at[meta.state]), rows = mine.length ? mine : list; if (!box || M_() !== meta) return;
+      box.innerHTML = `<p class="pnote">${mine.length ? `The latest to affect ${esc(meta.state)}.` : 'The latest in the United States.'}</p><ul class="evl">${rows.slice(0, 5).map((s) => stormRow(R, s)).join('')}</ul><p><a href="${UI.link('famous')}">${mine.length ? `All ${mine.length} that affected ${esc(meta.state)}, and the whole country ▸` : `All ${list.length} storms ▸`}</a></p>`;
+    }).catch(() => { const box = $('#famousList'); if (box) box.innerHTML = prose('The storm list could not be loaded.'); });
   }
 
   /* ======================= Storms (event catalog) ======================= */
@@ -10015,7 +10029,7 @@ const Pages3 = (() => {
     $('#wkSchGo').addEventListener('click', () => { st.start = [+$('#wkSm').value, Math.max(1, Math.min(C.MDAYS[+$('#wkSm').value], +$('#wkSd').value))]; st.need = Math.max(1, +$('#wkNeed').value); rer(); });
   }
 
-  return { now, extremes, observationBadges, bestRecord, recordLabel, observedRecords, historyContext, forecastDay, periodTempF, hourPct, events, storms, stormLink, calendar, windres, work, hours, state: ui.state };
+  return { now, extremes, observationBadges, bestRecord, recordLabel, observedRecords, historyContext, forecastDay, periodTempF, hourPct, events, famous, storms, stormLink, calendar, windres, work, hours, state: ui.state };
 })();
 
 /* ---------------------------------------------------------------------------
@@ -11345,7 +11359,7 @@ const UI = (() => {
     // Regional view settings travel with the selected date, but station-specific searches do not.
     if (r.page === 'region') for (const k of ['archive','replay']) if (active.has(k)) targetQuery.set(k,active.get(k));
     if (r.page === 'find') for (const k of ['q','several','preset']) if (active.has(k)) targetQuery.set(k,active.get(k));
-    if (r.page === 'work' && active.get('good') === '1' || r.page === 'hours') active.forEach((v,k) => targetQuery.set(k,v));
+    if (r.page === 'work' && active.get('good') === '1' || ['hours', 'famous'].includes(r.page)) active.forEach((v,k) => targetQuery.set(k,v));
     const suffix = targetQuery.size ? '?' + targetQuery.toString() : '';
     return link([r.page,...args].join('/') + suffix,id,[r.requestedY0 ?? r.y0,r.requestedY1 ?? r.y1]);
   }
@@ -11399,7 +11413,7 @@ const UI = (() => {
     ['Analysis', [['trends', 'Trends and variability'], ['hours', 'Hourly climate'], ['explore', 'Explore conditions'], ['calendar', 'Climate calendar'], ['quality', 'Data quality and ERA5'], ['wind1min', '1-minute wind']]],
     ['Applications', [['windres', 'Wind resource'], ['work', 'Work windows']]]];
   const isHistory = (a) => !!a && (a === 'graphs' || /^(h|hw|hs)(\/|$)/.test(a));
-  const EVENT_TABS = [['events', 'Overview'], ['storms', 'Storms here'], ['find', 'Find days'], ['analogs', 'Similar days']];
+  const EVENT_TABS = [['events', 'Overview'], ['storms', 'Storms here'], ['famous', 'Famous storms'], ['find', 'Find days'], ['analogs', 'Similar days']];
   const isEvents = (a) => EVENT_TABS.some(([k]) => k === a);
   function navTree(active, more = false) {
     const m = state.meta, on = (r) => (active === r ? ' class="on" aria-current="page"' : '');
@@ -11414,7 +11428,7 @@ const UI = (() => {
       ${grp('History', isHistory(active), `${L('graphs', 'Last 30 days')}${historyNow(active)}<label class="nv-yr">Year <select data-nav class="yrsel" aria-label="Open a year">${historyOptions(active)}</select></label>
         <div class="nav-basis" role="group" aria-label="Year basis">${[['calendar', 'Calendar'], ['water', 'Water'], ['season', 'Snow']].map(([k, t]) => `<button type="button" class="tbtn${state.settings.basis === k ? ' on' : ''}" data-basis="${k}" title="${k === 'water' ? 'Water years, October to September' : k === 'season' ? 'Snow years, July to June' : 'Calendar years'}">${t}</button>`).join('')}</div>`)}
       ${grp('Region', active === 'region', `<a href="${link('region')}"${active === 'region' && !ev && !archiveActive ? ' class="on" aria-current="page"' : ''}>Climate averages</a><a href="${contextLink('region',state.contextDate || OfficialCalendar.date(g.dayY[ld],g.dayM[ld],g.dayD[ld]))}"${active === 'region' && ev ? ' class="on" aria-current="page"' : ''} >A day or event</a><a href="${contextLink('archive')}"${archiveActive ? ' class="on" aria-current="page"' : ''}>NWS archive</a>`)}
-      ${grp('Events', isEvents(active), `${EVENT_TABS.map(([k, t]) => L(k, t)).join('')}<a href="events/library.html">Famous storms</a>`)}
+      ${grp('Events', isEvents(active), EVENT_TABS.map(([k, t]) => L(k, t)).join(''))}
       ${grp('Research',active==='diagnostics',L('diagnostics','Archive checks and day boundaries'))}
       ${NAV_GROUPS.map(([label, items]) => grp(label, items.some(([k]) => k === active), items.map(([k, t]) => L(k, t)).join('') + (label === 'Records' && m.loadStats?.repo ? `<a href="then/?station=${encodeURIComponent(m.id)}">Decades compared</a>` : '') + (label === 'Records' && (SnowHistory.has(m.id) || state.R?.grid?.snowFill) ? `<a href="${snowPage(m.id)}">Snow by winter</a>` : '') + (label === 'Records' && m.loadStats?.repo ? `<a href="checkup/?station=${encodeURIComponent(m.id)}">Station check-up</a>` : ''))).join('')}
       <div class="nvg"><a href="${compareLink([m.id])}"${on('compare')}>Compare stations</a><a href="#/national">Weather leaderboard</a></div>
@@ -11523,10 +11537,10 @@ const UI = (() => {
         go:stationSwitchLink(id)}));
     }
     if(q)for(const [title,path,sub='Storm archive'] of [
-      ['Storm replays','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
+      ['Satellite loops of seven storms','stories/'],['Hurricane Bob 1991','stories/?event=bob'],
       ['Superstorm · Blizzard of March 1993','storm1993/'],['Blizzard of 1996','stories/?event=blizzard96'],
       ['Ice storm of January 1998','stories/?event=ice98'],['Blizzard of March 2001','stories/?event=march01'],
-      ['Famous storms','events/library.html'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'U.S. airports and the observers near them'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted']
+      ['Famous storms',m?link('famous'):'#/KPSM/1900-'+new Date().getFullYear()+'/famous?where=us','Across the country since 1948'],['Unusual right now','digest/','Every station'],['U.S. cities ranked','country/','Warmest, wettest and snowiest, on a map'],['Decades compared','then/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Ten-year averages'],['Snow by winter','snow/?station='+(SnowHistory.has(m?.id)?m.id:'KPSM'),'U.S. airports and the observers near them'],['Station check-up','checkup/'+(m?.loadStats?.repo?'?station='+encodeURIComponent(m.id):''),'Thermometers that have drifted']
     ])items.push({t:title,sub,go:path});
     const pages = [['now', 'Now: live conditions and forecast'], ['y', 'Climate: year round'], ['graphs', 'Last 30 days'], ['tables', 'Monthly tables'], ['records', 'Station records'], ['records?dates=lastFrz', 'First and last dates: freezes, warm days, snow'], ['extremes', 'Regional extremes: now and last 24 hours'], ['longrec', 'Long record (GHCN-Daily)'], ['events', 'Events: famous storms and records'], ['storms', 'Storms here'],
       ['analogs', 'Similar days'], ['find', 'Find days'], ['find?several=1', 'Search by conditions: several at once'], ['analogs?stretch=1', 'Similar stretches, hour by hour'], ['calendar', 'Climate calendar'], ['trends', 'Trends and variability: drought, El Niño, shifts'], ['hours', 'Hourly climate: one hour of one date'], ['explore', 'Explore conditions'], ['quality', 'Data quality and ERA5 check'], ['region', 'Region map and leaderboards'], ['wind1min', '1-minute wind'], ['windres', 'Wind resource'], ['work', 'Work windows'], ['work?good=1', 'Good days outside: comfortable hours by date']];

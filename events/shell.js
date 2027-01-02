@@ -2,7 +2,7 @@
 /* The bar and tabs shared by the event tools: the same ones the Events section has on the main site.
    <body data-tab> names the tab that is on, and a page without it gets the bar alone; data-tool marks a page that has its own airport picker. */
 (()=>{
- const tabs=[['events','Overview'],['storms','Storms here'],['find','Find days'],['analogs','Similar days']];
+ const tabs=[['events','Overview'],['storms','Storms here'],['famous','Famous storms'],['find','Find days'],['analogs','Similar days']];
  const picker=()=>document.body.dataset.tool&&document.getElementById('station')?.value;
  const recent=()=>{try{const x=JSON.parse(localStorage.getItem('sc-recent')||'[]')[0];return typeof x==='string'?x:''}catch{return ''}};
  const station=()=>{const id=(picker()||new URLSearchParams(location.search).get('station')||recent()||'KPSM').toUpperCase();return /^[A-Z0-9]{3,4}$/.test(id)?id:'KPSM'};
