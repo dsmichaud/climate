@@ -73,7 +73,6 @@ APP_FILES = [
     'coast/compare.js',
     'coast/app.js',
     'seasons/index.html',
-    'seasons/app.js',
     'forecast-history/index.html',
     'events/search.js',
     'events/narrative.js',

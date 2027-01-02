@@ -20,7 +20,8 @@ Approved by the user on 2027-01-02: fold or expand the pages that cover few stat
 - A year counts only if no reading is missing where its date could have fallen, judged by the earliest and latest dates of all years there. The old page let any missing day since January spoil a year, which would leave few years at small airports.
 - Freeze dates now use the low the pages show (reports first, then NOAA). They used NOAA's first, so Pease's first fall freeze of 2026 was October 18 here and October 17 on the old page. When only an hourly reading is left, NOAA's low still wins.
 - Evidence: against the old page's confirmed dates since 1991 at Pease, Boston, Plymouth, Boise and Denver, 900 match, 10 differ and 3 are now left out as unsure. Boise's late freeze of June 7, 1995 is real (31 in the official record); the old page used IEM's 33.
-- **Next action:** after the merge, check live, then make `seasons/` forward (`60` to `t60`, `spring` to `lastFrz`, `fall` to `firstFrz`), change the home page link, and drop `seasons/build.py` from the nightly build.
+- `seasons/` only forwards old links now. `seasons/build.py` still runs each night, unused, because a change to `refresh.py`'s code makes the next build download everything. Drop it with the other leftover steps (`hourly.cjs` and the event files) when the last page that reads them is gone.
+- **Next action:** Search by conditions and Similar stretches, into Find days and Similar days.
 
 ## Station moves on every Data quality page
 

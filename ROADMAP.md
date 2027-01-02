@@ -44,7 +44,7 @@ To decide before step 3: whether a partly checked airport (too few neighbors to 
 
 ## 4. Seasonal milestones
 
-[Seasonal milestones](https://dsmichaud.github.io/climate/seasons/) covers first 60°F, 70°F, 80°F and 90°F highs, spring and fall freezes, freeze-free days and measurable snow. Select any year since 1991 and compare it with 1991–2020 or all completed years. Incomplete and unconfirmed dates are excluded from percentiles. Annual results are rebuilt nightly from local daily summaries. The dashboard reports coverage and exports the record to CSV.
+Every station's Records page has First and last dates: freezes, freeze-free days, first highs of 60 to 100, snow and snow cover, with one year compared with the usual dates and ranked among all years. It replaced the Seasonal milestones page on 2027-01-02. Plan for the other local pages: HANDOFF.md, "Local pages for every station".
 
 ## 5. Outdoor comfort calendar
 
